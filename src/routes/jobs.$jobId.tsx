@@ -1,0 +1,254 @@
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { useAccount } from "wagmi";
+import { ArrowLeft } from "lucide-react";
+import { SiteShell } from "@/components/site-layout";
+import {
+  getJob,
+  listProposalsForJob,
+  submitProposal,
+  shortAddress,
+  normalizeAddress,
+} from "@/lib/marketplace";
+import { openWalletError } from "@/components/wallet-error-modal";
+
+export const Route = createFileRoute("/jobs/$jobId")({
+  component: JobDetailPage,
+  errorComponent: ({ error, reset }: { error: Error; reset: () => void }) => {
+    const router = useRouter();
+    return (
+      <SiteShell>
+        <div className="mx-auto max-w-3xl px-6 py-20 text-center">
+          <h1 className="text-xl font-semibold">Couldn't load this job</h1>
+          <p className="mt-2 text-sm text-muted-foreground">{error.message}</p>
+          <button
+            className="mt-6 rounded-md bg-foreground text-background px-4 py-2 text-sm font-bold"
+            onClick={() => {
+              router.invalidate();
+              reset();
+            }}
+          >
+            Try again
+          </button>
+        </div>
+      </SiteShell>
+    );
+  },
+  notFoundComponent: () => (
+    <SiteShell>
+      <div className="mx-auto max-w-3xl px-6 py-20 text-center">
+        <h1 className="text-2xl font-bold">Job not found</h1>
+        <Link to="/jobs" className="mt-4 inline-block text-primary font-semibold hover:underline">
+          Back to jobs
+        </Link>
+      </div>
+    </SiteShell>
+  ),
+});
+
+function JobDetailPage() {
+  const { jobId } = Route.useParams();
+  const { address, isConnected } = useAccount();
+  const qc = useQueryClient();
+
+  const { data: job, isLoading } = useQuery({
+    queryKey: ["job", jobId],
+    queryFn: () => getJob(jobId),
+  });
+
+  const { data: proposals = [] } = useQuery({
+    queryKey: ["proposals", jobId],
+    queryFn: () => listProposalsForJob(jobId),
+  });
+
+  const [message, setMessage] = useState("");
+  const [bid, setBid] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = useMutation({
+    mutationFn: submitProposal,
+    onSuccess: () => {
+      setMessage("");
+      setBid("");
+      setError(null);
+      qc.invalidateQueries({ queryKey: ["proposals", jobId] });
+    },
+    onError: (e: Error) => setError(e.message),
+  });
+
+  const onSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isConnected || !address) {
+      openWalletError();
+      return;
+    }
+    const bidNum = Number(bid);
+    if (!message.trim() || !Number.isFinite(bidNum) || bidNum < 0) {
+      setError("Please enter a message and a valid bid.");
+      return;
+    }
+    submit.mutate({
+      job_id: jobId,
+      freelancer_address: address,
+      message: message.trim(),
+      bid_usdc: bidNum,
+    });
+  };
+
+  if (isLoading) {
+    return (
+      <SiteShell>
+        <div className="mx-auto max-w-4xl px-6 py-16 text-sm text-muted-foreground">Loading…</div>
+      </SiteShell>
+    );
+  }
+
+  if (!job) {
+    return (
+      <SiteShell>
+        <div className="mx-auto max-w-3xl px-6 py-20 text-center">
+          <h1 className="text-2xl font-bold">Job not found</h1>
+          <Link to="/jobs" className="mt-4 inline-block text-primary font-semibold hover:underline">
+            Back to jobs
+          </Link>
+        </div>
+      </SiteShell>
+    );
+  }
+
+  const isOwner =
+    isConnected && address && normalizeAddress(address) === normalizeAddress(job.client_address);
+  const alreadyBid =
+    isConnected &&
+    address &&
+    proposals.some((p) => normalizeAddress(p.freelancer_address) === normalizeAddress(address));
+
+  return (
+    <SiteShell>
+      <section className="mx-auto max-w-4xl px-6 py-12">
+        <Link
+          to="/jobs"
+          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition"
+        >
+          <ArrowLeft className="h-4 w-4" /> All jobs
+        </Link>
+
+        <div className="mt-6 rounded-2xl border border-border bg-card p-8">
+          <div className="flex flex-wrap items-start justify-between gap-6">
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-primary uppercase">{job.status}</div>
+              <h1 className="mt-2 font-display font-black text-3xl md:text-4xl tracking-tight">
+                {job.title}
+              </h1>
+              <div className="mt-3 text-sm text-muted-foreground">
+                Posted by{" "}
+                <Link
+                  to="/profile/$address"
+                  params={{ address: job.client_address }}
+                  className="font-mono font-semibold text-foreground hover:underline"
+                >
+                  {shortAddress(job.client_address)}
+                </Link>
+              </div>
+            </div>
+            <div className="text-right">
+              <div className="text-3xl font-black">${Number(job.budget_usdc).toLocaleString()}</div>
+              <div className="text-xs text-muted-foreground">USDC budget</div>
+            </div>
+          </div>
+
+          <div className="mt-6 flex flex-wrap gap-2">
+            {job.tags.map((t) => (
+              <span key={t} className="text-xs rounded-full bg-muted px-2 py-1 font-medium">
+                {t}
+              </span>
+            ))}
+          </div>
+
+          <div className="mt-8 whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">
+            {job.description}
+          </div>
+        </div>
+
+        <div className="mt-10">
+          <h2 className="font-display font-black text-2xl tracking-tight">
+            Proposals ({proposals.length})
+          </h2>
+          <div className="mt-4 space-y-3">
+            {proposals.map((p) => (
+              <div key={p.id} className="rounded-xl border border-border bg-card p-5">
+                <div className="flex items-center justify-between gap-4">
+                  <Link
+                    to="/profile/$address"
+                    params={{ address: p.freelancer_address }}
+                    className="font-mono text-sm font-semibold hover:underline"
+                  >
+                    {shortAddress(p.freelancer_address)}
+                  </Link>
+                  <div className="text-lg font-bold">${Number(p.bid_usdc).toLocaleString()}</div>
+                </div>
+                <p className="mt-3 text-sm text-muted-foreground whitespace-pre-wrap">{p.message}</p>
+              </div>
+            ))}
+            {proposals.length === 0 && (
+              <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+                No proposals yet. Be the first to bid.
+              </div>
+            )}
+          </div>
+        </div>
+
+        {!isOwner && (
+          <form onSubmit={onSubmit} className="mt-10 rounded-2xl border border-border bg-card p-6">
+            <h3 className="font-bold text-xl">Submit a proposal</h3>
+            {alreadyBid && (
+              <p className="mt-2 text-sm text-muted-foreground">
+                You've already bid on this job. Submitting will fail.
+              </p>
+            )}
+            <div className="mt-4 space-y-4">
+              <div>
+                <label className="text-sm font-semibold">Your bid (USDC)</label>
+                <input
+                  type="number"
+                  min={0}
+                  step="1"
+                  value={bid}
+                  onChange={(e) => setBid(e.target.value)}
+                  className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+                  placeholder="e.g. 2500"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-semibold">Cover message</label>
+                <textarea
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  rows={5}
+                  maxLength={2000}
+                  className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+                  placeholder="Tell the client why you're the right fit and share relevant on-chain work."
+                />
+              </div>
+              {error && <p className="text-sm text-destructive">{error}</p>}
+              <button
+                type="submit"
+                disabled={submit.isPending}
+                className="rounded-md bg-foreground text-background px-6 py-3 text-sm font-bold hover:opacity-90 transition disabled:opacity-50"
+              >
+                {submit.isPending ? "Submitting…" : isConnected ? "Submit proposal" : "Connect wallet to bid"}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {isOwner && (
+          <div className="mt-10 rounded-2xl border border-dashed border-border p-6 text-sm text-muted-foreground">
+            You posted this job. Review proposals above and reach out to freelancers off-platform for now — direct messaging is coming soon.
+          </div>
+        )}
+      </section>
+    </SiteShell>
+  );
+}
