@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Wallet, Coins, Shield, Sparkles } from "lucide-react";
 import { ResponsiveLayout } from "@/components/responsive-layout";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -98,16 +100,36 @@ function Hero() {
 }
 
 function Categories() {
+  const { data: stats } = useQuery({
+    queryKey: ['job-category-stats'],
+    queryFn: async () => {
+      const { data: jobs } = await supabase
+        .from('jobs')
+        .select('job_category');
+      
+      // Count jobs by category
+      const counts: Record<string, number> = {};
+      jobs?.forEach(job => {
+        if (job.job_category) {
+          counts[job.job_category] = (counts[job.job_category] || 0) + 1;
+        }
+      });
+      
+      return counts;
+    }
+  });
+
   const cats = [
-    { title: "Smart Contract Dev", desc: "Solidity, Rust, Cairo, Move", count: "142 roles" },
-    { title: "Frontend & dApps", desc: "React, wagmi, viem, Wallet SDKs", count: "89 roles" },
-    { title: "Security & Audits", desc: "Auditors, researchers, fuzzing", count: "34 roles" },
-    { title: "DAO Contributors", desc: "Governance, operations, treasury", count: "56 roles" },
-    { title: "Community & Growth", desc: "Managers, moderators, KOL campaigns", count: "71 roles" },
-    { title: "Content & Marketing", desc: "Writers, strategists, designers", count: "48 roles" },
-    { title: "Tokenomics & Research", desc: "Economists, cryptographers, AI/ML", count: "22 roles" },
-    { title: "Infrastructure & DevOps", desc: "Nodes, indexers, MEV, RPC", count: "31 roles" },
+    { title: "Smart Contract Dev", desc: "Solidity, Rust, Cairo, Move", category: "engineering" },
+    { title: "Frontend & dApps", desc: "React, wagmi, viem, Wallet SDKs", category: "frontend" },
+    { title: "Security & Audits", desc: "Auditors, researchers, fuzzing", category: "security" },
+    { title: "DAO Contributors", desc: "Governance, operations, treasury", category: "dao-operations" },
+    { title: "Community & Growth", desc: "Managers, moderators, KOL campaigns", category: "community" },
+    { title: "Content & Marketing", desc: "Writers, strategists, designers", category: "marketing" },
+    { title: "Tokenomics & Research", desc: "Economists, cryptographers, AI/ML", category: "research" },
+    { title: "Infrastructure & DevOps", desc: "Nodes, indexers, MEV, RPC", category: "infrastructure" },
   ];
+
   return (
     <section className="border-t border-border">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-20">
@@ -127,7 +149,9 @@ function Categories() {
                 </div>
                 <ArrowRight className="h-4 w-4 opacity-0 group-hover:opacity-100 transition" />
               </div>
-              <div className="mt-6 text-xs font-semibold text-primary">{c.count}</div>
+              <div className="mt-6 text-xs font-semibold text-primary">
+                {stats?.[c.category] || 0} {stats?.[c.category] === 1 ? 'role' : 'roles'}
+              </div>
             </Link>
           ))}
         </div>

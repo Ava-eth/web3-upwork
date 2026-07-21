@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { isAdminAddress } from "@/lib/admin-config";
 import { supabase } from "@/integrations/supabase/client";
+import { shortAddress } from "@/lib/marketplace";
 
 interface DashboardStats {
   totalUsers: number;
@@ -22,6 +23,14 @@ interface DashboardStats {
   appeals: number;
   verifiedUsers: number;
   completedJobs: number;
+}
+
+interface ActivityItem {
+  id: string;
+  activity_type: string;
+  user_address: string;
+  action_description: string;
+  created_at: string;
 }
 
 export function AdminDashboard() {
@@ -36,11 +45,14 @@ export function AdminDashboard() {
     verifiedUsers: 0,
     completedJobs: 0
   });
+  const [recentActivity, setRecentActivity] = useState<ActivityItem[]>([]);
+  const [avgResponseTime, setAvgResponseTime] = useState<string>("--");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (address && isAdminAddress(address)) {
       loadStats();
+      loadRecentActivity();
     }
   }, [address]);
 
@@ -104,6 +116,84 @@ export function AdminDashboard() {
     }
   };
 
+  const loadRecentActivity = async () => {
+    try {
+      const { data: activities, error } = await supabase
+        .from('activity_log')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(10);
+
+      if (error) {
+        console.error('Error loading activity:', error);
+        setRecentActivity([]);
+      } else {
+        setRecentActivity(activities || []);
+      }
+    } catch (error) {
+      console.error('Error loading activity:', error);
+      setRecentActivity([]);
+    }
+
+    // Calculate average response time from proposals
+    try {
+      const { data: proposals } = await supabase
+        .from('proposals')
+        .select('created_at, job_id, jobs(created_at)')
+        .not('jobs', 'is', null)
+        .limit(100);
+
+      if (proposals && proposals.length > 0) {
+        const responseTimes = proposals.map(p => {
+          const jobTime = new Date(p.jobs.created_at).getTime();
+          const proposalTime = new Date(p.created_at).getTime();
+          return (proposalTime - jobTime) / (1000 * 60 * 60); // hours
+        }).filter(t => t >= 0 && t < 168); // Filter valid times (less than a week)
+
+        if (responseTimes.length > 0) {
+          const avg = responseTimes.reduce((sum, t) => sum + t, 0) / responseTimes.length;
+          setAvgResponseTime(`${avg.toFixed(1)}h`);
+        }
+      }
+    } catch (error) {
+      console.error('Error calculating response time:', error);
+    }
+  };
+
+  const getActivityColor = (type: string): 'green' | 'blue' | 'purple' | 'orange' => {
+    if (type.includes('job')) return 'green';
+    if (type.includes('proposal')) return 'blue';
+    if (type.includes('payment') || type.includes('milestone')) return 'purple';
+    return 'orange';
+  };
+
+  const getActivityTypeLabel = (type: string): string => {
+    const labels: Record<string, string> = {
+      'job_posted': 'Job',
+      'proposal_submitted': 'Proposal',
+      'milestone_paid': 'Payment',
+      'user_verified': 'User',
+      'review_posted': 'Review',
+      'job_completed': 'Job',
+      'appeal_created': 'Appeal'
+    };
+    return labels[type] || 'Activity';
+  };
+
+  const formatTimeAgo = (dateString: string): string => {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffMins = Math.floor(diffMs / 60000);
+    const diffHours = Math.floor(diffMs / 3600000);
+    const diffDays = Math.floor(diffMs / 86400000);
+
+    if (diffMins < 60) return `${diffMins}m ago`;
+    if (diffHours < 24) return `${diffHours}h ago`;
+    if (diffDays < 7) return `${diffDays}d ago`;
+    return date.toLocaleDateString();
+  };
+
   if (!address || !isAdminAddress(address)) {
     return (
       <div className="p-6 text-center">
@@ -137,8 +227,6 @@ export function AdminDashboard() {
           title="Total Users"
           value={stats.totalUsers.toLocaleString()}
           icon={<Users className="w-5 h-5" />}
-          trend="+12.5%"
-          trendUp={true}
           color="blue"
         />
         <StatCard
@@ -183,7 +271,7 @@ export function AdminDashboard() {
         />
         <MiniStatCard
           title="Avg Response"
-          value="2.4h"
+          value={avgResponseTime}
           icon={<Clock className="w-4 h-4" />}
         />
       </div>
@@ -204,34 +292,24 @@ export function AdminDashboard() {
               </tr>
             </thead>
             <tbody className="text-sm">
-              <ActivityRow
-                type="Job"
-                user="0x1234...5678"
-                action="Posted new job"
-                time="5m ago"
-                color="green"
-              />
-              <ActivityRow
-                type="Proposal"
-                user="0xabcd...ef01"
-                action="Submitted proposal"
-                time="12m ago"
-                color="blue"
-              />
-              <ActivityRow
-                type="Payment"
-                user="0x9876...5432"
-                action="Released milestone"
-                time="1h ago"
-                color="purple"
-              />
-              <ActivityRow
-                type="User"
-                user="0xdef0...1234"
-                action="Verified identity"
-                time="2h ago"
-                color="orange"
-              />
+              {recentActivity.length > 0 ? (
+                recentActivity.map((activity) => (
+                  <ActivityRow
+                    key={activity.id}
+                    type={getActivityTypeLabel(activity.activity_type)}
+                    user={shortAddress(activity.user_address)}
+                    action={activity.action_description}
+                    time={formatTimeAgo(activity.created_at)}
+                    color={getActivityColor(activity.activity_type)}
+                  />
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={4} className="p-8 text-center text-muted-foreground">
+                    No recent activity. Activity will appear here as users interact with the platform.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

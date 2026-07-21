@@ -11,6 +11,7 @@ export const BOOTSTRAP_ADMIN_WALLETS = [
 ].map((a) => a.toLowerCase());
 
 // WalletConnect Project ID - IMPORTANT: Replace with your own from https://cloud.walletconnect.com
+// Using "demo" causes WalletConnect to fail; MetaMask/injected still works.
 export const WALLETCONNECT_PROJECT_ID = import.meta.env.VITE_WALLETCONNECT_PROJECT_ID || "demo";
 
 let cachedAdmins: string[] = [...BOOTSTRAP_ADMIN_WALLETS];
@@ -60,7 +61,3 @@ export function useAdminList() {
 
   return admins;
 }
-
-// Demo project ID — real users need to register at cloud.walletconnect.com.
-// Using "demo" causes WalletConnect to fail; MetaMask/injected still works.
-export const WALLETCONNECT_PROJECT_ID = "demo";
