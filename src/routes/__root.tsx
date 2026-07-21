@@ -80,18 +80,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Revoke — Take back control of your wallet" },
-      { name: "description", content: "Review and revoke token approvals on Ethereum and other chains to protect your assets." },
-      { name: "author", content: "Revoke" },
-      { property: "og:title", content: "Revoke — Take back control of your wallet" },
-      { property: "og:description", content: "Review and revoke token approvals on Ethereum and other chains to protect your assets." },
+      { title: "WORK CHAIN — The Web3 freelance marketplace" },
+      { name: "description", content: "Hire and get hired on-chain. Post jobs, submit proposals, and pay in crypto. Your wallet is your identity." },
+      { name: "author", content: "WORK CHAIN" },
+      { property: "og:title", content: "WORK CHAIN — The Web3 freelance marketplace" },
+      { property: "og:description", content: "Hire and get hired on-chain. Post jobs, submit proposals, and pay in crypto. Your wallet is your identity." },
       { property: "og:type", content: "website" },
+      { property: "og:site_name", content: "WORK CHAIN" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@RevokeCash" },
-      { name: "twitter:title", content: "Revoke — Take back control of your wallet" },
-      { name: "twitter:description", content: "Review and revoke token approvals on Ethereum and other chains to protect your assets." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/spHZz4f1EXR7mXsHMFTxKMmUFhk1/social-images/social-1784114343713-ChatGPT_Image_Jun_1,_2026,_01_37_51_PM.webp" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/spHZz4f1EXR7mXsHMFTxKMmUFhk1/social-images/social-1784114343713-ChatGPT_Image_Jun_1,_2026,_01_37_51_PM.webp" },
+      { name: "twitter:title", content: "WORK CHAIN — The Web3 freelance marketplace" },
+      { name: "twitter:description", content: "Hire and get hired on-chain. Post jobs, submit proposals, and pay in crypto." },
+
     ],
     links: [
       {
