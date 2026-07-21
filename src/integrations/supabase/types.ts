@@ -110,6 +110,116 @@ export type Database = {
         }
         Relationships: []
       }
+      jobs: {
+        Row: {
+          budget_usdc: number
+          client_address: string
+          created_at: string
+          description: string
+          id: string
+          status: string
+          tags: string[]
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          budget_usdc?: number
+          client_address: string
+          created_at?: string
+          description: string
+          id?: string
+          status?: string
+          tags?: string[]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          budget_usdc?: number
+          client_address?: string
+          created_at?: string
+          description?: string
+          id?: string
+          status?: string
+          tags?: string[]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          address: string
+          avatar_url: string | null
+          bio: string | null
+          created_at: string
+          display_name: string | null
+          role: string
+          skills: string[]
+          updated_at: string
+        }
+        Insert: {
+          address: string
+          avatar_url?: string | null
+          bio?: string | null
+          created_at?: string
+          display_name?: string | null
+          role?: string
+          skills?: string[]
+          updated_at?: string
+        }
+        Update: {
+          address?: string
+          avatar_url?: string | null
+          bio?: string | null
+          created_at?: string
+          display_name?: string | null
+          role?: string
+          skills?: string[]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      proposals: {
+        Row: {
+          bid_usdc: number
+          created_at: string
+          freelancer_address: string
+          id: string
+          job_id: string
+          message: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          bid_usdc?: number
+          created_at?: string
+          freelancer_address: string
+          id?: string
+          job_id: string
+          message: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          bid_usdc?: number
+          created_at?: string
+          freelancer_address?: string
+          id?: string
+          job_id?: string
+          message?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proposals_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       support_submissions: {
         Row: {
           created_at: string
