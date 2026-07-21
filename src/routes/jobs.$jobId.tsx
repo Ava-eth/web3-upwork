@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useAccount } from "wagmi";
 import { ArrowLeft } from "lucide-react";
-import { SiteShell } from "@/components/site-layout";
+import { ResponsiveLayout } from "@/components/responsive-layout";
 import {
   getJob,
   listProposalsForJob,
@@ -18,8 +18,8 @@ export const Route = createFileRoute("/jobs/$jobId")({
   errorComponent: ({ error, reset }: { error: Error; reset: () => void }) => {
     const router = useRouter();
     return (
-      <SiteShell>
-        <div className="mx-auto max-w-3xl px-6 py-20 text-center">
+      <ResponsiveLayout>
+        <div className="mx-auto max-w-3xl px-4 sm:px-6 py-12 sm:py-20 text-center">
           <h1 className="text-xl font-semibold">Couldn't load this job</h1>
           <p className="mt-2 text-sm text-muted-foreground">{error.message}</p>
           <button
@@ -32,18 +32,18 @@ export const Route = createFileRoute("/jobs/$jobId")({
             Try again
           </button>
         </div>
-      </SiteShell>
+      </ResponsiveLayout>
     );
   },
   notFoundComponent: () => (
-    <SiteShell>
-      <div className="mx-auto max-w-3xl px-6 py-20 text-center">
+    <ResponsiveLayout>
+      <div className="mx-auto max-w-3xl px-4 sm:px-6 py-12 sm:py-20 text-center">
         <h1 className="text-2xl font-bold">Job not found</h1>
         <Link to="/jobs" className="mt-4 inline-block text-primary font-semibold hover:underline">
           Back to jobs
         </Link>
       </div>
-    </SiteShell>
+    </ResponsiveLayout>
   ),
 });
 
@@ -98,22 +98,22 @@ function JobDetailPage() {
 
   if (isLoading) {
     return (
-      <SiteShell>
-        <div className="mx-auto max-w-4xl px-6 py-16 text-sm text-muted-foreground">Loading…</div>
-      </SiteShell>
+      <ResponsiveLayout>
+        <div className="mx-auto max-w-4xl px-4 sm:px-6 py-12 sm:py-16 text-sm text-muted-foreground">Loading…</div>
+      </ResponsiveLayout>
     );
   }
 
   if (!job) {
     return (
-      <SiteShell>
-        <div className="mx-auto max-w-3xl px-6 py-20 text-center">
+      <ResponsiveLayout>
+        <div className="mx-auto max-w-3xl px-4 sm:px-6 py-12 sm:py-20 text-center">
           <h1 className="text-2xl font-bold">Job not found</h1>
           <Link to="/jobs" className="mt-4 inline-block text-primary font-semibold hover:underline">
             Back to jobs
           </Link>
         </div>
-      </SiteShell>
+      </ResponsiveLayout>
     );
   }
 
@@ -125,8 +125,8 @@ function JobDetailPage() {
     proposals.some((p) => normalizeAddress(p.freelancer_address) === normalizeAddress(address));
 
   return (
-    <SiteShell>
-      <section className="mx-auto max-w-4xl px-6 py-12">
+    <ResponsiveLayout>
+      <section className="mx-auto max-w-4xl px-4 sm:px-6 py-8 sm:py-12">
         <Link
           to="/jobs"
           className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition"
@@ -249,6 +249,6 @@ function JobDetailPage() {
           </div>
         )}
       </section>
-    </SiteShell>
+    </ResponsiveLayout>
   );
 }

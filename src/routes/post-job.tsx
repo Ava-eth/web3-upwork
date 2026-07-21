@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useAccount } from "wagmi";
-import { SiteShell } from "@/components/site-layout";
+import { ResponsiveLayout } from "@/components/responsive-layout";
 import { createJob } from "@/lib/marketplace";
 import { openWalletError, UserConnectButton } from "@/components/wallet-error-modal";
 
@@ -65,8 +65,8 @@ function PostJobPage() {
   };
 
   return (
-    <SiteShell>
-      <section className="mx-auto max-w-3xl px-6 py-12">
+    <ResponsiveLayout>
+      <section className="mx-auto max-w-3xl px-4 sm:px-6 py-8 sm:py-12">
         <h1 className="font-display font-black text-4xl md:text-5xl tracking-tight">Post a job</h1>
         <p className="mt-2 text-muted-foreground">
           Reach thousands of on-chain freelancers. Budgets are quoted in USDC.
@@ -134,6 +134,6 @@ function PostJobPage() {
           </button>
         </form>
       </section>
-    </SiteShell>
+    </ResponsiveLayout>
   );
 }

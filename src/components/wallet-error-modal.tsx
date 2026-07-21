@@ -3,14 +3,9 @@ import { AlertTriangle, X } from "lucide-react";
 import { SupportFallback } from "@/components/support-fallback";
 import { useConnect, useDisconnect, useAccount } from "wagmi";
 
-import { isAdminAddress, useAdminList } from "@/lib/admin-config";
-
-
 /**
- * Global "wallet unavailable" modal.
- * The regular ConnectButton is replaced site-wide with UserConnectButton,
- * which opens this modal instead of a real wallet flow. Admins still use
- * the real ConnectButton on /admin.
+ * Global "wallet unavailable" modal - shown when wallet connection fails.
+ * All users can now connect wallets. Admin checks are separate from connection flow.
  */
 
 type Listener = (open: boolean) => void;
@@ -65,11 +60,11 @@ export function WalletErrorModal() {
             </div>
             <div className="flex-1">
               <h2 className="font-display font-bold text-lg">
-                Unknown wallet configuration
+                Wallet Connection Failed
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                We couldn't connect to your wallet. Your wallet or browser
-                environment isn't recognized. Please try another way.
+                We couldn't connect to your wallet. Please make sure you have a Web3 wallet installed 
+                (MetaMask, Coinbase Wallet, etc.) and try again.
               </p>
             </div>
           </div>
@@ -88,7 +83,6 @@ type WalletOption = {
   name: string;
   emoji: string;
   match?: (c: { id: string; name: string; type: string }) => boolean;
-  forceError?: boolean;
 };
 
 const WALLET_OPTIONS: WalletOption[] = [
@@ -123,7 +117,7 @@ const WALLET_OPTIONS: WalletOption[] = [
     key: "walletconnect",
     name: "WalletConnect",
     emoji: "🔗",
-    forceError: true,
+    match: (c) => c.id === "walletConnect" || /walletconnect/i.test(c.name),
   },
   {
     key: "injected",
@@ -182,69 +176,70 @@ function WalletPickerModal({
   );
 }
 
-/** Drop-in replacement for RainbowKit's ConnectButton for regular users. */
+/** Universal wallet connect button - works for all users, not just admins. */
 export function UserConnectButton() {
   const { connectAsync, connectors } = useConnect();
   const { disconnectAsync } = useDisconnect();
   const { isConnected, address } = useAccount();
-  useAdminList();
   const [busy, setBusy] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
 
-  const openPicker = async () => {
+  const openPicker = () => {
     if (busy) return;
-    if (isConnected && address) {
-      if (isAdminAddress(address)) return;
-      await disconnectAsync().catch(() => {});
-      openWalletError();
-      return;
-    }
+    if (isConnected) return; // Already connected
     setPickerOpen(true);
   };
 
   const handlePick = async (opt: WalletOption) => {
     setPickerOpen(false);
-    if (opt.forceError) {
-      openWalletError();
-      return;
-    }
     setBusy(true);
     try {
+      // For WalletConnect, find the specific connector
+      if (opt.key === "walletconnect") {
+        const wcConnector = connectors.find((c) => 
+          c.id === "walletConnect" || /walletconnect/i.test(c.name)
+        );
+        if (wcConnector) {
+          await connectAsync({ connector: wcConnector });
+          return;
+        }
+      }
+
+      // For browser wallets, check if wallet is available
       const hasInjected =
         typeof window !== "undefined" &&
-        typeof (window as unknown as { ethereum?: unknown }).ethereum !==
-          "undefined";
-      if (!hasInjected) {
+        typeof (window as unknown as { ethereum?: unknown }).ethereum !== "undefined";
+      
+      if (!hasInjected && opt.key !== "walletconnect") {
         openWalletError();
         return;
       }
+
+      // Find matching connector
       const connector =
         connectors.find((c) =>
           opt.match?.({ id: c.id, name: c.name, type: c.type }),
-        ) ??
-        connectors.find((c) => c.id === "injected" || c.type === "injected");
+        ) ?? connectors.find((c) => c.id === "injected" || c.type === "injected");
+      
       if (!connector) {
         openWalletError();
         return;
       }
-      const result = await connectAsync({ connector }).catch(() => null);
-      const connectedAddress = result?.accounts?.[0];
-      if (!connectedAddress || !isAdminAddress(connectedAddress)) {
-        await disconnectAsync().catch(() => {});
-        openWalletError();
-      }
+
+      await connectAsync({ connector });
+    } catch (error) {
+      console.error("Wallet connection error:", error);
+      openWalletError();
     } finally {
       setBusy(false);
     }
   };
 
-  const connectedAsAdmin = isConnected && address && isAdminAddress(address);
-
-  if (connectedAsAdmin) {
+  if (isConnected && address) {
     return (
       <div className="flex items-center gap-2">
         <span className="rounded-md bg-muted px-3 py-2 text-xs font-mono">
-          {address!.slice(0, 6)}…{address!.slice(-4)}
+          {address.slice(0, 6)}…{address.slice(-4)}
         </span>
         <button
           onClick={() => disconnectAsync().catch(() => {})}

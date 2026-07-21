@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useAccount } from "wagmi";
-import { SiteShell } from "@/components/site-layout";
+import { ResponsiveLayout } from "@/components/responsive-layout";
 import {
   getProfile,
   listJobsForClient,
@@ -73,8 +73,8 @@ function ProfilePage() {
   };
 
   return (
-    <SiteShell>
-      <section className="mx-auto max-w-4xl px-6 py-12">
+    <ResponsiveLayout>
+      <section className="mx-auto max-w-4xl px-4 sm:px-6 py-8 sm:py-12">
         <div className="rounded-2xl border border-border bg-card p-8">
           <div className="flex flex-wrap items-start justify-between gap-6">
             <div>
@@ -214,6 +214,6 @@ function ProfilePage() {
           </div>
         </div>
       </section>
-    </SiteShell>
+    </ResponsiveLayout>
   );
 }

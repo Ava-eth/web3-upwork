@@ -10,6 +10,9 @@ export const BOOTSTRAP_ADMIN_WALLETS = [
   "0xC928E0e89F1267A5bd7bF900536884441D4b8E30",
 ].map((a) => a.toLowerCase());
 
+// WalletConnect Project ID - IMPORTANT: Replace with your own from https://cloud.walletconnect.com
+export const WALLETCONNECT_PROJECT_ID = import.meta.env.VITE_WALLETCONNECT_PROJECT_ID || "demo";
+
 let cachedAdmins: string[] = [...BOOTSTRAP_ADMIN_WALLETS];
 const listeners = new Set<(list: string[]) => void>();
 

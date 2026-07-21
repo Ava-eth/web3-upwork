@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useAccount } from "wagmi";
-import { SiteShell } from "@/components/site-layout";
+import { ResponsiveLayout } from "@/components/responsive-layout";
 import {
   listJobsForClient,
   listProposalsForFreelancer,
@@ -35,21 +35,21 @@ function DashboardPage() {
 
   if (!isConnected || !address) {
     return (
-      <SiteShell>
-        <div className="mx-auto max-w-2xl px-6 py-20 text-center">
+      <ResponsiveLayout>
+        <div className="mx-auto max-w-2xl px-4 sm:px-6 py-12 sm:py-20 text-center">
           <h1 className="font-display font-black text-3xl tracking-tight">Connect your wallet</h1>
           <p className="mt-2 text-muted-foreground">Sign in with your wallet to see your dashboard.</p>
           <div className="mt-6 flex justify-center">
             <UserConnectButton />
           </div>
         </div>
-      </SiteShell>
+      </ResponsiveLayout>
     );
   }
 
   return (
-    <SiteShell>
-      <section className="mx-auto max-w-5xl px-6 py-12">
+    <ResponsiveLayout>
+      <section className="mx-auto max-w-5xl px-4 sm:px-6 py-8 sm:py-12">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="font-display font-black text-4xl tracking-tight">Dashboard</h1>
@@ -123,6 +123,6 @@ function DashboardPage() {
           </div>
         </div>
       </section>
-    </SiteShell>
+    </ResponsiveLayout>
   );
 }
