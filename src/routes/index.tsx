@@ -103,18 +103,14 @@ function Categories() {
   const { data: stats } = useQuery({
     queryKey: ['job-category-stats'],
     queryFn: async () => {
-      const { data: jobs } = await supabase
-        .from('jobs')
-        .select('job_category');
-      
-      // Count jobs by category
+      const { data: jobs } = await supabase.from('jobs').select('tags');
       const counts: Record<string, number> = {};
-      jobs?.forEach(job => {
-        if (job.job_category) {
-          counts[job.job_category] = (counts[job.job_category] || 0) + 1;
-        }
+      jobs?.forEach((job: { tags: string[] | null }) => {
+        (job.tags || []).forEach((tag) => {
+          const key = tag.toLowerCase();
+          counts[key] = (counts[key] || 0) + 1;
+        });
       });
-      
       return counts;
     }
   });
