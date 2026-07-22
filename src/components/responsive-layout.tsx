@@ -4,6 +4,8 @@ import { Link } from "@tanstack/react-router";
 import { UserConnectButton } from "./wallet-error-modal";
 import { useAccount } from "wagmi";
 import { isAdminAddress } from "@/lib/admin-config";
+import { Twitter, Github, MessagesSquare } from "lucide-react";
+import logoAsset from "@/assets/workchain-logo.png.asset.json";
 
 interface ResponsiveLayoutProps {
   children: ReactNode;
@@ -14,57 +16,34 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
   const isAdmin = address ? isAdminAddress(address) : false;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       {/* Desktop Navigation */}
-      <header className="hidden lg:block sticky top-0 z-40 bg-background border-b border-border">
-        <div className="container mx-auto px-4">
-          <div className="flex items-center justify-between h-16">
-            {/* Logo */}
-            <Link to="/" className="font-display font-black text-2xl hover:text-primary transition">
-              WORK CHAIN
+      <header className="hidden lg:block sticky top-0 z-40 bg-background/85 backdrop-blur border-b border-border">
+        <div className="mx-auto max-w-7xl px-6">
+          <div className="flex items-center justify-between h-16 gap-8">
+            <Link to="/" className="flex items-center gap-2 shrink-0">
+              <img src={logoAsset.url} alt="WorkChain" className="h-8 w-auto" />
             </Link>
 
-            {/* Navigation */}
-            <nav className="flex items-center gap-6">
-              <Link
-                to="/jobs"
-                className="text-sm font-medium hover:text-primary transition"
-              >
+            <nav className="flex items-center gap-7 text-sm font-semibold">
+              <Link to="/jobs" className="hover:text-primary transition" activeProps={{ className: "text-primary" }}>
                 Browse Jobs
               </Link>
-              <Link
-                to="/post-job"
-                className="text-sm font-medium hover:text-primary transition"
-              >
+              <Link to="/post-job" className="hover:text-primary transition" activeProps={{ className: "text-primary" }}>
                 Post a Job
               </Link>
               {address && (
-                <>
-                  <Link
-                    to="/my-jobs"
-                    className="text-sm font-medium hover:text-primary transition"
-                  >
-                    My Jobs
-                  </Link>
-                  <Link
-                    to="/profile"
-                    className="text-sm font-medium hover:text-primary transition"
-                  >
-                    Profile
-                  </Link>
-                </>
+                <Link to="/dashboard" className="hover:text-primary transition" activeProps={{ className: "text-primary" }}>
+                  Dashboard
+                </Link>
               )}
               {isAdmin && (
-                <Link
-                  to="/admin"
-                  className="text-sm font-medium text-primary hover:text-primary/80 transition"
-                >
+                <Link to="/admin" className="text-primary hover:opacity-80 transition">
                   Admin
                 </Link>
               )}
             </nav>
 
-            {/* Wallet Connect */}
             <UserConnectButton />
           </div>
         </div>
@@ -74,105 +53,63 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
       <MobileNavigation />
 
       {/* Main Content */}
-      <main className="min-h-[calc(100vh-4rem)] lg:min-h-[calc(100vh-0rem)]">
-        {children}
-      </main>
+      <main className="flex-1">{children}</main>
 
       {/* Footer */}
       <footer className="border-t border-border bg-muted/30 pb-16 sm:pb-0">
-        <div className="container mx-auto px-4 py-12">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-            {/* Company */}
+        <div className="mx-auto max-w-7xl px-6 py-14">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
+            <div className="col-span-2">
+              <Link to="/" className="inline-flex items-center gap-2">
+                <img src={logoAsset.url} alt="WorkChain" className="h-8 w-auto" />
+              </Link>
+              <p className="mt-4 text-sm text-muted-foreground max-w-xs leading-relaxed">
+                The professional hiring infrastructure for Web3. Your wallet is your identity.
+              </p>
+              <div className="mt-5 flex items-center gap-2">
+                <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" aria-label="Twitter" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border hover:bg-muted transition">
+                  <Twitter className="h-4 w-4" />
+                </a>
+                <a href="https://github.com" target="_blank" rel="noopener noreferrer" aria-label="GitHub" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border hover:bg-muted transition">
+                  <Github className="h-4 w-4" />
+                </a>
+                <a href="https://discord.com" target="_blank" rel="noopener noreferrer" aria-label="Discord" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border hover:bg-muted transition">
+                  <MessagesSquare className="h-4 w-4" />
+                </a>
+              </div>
+            </div>
+
             <div>
-              <h3 className="font-bold mb-4">Company</h3>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li>
-                  <Link to="/about" className="hover:text-foreground transition">
-                    About Us
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/careers" className="hover:text-foreground transition">
-                    Careers
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/blog" className="hover:text-foreground transition">
-                    Blog
-                  </Link>
-                </li>
+              <h3 className="font-bold mb-4 text-sm">Marketplace</h3>
+              <ul className="space-y-2.5 text-sm text-muted-foreground">
+                <li><Link to="/jobs" className="hover:text-foreground transition">Browse jobs</Link></li>
+                <li><Link to="/post-job" className="hover:text-foreground transition">Post a job</Link></li>
+                <li><Link to="/dashboard" className="hover:text-foreground transition">Dashboard</Link></li>
               </ul>
             </div>
 
-            {/* Resources */}
             <div>
-              <h3 className="font-bold mb-4">Resources</h3>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li>
-                  <Link to="/help" className="hover:text-foreground transition">
-                    Help Center
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/docs" className="hover:text-foreground transition">
-                    Documentation
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/security" className="hover:text-foreground transition">
-                    Security
-                  </Link>
-                </li>
+              <h3 className="font-bold mb-4 text-sm">Resources</h3>
+              <ul className="space-y-2.5 text-sm text-muted-foreground">
+                <li><a href="#" className="hover:text-foreground transition">Help center</a></li>
+                <li><a href="#" className="hover:text-foreground transition">Documentation</a></li>
+                <li><a href="#" className="hover:text-foreground transition">Security</a></li>
               </ul>
             </div>
 
-            {/* Legal */}
             <div>
-              <h3 className="font-bold mb-4">Legal</h3>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li>
-                  <Link to="/terms" className="hover:text-foreground transition">
-                    Terms of Service
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/privacy" className="hover:text-foreground transition">
-                    Privacy Policy
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/cookies" className="hover:text-foreground transition">
-                    Cookie Policy
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            {/* Social */}
-            <div>
-              <h3 className="font-bold mb-4">Community</h3>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li>
-                  <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition">
-                    Twitter
-                  </a>
-                </li>
-                <li>
-                  <a href="https://discord.com" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition">
-                    Discord
-                  </a>
-                </li>
-                <li>
-                  <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition">
-                    GitHub
-                  </a>
-                </li>
+              <h3 className="font-bold mb-4 text-sm">Legal</h3>
+              <ul className="space-y-2.5 text-sm text-muted-foreground">
+                <li><a href="#" className="hover:text-foreground transition">Terms</a></li>
+                <li><a href="#" className="hover:text-foreground transition">Privacy</a></li>
+                <li><a href="#" className="hover:text-foreground transition">Cookies</a></li>
               </ul>
             </div>
           </div>
 
-          <div className="mt-12 pt-8 border-t border-border text-center text-sm text-muted-foreground">
-            <p>© 2026 WORK CHAIN. The Professional Hiring Infrastructure for Web3.</p>
+          <div className="mt-12 pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
+            <p>© {new Date().getFullYear()} WorkChain. All rights reserved.</p>
+            <p>Built for Web3 teams, by Web3 builders.</p>
           </div>
         </div>
       </footer>

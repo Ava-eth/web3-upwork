@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Menu, X, Home, Briefcase, FileText, User, Settings, MessageSquare } from "lucide-react";
+import { Menu, X, Home, Briefcase, FileText, User, Settings, LayoutDashboard } from "lucide-react";
 import { UserConnectButton } from "./wallet-error-modal";
 import { useAccount } from "wagmi";
 import { isAdminAddress } from "@/lib/admin-config";
+import logoAsset from "@/assets/workchain-logo.png.asset.json";
 
 export function MobileNavigation() {
   const [isOpen, setIsOpen] = useState(false);
