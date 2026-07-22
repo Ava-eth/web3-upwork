@@ -567,6 +567,6 @@ export function isJurorEligible(juror: Juror): boolean {
     juror.reputation_score >= JUROR_ELIGIBILITY.MIN_REPUTATION &&
     juror.contracts_completed >= JUROR_ELIGIBILITY.MIN_CONTRACTS_COMPLETED &&
     juror.verified_identity === JUROR_ELIGIBILITY.REQUIRED_VERIFIED_IDENTITY &&
-    (juror.accuracy_rate === null || juror.accuracy_rate >= JUROR_ELIGIBILITY.MIN_ACCURACY_RATE)
+    (juror.accuracy_rate == null || juror.accuracy_rate >= JUROR_ELIGIBILITY.MIN_ACCURACY_RATE)
   );
 }

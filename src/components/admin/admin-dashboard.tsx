@@ -86,27 +86,14 @@ export function AdminDashboard() {
       
       const totalValue = jobs?.reduce((sum, job) => sum + (job.budget_usdc || 0), 0) || 0;
 
-      // Get appeals (if table exists)
-      const { count: appealCount } = await supabase
-        .from('appeals')
-        .select('*', { count: 'exact', head: true })
-        .catch(() => ({ count: 0 }));
-
-      // Get verified users (if columns exist)
-      const { count: verifiedCount } = await supabase
-        .from('profiles')
-        .select('*', { count: 'exact', head: true })
-        .or('verified_developer.eq.true,verified_identity.eq.true')
-        .catch(() => ({ count: 0 }));
-
       setStats({
         totalUsers: userCount || 0,
         totalJobs: jobCount || 0,
         activeJobs: activeCount || 0,
         totalProposals: proposalCount || 0,
         totalValue,
-        appeals: appealCount || 0,
-        verifiedUsers: verifiedCount || 0,
+        appeals: 0,
+        verifiedUsers: 0,
         completedJobs: (jobCount || 0) - (activeCount || 0)
       });
     } catch (error) {
@@ -117,23 +104,7 @@ export function AdminDashboard() {
   };
 
   const loadRecentActivity = async () => {
-    try {
-      const { data: activities, error } = await supabase
-        .from('activity_log')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(10);
-
-      if (error) {
-        console.error('Error loading activity:', error);
-        setRecentActivity([]);
-      } else {
-        setRecentActivity(activities || []);
-      }
-    } catch (error) {
-      console.error('Error loading activity:', error);
-      setRecentActivity([]);
-    }
+    setRecentActivity([]);
 
     // Calculate average response time from proposals
     try {
@@ -144,11 +115,11 @@ export function AdminDashboard() {
         .limit(100);
 
       if (proposals && proposals.length > 0) {
-        const responseTimes = proposals.map(p => {
+        const responseTimes = proposals.map((p: any) => {
           const jobTime = new Date(p.jobs.created_at).getTime();
           const proposalTime = new Date(p.created_at).getTime();
-          return (proposalTime - jobTime) / (1000 * 60 * 60); // hours
-        }).filter(t => t >= 0 && t < 168); // Filter valid times (less than a week)
+          return (proposalTime - jobTime) / (1000 * 60 * 60);
+        }).filter(t => t >= 0 && t < 168);
 
         if (responseTimes.length > 0) {
           const avg = responseTimes.reduce((sum, t) => sum + t, 0) / responseTimes.length;
