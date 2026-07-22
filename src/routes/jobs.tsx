@@ -69,7 +69,8 @@ function JobsPage() {
 
     // Categories (matched against tags)
     if (filters.categories.length > 0) {
-      result = result.filter(j => j.tags?.some(t => filters.categories.includes(t.toLowerCase())));
+      const cats = filters.categories.map((c) => String(c).toLowerCase());
+      result = result.filter((j) => j.tags?.some((t) => cats.includes(t.toLowerCase())));
     }
 
     // Budget range
