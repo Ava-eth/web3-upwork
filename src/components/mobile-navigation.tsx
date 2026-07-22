@@ -15,19 +15,17 @@ export function MobileNavigation() {
   const toggleMenu = () => setIsOpen(!isOpen);
   const closeMenu = () => setIsOpen(false);
 
-  const isActive = (path: string) => {
-    return router.location.pathname === path;
-  };
+  const isActive = (path: string) => router.location.pathname === path;
 
   return (
     <>
       {/* Mobile Header */}
-      <header className="lg:hidden fixed top-0 left-0 right-0 z-40 bg-background border-b border-border">
+      <header className="lg:hidden sticky top-0 z-40 bg-background/90 backdrop-blur border-b border-border">
         <div className="flex items-center justify-between px-4 h-16">
-          <Link to="/" className="font-display font-black text-xl" onClick={closeMenu}>
-            WORK CHAIN
+          <Link to="/" className="flex items-center gap-2" onClick={closeMenu}>
+            <img src={logoAsset.url} alt="WorkChain" className="h-7 w-auto" />
           </Link>
-          
+
           <div className="flex items-center gap-3">
             <div className="hidden sm:block">
               <UserConnectButton />
@@ -43,10 +41,7 @@ export function MobileNavigation() {
         </div>
       </header>
 
-      {/* Spacer for fixed header */}
-      <div className="lg:hidden h-16" />
-
-      {/* Mobile Menu Overlay */}
+      {/* Overlay */}
       {isOpen && (
         <div
           className="lg:hidden fixed inset-0 bg-black/60 z-40 top-16"
@@ -54,7 +49,7 @@ export function MobileNavigation() {
         />
       )}
 
-      {/* Mobile Sidebar */}
+      {/* Sidebar */}
       <aside
         className={`
           lg:hidden fixed top-16 left-0 bottom-0 w-72 bg-background border-r border-border z-50
@@ -63,118 +58,44 @@ export function MobileNavigation() {
         `}
       >
         <nav className="flex flex-col h-full">
-          {/* Wallet Connection (Mobile only) */}
           <div className="sm:hidden p-4 border-b border-border">
             <UserConnectButton />
           </div>
 
-          {/* Navigation Links */}
           <div className="flex-1 overflow-y-auto py-4">
-            <NavLink
-              to="/"
-              icon={<Home className="w-5 h-5" />}
-              label="Home"
-              isActive={isActive("/")}
-              onClick={closeMenu}
-            />
-            <NavLink
-              to="/jobs"
-              icon={<Briefcase className="w-5 h-5" />}
-              label="Browse Jobs"
-              isActive={isActive("/jobs")}
-              onClick={closeMenu}
-            />
-            <NavLink
-              to="/post-job"
-              icon={<FileText className="w-5 h-5" />}
-              label="Post a Job"
-              isActive={isActive("/post-job")}
-              onClick={closeMenu}
-            />
+            <NavLink to="/" icon={<Home className="w-5 h-5" />} label="Home" isActive={isActive("/")} onClick={closeMenu} />
+            <NavLink to="/jobs" icon={<Briefcase className="w-5 h-5" />} label="Browse Jobs" isActive={isActive("/jobs")} onClick={closeMenu} />
+            <NavLink to="/post-job" icon={<FileText className="w-5 h-5" />} label="Post a Job" isActive={isActive("/post-job")} onClick={closeMenu} />
             {address && (
-              <>
-                <NavLink
-                  to="/profile"
-                  icon={<User className="w-5 h-5" />}
-                  label="My Profile"
-                  isActive={isActive("/profile")}
-                  onClick={closeMenu}
-                />
-                <NavLink
-                  to="/my-jobs"
-                  icon={<Briefcase className="w-5 h-5" />}
-                  label="My Jobs"
-                  isActive={isActive("/my-jobs")}
-                  onClick={closeMenu}
-                />
-                <NavLink
-                  to="/proposals"
-                  icon={<FileText className="w-5 h-5" />}
-                  label="My Proposals"
-                  isActive={isActive("/proposals")}
-                  onClick={closeMenu}
-                />
-                <NavLink
-                  to="/messages"
-                  icon={<MessageSquare className="w-5 h-5" />}
-                  label="Messages"
-                  isActive={isActive("/messages")}
-                  badge="Soon"
-                  onClick={closeMenu}
-                />
-              </>
+              <NavLink to="/dashboard" icon={<LayoutDashboard className="w-5 h-5" />} label="Dashboard" isActive={isActive("/dashboard")} onClick={closeMenu} />
             )}
 
-            {/* Admin Section */}
             {isAdmin && (
               <>
                 <div className="px-4 py-2 mt-4 mb-2">
-                  <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                    Admin
-                  </div>
+                  <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Admin</div>
                 </div>
-                <NavLink
-                  to="/admin"
-                  icon={<Settings className="w-5 h-5" />}
-                  label="Admin Panel"
-                  isActive={isActive("/admin")}
-                  onClick={closeMenu}
-                />
+                <NavLink to="/admin" icon={<Settings className="w-5 h-5" />} label="Admin Panel" isActive={isActive("/admin")} onClick={closeMenu} />
               </>
             )}
           </div>
 
-          {/* Footer Info */}
           <div className="p-4 border-t border-border">
-            <div className="text-xs text-muted-foreground space-y-1">
-              <div>© 2026 WORK CHAIN</div>
-              <div className="flex gap-3">
-                <Link to="/terms" className="hover:text-foreground" onClick={closeMenu}>
-                  Terms
-                </Link>
-                <Link to="/privacy" className="hover:text-foreground" onClick={closeMenu}>
-                  Privacy
-                </Link>
-                <Link to="/help" className="hover:text-foreground" onClick={closeMenu}>
-                  Help
-                </Link>
-              </div>
-            </div>
+            <div className="text-xs text-muted-foreground">© {new Date().getFullYear()} WorkChain</div>
           </div>
         </nav>
       </aside>
 
-      {/* Bottom Navigation Bar (Mobile) */}
+      {/* Bottom Bar */}
       <nav className="sm:hidden fixed bottom-0 left-0 right-0 bg-background border-t border-border z-30">
         <div className="flex items-center justify-around h-16">
           <BottomNavLink to="/" icon={<Home className="w-5 h-5" />} label="Home" isActive={isActive("/")} />
           <BottomNavLink to="/jobs" icon={<Briefcase className="w-5 h-5" />} label="Jobs" isActive={isActive("/jobs")} />
           <BottomNavLink to="/post-job" icon={<FileText className="w-5 h-5" />} label="Post" isActive={isActive("/post-job")} />
-          <BottomNavLink to="/profile" icon={<User className="w-5 h-5" />} label="Profile" isActive={isActive("/profile")} />
+          <BottomNavLink to="/dashboard" icon={<User className="w-5 h-5" />} label="Me" isActive={isActive("/dashboard")} />
         </div>
       </nav>
 
-      {/* Spacer for bottom nav */}
       <div className="sm:hidden h-16" />
     </>
   );
@@ -205,9 +126,7 @@ function NavLink({ to, icon, label, isActive, badge, onClick }: NavLinkProps) {
       {icon}
       <span>{label}</span>
       {badge && (
-        <span className="ml-auto text-xs px-2 py-0.5 bg-muted rounded-full">
-          {badge}
-        </span>
+        <span className="ml-auto text-xs px-2 py-0.5 bg-muted rounded-full">{badge}</span>
       )}
     </Link>
   );
