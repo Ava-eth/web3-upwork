@@ -18,6 +18,7 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
+      <AccountTypeGate />
       {/* Desktop Navigation */}
       <header className="hidden lg:block sticky top-0 z-40 bg-background/85 backdrop-blur border-b border-border">
         <div className="mx-auto max-w-7xl px-6">
