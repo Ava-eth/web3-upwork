@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as WorkspaceRouteImport } from './routes/workspace'
 import { Route as PostJobRouteImport } from './routes/post-job'
 import { Route as JobsRouteImport } from './routes/jobs'
 import { Route as DashboardRouteImport } from './routes/dashboard'
@@ -18,6 +19,11 @@ import { Route as ProfileAddressRouteImport } from './routes/profile.$address'
 import { Route as JobsJobIdRouteImport } from './routes/jobs.$jobId'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
+const WorkspaceRoute = WorkspaceRouteImport.update({
+  id: '/workspace',
+  path: '/workspace',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PostJobRoute = PostJobRouteImport.update({
   id: '/post-job',
   path: '/post-job',
@@ -66,6 +72,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRoute
   '/jobs': typeof JobsRouteWithChildren
   '/post-job': typeof PostJobRoute
+  '/workspace': typeof WorkspaceRoute
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/profile/$address': typeof ProfileAddressRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -76,6 +83,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardRoute
   '/jobs': typeof JobsRouteWithChildren
   '/post-job': typeof PostJobRoute
+  '/workspace': typeof WorkspaceRoute
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/profile/$address': typeof ProfileAddressRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -87,6 +95,7 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRoute
   '/jobs': typeof JobsRouteWithChildren
   '/post-job': typeof PostJobRoute
+  '/workspace': typeof WorkspaceRoute
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/profile/$address': typeof ProfileAddressRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -99,6 +108,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/jobs'
     | '/post-job'
+    | '/workspace'
     | '/jobs/$jobId'
     | '/profile/$address'
     | '/lovable/email/transactional/preview'
@@ -109,6 +119,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/jobs'
     | '/post-job'
+    | '/workspace'
     | '/jobs/$jobId'
     | '/profile/$address'
     | '/lovable/email/transactional/preview'
@@ -119,6 +130,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/jobs'
     | '/post-job'
+    | '/workspace'
     | '/jobs/$jobId'
     | '/profile/$address'
     | '/lovable/email/transactional/preview'
@@ -130,12 +142,20 @@ export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRoute
   JobsRoute: typeof JobsRouteWithChildren
   PostJobRoute: typeof PostJobRoute
+  WorkspaceRoute: typeof WorkspaceRoute
   ProfileAddressRoute: typeof ProfileAddressRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/workspace': {
+      id: '/workspace'
+      path: '/workspace'
+      fullPath: '/workspace'
+      preLoaderRoute: typeof WorkspaceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/post-job': {
       id: '/post-job'
       path: '/post-job'
@@ -211,6 +231,7 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRoute,
   JobsRoute: JobsRouteWithChildren,
   PostJobRoute: PostJobRoute,
+  WorkspaceRoute: WorkspaceRoute,
   ProfileAddressRoute: ProfileAddressRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
