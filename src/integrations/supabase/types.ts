@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_types: {
+        Row: {
+          account_type: string
+          address: string
+          created_at: string
+          id: string
+        }
+        Insert: {
+          account_type: string
+          address: string
+          created_at?: string
+          id?: string
+        }
+        Update: {
+          account_type?: string
+          address?: string
+          created_at?: string
+          id?: string
+        }
+        Relationships: []
+      }
       admin_wallets: {
         Row: {
           added_by: string | null
@@ -40,6 +61,88 @@ export type Database = {
           label?: string | null
         }
         Relationships: []
+      }
+      builders: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          notes: string | null
+          organisation_id: string
+          status: string
+          updated_at: string
+          wallet_address: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          notes?: string | null
+          organisation_id: string
+          status?: string
+          updated_at?: string
+          wallet_address?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          notes?: string | null
+          organisation_id?: string
+          status?: string
+          updated_at?: string
+          wallet_address?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "builders_organisation_id_fkey"
+            columns: ["organisation_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_contacts: {
+        Row: {
+          company: string | null
+          created_at: string
+          email: string | null
+          id: string
+          name: string
+          notes: string | null
+          organisation_id: string
+          updated_at: string
+        }
+        Insert: {
+          company?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          organisation_id: string
+          updated_at?: string
+        }
+        Update: {
+          company?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          organisation_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_contacts_organisation_id_fkey"
+            columns: ["organisation_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       email_campaigns: {
         Row: {
@@ -146,6 +249,42 @@ export type Database = {
         }
         Relationships: []
       }
+      organisations: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          logo_url: string | null
+          name: string
+          owner_address: string
+          slug: string | null
+          updated_at: string
+          website: string | null
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          logo_url?: string | null
+          name: string
+          owner_address: string
+          slug?: string | null
+          updated_at?: string
+          website?: string | null
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          logo_url?: string | null
+          name?: string
+          owner_address?: string
+          slug?: string | null
+          updated_at?: string
+          website?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           address: string
@@ -153,6 +292,8 @@ export type Database = {
           bio: string | null
           created_at: string
           display_name: string | null
+          escrow_balance_usdc: number
+          is_premium: boolean
           role: string
           skills: string[]
           updated_at: string
@@ -163,6 +304,8 @@ export type Database = {
           bio?: string | null
           created_at?: string
           display_name?: string | null
+          escrow_balance_usdc?: number
+          is_premium?: boolean
           role?: string
           skills?: string[]
           updated_at?: string
@@ -173,11 +316,54 @@ export type Database = {
           bio?: string | null
           created_at?: string
           display_name?: string | null
+          escrow_balance_usdc?: number
+          is_premium?: boolean
           role?: string
           skills?: string[]
           updated_at?: string
         }
         Relationships: []
+      }
+      projects: {
+        Row: {
+          budget_usdc: number
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          organisation_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          budget_usdc?: number
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          organisation_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          budget_usdc?: number
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          organisation_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "projects_organisation_id_fkey"
+            columns: ["organisation_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       proposals: {
         Row: {
@@ -249,6 +435,47 @@ export type Database = {
           wallet_attempted?: string | null
         }
         Relationships: []
+      }
+      team_members: {
+        Row: {
+          created_at: string
+          email: string | null
+          id: string
+          name: string
+          organisation_id: string
+          role: string
+          updated_at: string
+          wallet_address: string | null
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          name: string
+          organisation_id: string
+          role?: string
+          updated_at?: string
+          wallet_address?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          name?: string
+          organisation_id?: string
+          role?: string
+          updated_at?: string
+          wallet_address?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_members_organisation_id_fkey"
+            columns: ["organisation_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
