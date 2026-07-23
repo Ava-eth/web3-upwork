@@ -6,6 +6,7 @@ import { useAccount } from "wagmi";
 import { isAdminAddress } from "@/lib/admin-config";
 import { Twitter, Github, MessagesSquare } from "lucide-react";
 import logoAsset from "@/assets/workchain-logo.png.asset.json";
+import { AccountTypeGate } from "./account-type-gate";
 
 interface ResponsiveLayoutProps {
   children: ReactNode;
@@ -17,6 +18,7 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
+      <AccountTypeGate />
       {/* Desktop Navigation */}
       <header className="hidden lg:block sticky top-0 z-40 bg-background/85 backdrop-blur border-b border-border">
         <div className="mx-auto max-w-7xl px-6">
@@ -33,9 +35,14 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
                 Post a Job
               </Link>
               {address && (
-                <Link to="/dashboard" className="hover:text-primary transition" activeProps={{ className: "text-primary" }}>
-                  Dashboard
-                </Link>
+                <>
+                  <Link to="/dashboard" className="hover:text-primary transition" activeProps={{ className: "text-primary" }}>
+                    Dashboard
+                  </Link>
+                  <Link to="/workspace" className="hover:text-primary transition" activeProps={{ className: "text-primary" }}>
+                    Workspace
+                  </Link>
+                </>
               )}
               {isAdmin && (
                 <Link to="/admin" className="text-primary hover:opacity-80 transition">
