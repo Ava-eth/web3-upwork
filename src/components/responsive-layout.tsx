@@ -6,6 +6,7 @@ import { useAccount } from "wagmi";
 import { isAdminAddress } from "@/lib/admin-config";
 import { Twitter, Github, MessagesSquare } from "lucide-react";
 import logoAsset from "@/assets/workchain-logo.png.asset.json";
+import { AccountTypeGate } from "./account-type-gate";
 
 interface ResponsiveLayoutProps {
   children: ReactNode;
