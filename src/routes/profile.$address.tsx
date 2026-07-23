@@ -13,7 +13,7 @@ import {
   shortAddress,
   upsertProfile,
 } from "@/lib/marketplace";
-import { getFreelancerTrustScore, formatResponseTime } from "@/lib/trust-score";
+import { getFreelancerTrustScore } from "@/lib/trust-score";
 import { getReviewsForUser, calculateAverageRating, getRatingDistribution } from "@/lib/reviews";
 import { getPortfolioItems } from "@/lib/portfolio";
 import { getVerificationSummary } from "@/lib/verifications";
@@ -48,21 +48,25 @@ function ProfilePage() {
   const { data: trustScore } = useQuery({
     queryKey: ["trust-score", routeAddress],
     queryFn: () => getFreelancerTrustScore(routeAddress),
+    enabled: false, // Disable until migrations are run
   });
 
   const { data: reviews = [] } = useQuery({
     queryKey: ["reviews", routeAddress],
     queryFn: () => getReviewsForUser(routeAddress),
+    enabled: false, // Disable until migrations are run
   });
 
   const { data: portfolio = [] } = useQuery({
     queryKey: ["portfolio", routeAddress],
     queryFn: () => getPortfolioItems(routeAddress),
+    enabled: false, // Disable until migrations are run
   });
 
   const { data: verifications = {} } = useQuery({
     queryKey: ["verifications", routeAddress],
     queryFn: () => getVerificationSummary(routeAddress),
+    enabled: false, // Disable until migrations are run
   });
 
   const [editing, setEditing] = useState(false);
@@ -147,13 +151,15 @@ function ProfilePage() {
               )}
 
               {/* Verifications */}
-              <div className="mt-4 flex flex-wrap gap-2">
-                {verifications.github && <VerificationBadge type="github" verified size="sm" />}
-                {verifications.ens && <VerificationBadge type="ens" verified size="sm" />}
-                {verifications.email && <VerificationBadge type="email" verified size="sm" />}
-                {verifications.kyc && <VerificationBadge type="kyc" verified size="sm" />}
-                {verifications.developer && <VerificationBadge type="developer" verified size="sm" />}
-              </div>
+              {Object.keys(verifications).length > 0 && (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {verifications.github && <VerificationBadge type="github" verified size="sm" />}
+                  {verifications.ens && <VerificationBadge type="ens" verified size="sm" />}
+                  {verifications.email && <VerificationBadge type="email" verified size="sm" />}
+                  {verifications.kyc && <VerificationBadge type="kyc" verified size="sm" />}
+                  {verifications.developer && <VerificationBadge type="developer" verified size="sm" />}
+                </div>
+              )}
             </div>
 
             {isOwner && !editing && (
@@ -423,25 +429,6 @@ function ProfilePage() {
                     >
                       {p.status}
                     </div>
-                  </div>
-                </Link>
-              ))}
-              {proposals.length === 0 && (
-                <p className="text-sm text-muted-foreground">No proposals submitted yet.</p>
-              )}
-            </div>
-          </div>
-        </div>
-      </section>
-    </ResponsiveLayout>
-  );
-}
-                  params={{ jobId: p.job_id }}
-                  className="block rounded-lg border border-border bg-card p-4 hover:border-primary/60 transition"
-                >
-                  <div className="flex justify-between gap-3">
-                    <div className="text-sm text-muted-foreground line-clamp-1">{p.message}</div>
-                    <div className="text-xs font-bold">${Number(p.bid_usdc).toLocaleString()}</div>
                   </div>
                 </Link>
               ))}
