@@ -27,8 +27,7 @@ function ProfilePage() {
   const { address: connected } = useAccount();
   const qc = useQueryClient();
 
-  const isOwner =
-    !!connected && normalizeAddress(connected) === normalizeAddress(routeAddress);
+  const isOwner = !!connected && normalizeAddress(connected) === normalizeAddress(routeAddress);
 
   // Existing queries
   const { data: profile } = useQuery({
@@ -48,25 +47,25 @@ function ProfilePage() {
   const { data: trustScore } = useQuery({
     queryKey: ["trust-score", routeAddress],
     queryFn: () => getFreelancerTrustScore(routeAddress),
-    enabled: false, // Disable until migrations are run
+    enabled: true, // Disable until migrations are run
   });
 
   const { data: reviews = [] } = useQuery({
     queryKey: ["reviews", routeAddress],
     queryFn: () => getReviewsForUser(routeAddress),
-    enabled: false, // Disable until migrations are run
+    enabled: true, // Disable until migrations are run
   });
 
   const { data: portfolio = [] } = useQuery({
     queryKey: ["portfolio", routeAddress],
     queryFn: () => getPortfolioItems(routeAddress),
-    enabled: false, // Disable until migrations are run
+    enabled: true, // Disable until migrations are run
   });
 
   const { data: verifications = {} } = useQuery({
     queryKey: ["verifications", routeAddress],
     queryFn: () => getVerificationSummary(routeAddress),
-    enabled: false, // Disable until migrations are run
+    enabled: true, // Disable until migrations are run
   });
 
   const [editing, setEditing] = useState(false);
@@ -99,7 +98,11 @@ function ProfilePage() {
       address: connected,
       display_name: displayName.trim().slice(0, 80),
       bio: bio.trim().slice(0, 1000),
-      skills: skills.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 20),
+      skills: skills
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .slice(0, 20),
       role,
     });
   };
@@ -115,28 +118,23 @@ function ProfilePage() {
           <div className="flex flex-wrap items-start justify-between gap-6">
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-3 flex-wrap">
-                <div className="text-xs font-bold uppercase text-muted-foreground">
-                  {profile?.role ?? "Freelancer"}
-                </div>
-                {trustScore && (
-                  <ReputationLevelBadge level={trustScore.reputation_level} />
-                )}
+                <div className="text-xs font-bold uppercase text-muted-foreground">{profile?.role ?? "Freelancer"}</div>
+                {trustScore && <ReputationLevelBadge level={trustScore.reputation_level} />}
               </div>
-              
+
               <h1 className="mt-2 font-display font-black text-3xl md:text-4xl tracking-tight">
                 {profile?.display_name || shortAddress(routeAddress)}
               </h1>
-              
-              <div className="mt-2 font-mono text-sm text-muted-foreground break-all">
-                {routeAddress}
-              </div>
+
+              <div className="mt-2 font-mono text-sm text-muted-foreground break-all">{routeAddress}</div>
 
               {/* Trust Score & Stats */}
               {trustScore && (
                 <div className="mt-4 flex flex-wrap items-center gap-4">
                   <TrustScoreBadge score={trustScore.overall_score} size="lg" />
                   <div className="text-sm text-muted-foreground">
-                    {trustScore.jobs_completed} jobs completed • ${Number(trustScore.total_earned_usdc).toLocaleString()} earned
+                    {trustScore.jobs_completed} jobs completed • $
+                    {Number(trustScore.total_earned_usdc).toLocaleString()} earned
                   </div>
                   {reviews.length > 0 && (
                     <>
@@ -173,11 +171,9 @@ function ProfilePage() {
           </div>
 
           {!editing && profile?.bio && (
-            <p className="mt-6 text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap">
-              {profile.bio}
-            </p>
+            <p className="mt-6 text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap">{profile.bio}</p>
           )}
-          
+
           {!editing && profile && profile.skills.length > 0 && (
             <div className="mt-6 flex flex-wrap gap-2">
               {profile.skills.map((s) => (
@@ -263,31 +259,20 @@ function ProfilePage() {
                   className="rounded-xl border border-border bg-card overflow-hidden hover:border-primary/60 transition"
                 >
                   {item.thumbnail_url && (
-                    <img
-                      src={item.thumbnail_url}
-                      alt={item.title}
-                      className="w-full h-48 object-cover"
-                    />
+                    <img src={item.thumbnail_url} alt={item.title} className="w-full h-48 object-cover" />
                   )}
                   <div className="p-4">
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="font-semibold text-sm">{item.title}</h3>
-                      {item.is_verified && (
-                        <span className="text-xs text-green-600">✓ Verified</span>
-                      )}
+                      {item.is_verified && <span className="text-xs text-green-600">✓ Verified</span>}
                     </div>
                     {item.description && (
-                      <p className="mt-2 text-xs text-muted-foreground line-clamp-2">
-                        {item.description}
-                      </p>
+                      <p className="mt-2 text-xs text-muted-foreground line-clamp-2">{item.description}</p>
                     )}
                     {item.skills_used.length > 0 && (
                       <div className="mt-3 flex flex-wrap gap-1">
                         {item.skills_used.slice(0, 3).map((skill) => (
-                          <span
-                            key={skill}
-                            className="text-xs rounded-full bg-muted px-2 py-0.5"
-                          >
+                          <span key={skill} className="text-xs rounded-full bg-muted px-2 py-0.5">
                             {skill}
                           </span>
                         ))}
@@ -348,9 +333,7 @@ function ProfilePage() {
                     <div className="flex items-start justify-between gap-4">
                       <div>
                         <StarRating rating={review.rating} size="sm" />
-                        {review.title && (
-                          <h3 className="mt-2 font-semibold text-sm">{review.title}</h3>
-                        )}
+                        {review.title && <h3 className="mt-2 font-semibold text-sm">{review.title}</h3>}
                       </div>
                       <div className="text-xs text-muted-foreground">
                         {new Date(review.created_at).toLocaleDateString()}
@@ -358,15 +341,11 @@ function ProfilePage() {
                     </div>
                     <p className="mt-3 text-sm text-foreground/90">{review.comment}</p>
                     {review.would_work_again && (
-                      <div className="mt-3 text-xs text-green-600 font-medium">
-                        ✓ Would work with again
-                      </div>
+                      <div className="mt-3 text-xs text-green-600 font-medium">✓ Would work with again</div>
                     )}
                     {review.response && (
                       <div className="mt-4 pl-4 border-l-2 border-primary/30">
-                        <div className="text-xs font-semibold text-muted-foreground mb-1">
-                          Response:
-                        </div>
+                        <div className="text-xs font-semibold text-muted-foreground mb-1">Response:</div>
                         <p className="text-sm text-foreground/80">{review.response}</p>
                       </div>
                     )}
@@ -399,9 +378,7 @@ function ProfilePage() {
                   </div>
                 </Link>
               ))}
-              {postedJobs.length === 0 && (
-                <p className="text-sm text-muted-foreground">No jobs posted yet.</p>
-              )}
+              {postedJobs.length === 0 && <p className="text-sm text-muted-foreground">No jobs posted yet.</p>}
             </div>
           </div>
           <div>
@@ -415,16 +392,14 @@ function ProfilePage() {
                   className="block rounded-lg border border-border bg-card p-4 hover:border-primary/60 transition"
                 >
                   <div className="flex justify-between items-start gap-3">
-                    <div className="text-sm text-muted-foreground">
-                      ${Number(p.bid_usdc).toLocaleString()} bid
-                    </div>
+                    <div className="text-sm text-muted-foreground">${Number(p.bid_usdc).toLocaleString()} bid</div>
                     <div
                       className={`text-xs font-bold px-2 py-1 rounded ${
                         p.status === "accepted"
                           ? "bg-green-100 text-green-700"
                           : p.status === "rejected"
-                          ? "bg-red-100 text-red-700"
-                          : "bg-gray-100 text-gray-700"
+                            ? "bg-red-100 text-red-700"
+                            : "bg-gray-100 text-gray-700"
                       }`}
                     >
                       {p.status}
@@ -432,9 +407,7 @@ function ProfilePage() {
                   </div>
                 </Link>
               ))}
-              {proposals.length === 0 && (
-                <p className="text-sm text-muted-foreground">No proposals submitted yet.</p>
-              )}
+              {proposals.length === 0 && <p className="text-sm text-muted-foreground">No proposals submitted yet.</p>}
             </div>
           </div>
         </div>
