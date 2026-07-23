@@ -35,9 +35,14 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
                 Post a Job
               </Link>
               {address && (
-                <Link to="/dashboard" className="hover:text-primary transition" activeProps={{ className: "text-primary" }}>
-                  Dashboard
-                </Link>
+                <>
+                  <Link to="/dashboard" className="hover:text-primary transition" activeProps={{ className: "text-primary" }}>
+                    Dashboard
+                  </Link>
+                  <Link to="/workspace" className="hover:text-primary transition" activeProps={{ className: "text-primary" }}>
+                    Workspace
+                  </Link>
+                </>
               )}
               {isAdmin && (
                 <Link to="/admin" className="text-primary hover:opacity-80 transition">
