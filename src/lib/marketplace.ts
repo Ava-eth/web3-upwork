@@ -10,7 +10,105 @@ export type Profile = {
   role: string;
   created_at: string;
   updated_at: string;
+  is_premium?: boolean;
+  escrow_balance_usdc?: number;
 };
+
+export type AccountType = "freelancer" | "client" | "anonymous";
+
+export async function getAccountTypes(address: string): Promise<AccountType[]> {
+  const { data, error } = await supabase
+    .from("account_types")
+    .select("account_type")
+    .eq("address", normalizeAddress(address));
+  if (error) throw error;
+  return (data ?? []).map((r) => r.account_type as AccountType);
+}
+
+export async function addAccountType(address: string, type: AccountType) {
+  // Ensure a profiles row exists so premium flag / balance can be read by the trigger
+  await supabase.from("profiles").upsert(
+    { address: normalizeAddress(address) },
+    { onConflict: "address", ignoreDuplicates: true },
+  );
+  const { error } = await supabase.from("account_types").insert({
+    address: normalizeAddress(address),
+    account_type: type,
+  });
+  if (error) throw error;
+}
+
+export type Organisation = {
+  id: string;
+  owner_address: string;
+  name: string;
+  slug: string | null;
+  website: string | null;
+  logo_url: string | null;
+  description: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export async function listOrganisationsForOwner(address: string): Promise<Organisation[]> {
+  const { data, error } = await supabase
+    .from("organisations")
+    .select("*")
+    .eq("owner_address", normalizeAddress(address))
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data as Organisation[];
+}
+
+export async function createOrganisation(input: {
+  owner_address: string;
+  name: string;
+  website?: string;
+  description?: string;
+}) {
+  const { data, error } = await supabase
+    .from("organisations")
+    .insert({
+      owner_address: normalizeAddress(input.owner_address),
+      name: input.name,
+      website: input.website ?? null,
+      description: input.description ?? null,
+    })
+    .select()
+    .single();
+  if (error) throw error;
+  return data as Organisation;
+}
+
+type WorkspaceEntity =
+  | "client_contacts"
+  | "projects"
+  | "team_members"
+  | "builders";
+
+export async function listWorkspaceRows(entity: WorkspaceEntity, organisationId: string) {
+  const { data, error } = await supabase
+    .from(entity)
+    .select("*")
+    .eq("organisation_id", organisationId)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data as any[];
+}
+
+export async function createWorkspaceRow(
+  entity: WorkspaceEntity,
+  row: Record<string, any>,
+) {
+  const { data, error } = await supabase.from(entity).insert(row).select().single();
+  if (error) throw error;
+  return data;
+}
+
+export async function deleteWorkspaceRow(entity: WorkspaceEntity, id: string) {
+  const { error } = await supabase.from(entity).delete().eq("id", id);
+  if (error) throw error;
+}
 
 export type Job = {
   id: string;
