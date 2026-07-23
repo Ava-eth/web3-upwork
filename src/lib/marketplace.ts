@@ -115,9 +115,19 @@ export type Job = {
   client_address: string;
   title: string;
   description: string;
-  budget_usdc: number;
+  budget_usdc: number | null;
+  hourly_rate_min: number | null;
+  hourly_rate_max: number | null;
+  contract_type: "fixed" | "hourly";
+  job_type: string;
+  experience_level: string;
+  location: string;
+  duration_weeks: number | null;
+  currency: string;
+  organization_id: string | null;
   tags: string[];
   status: string;
+  views: number;
   created_at: string;
   updated_at: string;
 };
@@ -159,12 +169,26 @@ export async function createJob(input: {
   client_address: string;
   title: string;
   description: string;
-  budget_usdc: number;
+  budget_usdc: number | null;
+  hourly_rate_min: number | null;
+  hourly_rate_max: number | null;
+  contract_type: "fixed" | "hourly";
+  job_type: string;
+  experience_level: string;
+  location: string;
+  duration_weeks: number | null;
+  currency: string;
+  organization_id: string | null;
   tags: string[];
 }) {
-  const { data, error } = await supabase
+  const { data, error} = await supabase
     .from("jobs")
-    .insert({ ...input, client_address: normalizeAddress(input.client_address) })
+    .insert({ 
+      ...input, 
+      client_address: normalizeAddress(input.client_address),
+      status: "open",
+      views: 0
+    })
     .select()
     .single();
   if (error) throw error;
