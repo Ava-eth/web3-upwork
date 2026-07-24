@@ -154,10 +154,10 @@ function CreateCampaign() {
                 <input value={t.title} onChange={(e) => updateTask(i, "title", e.target.value)} className="input" placeholder="Task title" />
                 <textarea value={t.description} onChange={(e) => updateTask(i, "description", e.target.value)} rows={2} className="input" placeholder="What to submit and how it's judged" />
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <select value={t.contribution_type} onChange={(e) => updateTask(i, "contribution_type", e.target.value)} className="input">
+                  <select value={t.contribution_type} onChange={(e) => updateTask(i, "contribution_type", e.target.value as ContributionType)} className="input">
                     {Object.entries(CONTRIBUTION_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                   </select>
-                  <select value={t.reward_type} onChange={(e) => updateTask(i, "reward_type", e.target.value)} className="input">
+                  <select value={t.reward_type} onChange={(e) => updateTask(i, "reward_type", e.target.value as RewardType)} className="input">
                     {Object.entries(REWARD_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                   </select>
                   <input type="number" min="0" step="0.01" value={t.reward_amount} onChange={(e) => updateTask(i, "reward_amount", e.target.value)} className="input" placeholder="Amount / points" />

@@ -18,6 +18,8 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ProfileAddressRouteImport } from './routes/profile.$address'
 import { Route as JobsJobIdRouteImport } from './routes/jobs.$jobId'
+import { Route as ChainhubCreateRouteImport } from './routes/chainhub.create'
+import { Route as ChainhubCampaignIdRouteImport } from './routes/chainhub.$campaignId'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
 const WorkspaceRoute = WorkspaceRouteImport.update({
@@ -65,6 +67,16 @@ const JobsJobIdRoute = JobsJobIdRouteImport.update({
   path: '/$jobId',
   getParentRoute: () => JobsRoute,
 } as any)
+const ChainhubCreateRoute = ChainhubCreateRouteImport.update({
+  id: '/create',
+  path: '/create',
+  getParentRoute: () => ChainhubRoute,
+} as any)
+const ChainhubCampaignIdRoute = ChainhubCampaignIdRouteImport.update({
+  id: '/$campaignId',
+  path: '/$campaignId',
+  getParentRoute: () => ChainhubRoute,
+} as any)
 const LovableEmailTransactionalPreviewRoute =
   LovableEmailTransactionalPreviewRouteImport.update({
     id: '/lovable/email/transactional/preview',
@@ -75,11 +87,13 @@ const LovableEmailTransactionalPreviewRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
-  '/chainhub': typeof ChainhubRoute
+  '/chainhub': typeof ChainhubRouteWithChildren
   '/dashboard': typeof DashboardRoute
   '/jobs': typeof JobsRouteWithChildren
   '/post-job': typeof PostJobRoute
   '/workspace': typeof WorkspaceRoute
+  '/chainhub/$campaignId': typeof ChainhubCampaignIdRoute
+  '/chainhub/create': typeof ChainhubCreateRoute
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/profile/$address': typeof ProfileAddressRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -87,11 +101,13 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
-  '/chainhub': typeof ChainhubRoute
+  '/chainhub': typeof ChainhubRouteWithChildren
   '/dashboard': typeof DashboardRoute
   '/jobs': typeof JobsRouteWithChildren
   '/post-job': typeof PostJobRoute
   '/workspace': typeof WorkspaceRoute
+  '/chainhub/$campaignId': typeof ChainhubCampaignIdRoute
+  '/chainhub/create': typeof ChainhubCreateRoute
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/profile/$address': typeof ProfileAddressRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -100,11 +116,13 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
-  '/chainhub': typeof ChainhubRoute
+  '/chainhub': typeof ChainhubRouteWithChildren
   '/dashboard': typeof DashboardRoute
   '/jobs': typeof JobsRouteWithChildren
   '/post-job': typeof PostJobRoute
   '/workspace': typeof WorkspaceRoute
+  '/chainhub/$campaignId': typeof ChainhubCampaignIdRoute
+  '/chainhub/create': typeof ChainhubCreateRoute
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/profile/$address': typeof ProfileAddressRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -119,6 +137,8 @@ export interface FileRouteTypes {
     | '/jobs'
     | '/post-job'
     | '/workspace'
+    | '/chainhub/$campaignId'
+    | '/chainhub/create'
     | '/jobs/$jobId'
     | '/profile/$address'
     | '/lovable/email/transactional/preview'
@@ -131,6 +151,8 @@ export interface FileRouteTypes {
     | '/jobs'
     | '/post-job'
     | '/workspace'
+    | '/chainhub/$campaignId'
+    | '/chainhub/create'
     | '/jobs/$jobId'
     | '/profile/$address'
     | '/lovable/email/transactional/preview'
@@ -143,6 +165,8 @@ export interface FileRouteTypes {
     | '/jobs'
     | '/post-job'
     | '/workspace'
+    | '/chainhub/$campaignId'
+    | '/chainhub/create'
     | '/jobs/$jobId'
     | '/profile/$address'
     | '/lovable/email/transactional/preview'
@@ -151,7 +175,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
-  ChainhubRoute: typeof ChainhubRoute
+  ChainhubRoute: typeof ChainhubRouteWithChildren
   DashboardRoute: typeof DashboardRoute
   JobsRoute: typeof JobsRouteWithChildren
   PostJobRoute: typeof PostJobRoute
@@ -225,6 +249,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JobsJobIdRouteImport
       parentRoute: typeof JobsRoute
     }
+    '/chainhub/create': {
+      id: '/chainhub/create'
+      path: '/create'
+      fullPath: '/chainhub/create'
+      preLoaderRoute: typeof ChainhubCreateRouteImport
+      parentRoute: typeof ChainhubRoute
+    }
+    '/chainhub/$campaignId': {
+      id: '/chainhub/$campaignId'
+      path: '/$campaignId'
+      fullPath: '/chainhub/$campaignId'
+      preLoaderRoute: typeof ChainhubCampaignIdRouteImport
+      parentRoute: typeof ChainhubRoute
+    }
     '/lovable/email/transactional/preview': {
       id: '/lovable/email/transactional/preview'
       path: '/lovable/email/transactional/preview'
@@ -234,6 +272,20 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface ChainhubRouteChildren {
+  ChainhubCampaignIdRoute: typeof ChainhubCampaignIdRoute
+  ChainhubCreateRoute: typeof ChainhubCreateRoute
+}
+
+const ChainhubRouteChildren: ChainhubRouteChildren = {
+  ChainhubCampaignIdRoute: ChainhubCampaignIdRoute,
+  ChainhubCreateRoute: ChainhubCreateRoute,
+}
+
+const ChainhubRouteWithChildren = ChainhubRoute._addFileChildren(
+  ChainhubRouteChildren,
+)
 
 interface JobsRouteChildren {
   JobsJobIdRoute: typeof JobsJobIdRoute
@@ -248,7 +300,7 @@ const JobsRouteWithChildren = JobsRoute._addFileChildren(JobsRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
-  ChainhubRoute: ChainhubRoute,
+  ChainhubRoute: ChainhubRouteWithChildren,
   DashboardRoute: DashboardRoute,
   JobsRoute: JobsRouteWithChildren,
   PostJobRoute: PostJobRoute,
