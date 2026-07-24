@@ -39,7 +39,7 @@ function JobsPage() {
   });
 
   const filtered = useMemo(() => {
-    let result = jobs as ExtendedJob[];
+    let result = jobs as unknown as ExtendedJob[];
 
     // Search filter
     if (filters.search) {
