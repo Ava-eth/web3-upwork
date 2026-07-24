@@ -213,41 +213,237 @@ export type Database = {
         }
         Relationships: []
       }
+      freelancer_trust_scores: {
+        Row: {
+          appeals_filed: number | null
+          appeals_lost: number | null
+          appeals_won: number | null
+          average_rating: number | null
+          communication_score: number | null
+          completion_rate: number | null
+          contract_abandonment_count: number | null
+          created_at: string | null
+          delivery_quality_score: number | null
+          freelancer_address: string
+          id: string
+          jobs_completed: number | null
+          last_calculated_at: string | null
+          on_time_delivery_rate: number | null
+          overall_score: number | null
+          professionalism_score: number | null
+          reputation_level: string | null
+          response_time_hours: number | null
+          timeliness_score: number | null
+          total_earned_usdc: number | null
+          total_reviews: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          appeals_filed?: number | null
+          appeals_lost?: number | null
+          appeals_won?: number | null
+          average_rating?: number | null
+          communication_score?: number | null
+          completion_rate?: number | null
+          contract_abandonment_count?: number | null
+          created_at?: string | null
+          delivery_quality_score?: number | null
+          freelancer_address: string
+          id?: string
+          jobs_completed?: number | null
+          last_calculated_at?: string | null
+          on_time_delivery_rate?: number | null
+          overall_score?: number | null
+          professionalism_score?: number | null
+          reputation_level?: string | null
+          response_time_hours?: number | null
+          timeliness_score?: number | null
+          total_earned_usdc?: number | null
+          total_reviews?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          appeals_filed?: number | null
+          appeals_lost?: number | null
+          appeals_won?: number | null
+          average_rating?: number | null
+          communication_score?: number | null
+          completion_rate?: number | null
+          contract_abandonment_count?: number | null
+          created_at?: string | null
+          delivery_quality_score?: number | null
+          freelancer_address?: string
+          id?: string
+          jobs_completed?: number | null
+          last_calculated_at?: string | null
+          on_time_delivery_rate?: number | null
+          overall_score?: number | null
+          professionalism_score?: number | null
+          reputation_level?: string | null
+          response_time_hours?: number | null
+          timeliness_score?: number | null
+          total_earned_usdc?: number | null
+          total_reviews?: number | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       jobs: {
         Row: {
-          budget_usdc: number
+          budget_usdc: number | null
           client_address: string
+          contract_type: string | null
           created_at: string
+          currency: string | null
           description: string
+          duration_weeks: number | null
+          escrow_enabled: boolean | null
+          experience_level: string | null
+          featured: boolean | null
+          hourly_rate_max: number | null
+          hourly_rate_min: number | null
           id: string
+          job_type: string | null
+          location: string | null
+          organization_id: string | null
           status: string
           tags: string[]
           title: string
           updated_at: string
+          views: number | null
         }
         Insert: {
-          budget_usdc?: number
+          budget_usdc?: number | null
           client_address: string
+          contract_type?: string | null
           created_at?: string
+          currency?: string | null
           description: string
+          duration_weeks?: number | null
+          escrow_enabled?: boolean | null
+          experience_level?: string | null
+          featured?: boolean | null
+          hourly_rate_max?: number | null
+          hourly_rate_min?: number | null
           id?: string
+          job_type?: string | null
+          location?: string | null
+          organization_id?: string | null
           status?: string
           tags?: string[]
           title: string
           updated_at?: string
+          views?: number | null
         }
         Update: {
-          budget_usdc?: number
+          budget_usdc?: number | null
           client_address?: string
+          contract_type?: string | null
           created_at?: string
+          currency?: string | null
           description?: string
+          duration_weeks?: number | null
+          escrow_enabled?: boolean | null
+          experience_level?: string | null
+          featured?: boolean | null
+          hourly_rate_max?: number | null
+          hourly_rate_min?: number | null
           id?: string
+          job_type?: string | null
+          location?: string | null
+          organization_id?: string | null
           status?: string
           tags?: string[]
           title?: string
           updated_at?: string
+          views?: number | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "jobs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      milestones: {
+        Row: {
+          amount_usdc: number
+          approval_notes: string | null
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string | null
+          deadline: string | null
+          description: string
+          id: string
+          job_id: string | null
+          order_index: number
+          paid_at: string | null
+          payment_tx_hash: string | null
+          revision_count: number | null
+          revision_notes: string | null
+          status: string | null
+          submission_files: Json | null
+          submission_notes: string | null
+          submitted_at: string | null
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          amount_usdc: number
+          approval_notes?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string | null
+          deadline?: string | null
+          description: string
+          id?: string
+          job_id?: string | null
+          order_index?: number
+          paid_at?: string | null
+          payment_tx_hash?: string | null
+          revision_count?: number | null
+          revision_notes?: string | null
+          status?: string | null
+          submission_files?: Json | null
+          submission_notes?: string | null
+          submitted_at?: string | null
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          amount_usdc?: number
+          approval_notes?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string | null
+          deadline?: string | null
+          description?: string
+          id?: string
+          job_id?: string | null
+          order_index?: number
+          paid_at?: string | null
+          payment_tx_hash?: string | null
+          revision_count?: number | null
+          revision_notes?: string | null
+          status?: string | null
+          submission_files?: Json | null
+          submission_notes?: string | null
+          submitted_at?: string | null
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "milestones_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       organisations: {
         Row: {
@@ -282,6 +478,164 @@ export type Database = {
           slug?: string | null
           updated_at?: string
           website?: string | null
+        }
+        Relationships: []
+      }
+      organization_trust_scores: {
+        Row: {
+          appeals_filed_against: number | null
+          appeals_lost: number | null
+          appeals_won: number | null
+          average_payment_time_hours: number | null
+          average_rating: number | null
+          completion_rate: number | null
+          created_at: string | null
+          ghosting_incidents: number | null
+          id: string
+          last_calculated_at: string | null
+          on_time_payment_rate: number | null
+          organization_id: string | null
+          overall_score: number | null
+          payment_reliability_score: number | null
+          professionalism_score: number | null
+          repeat_hire_percentage: number | null
+          response_time_hours: number | null
+          responsiveness_score: number | null
+          scope_clarity_score: number | null
+          scope_creep_incidents: number | null
+          total_contracts_completed: number | null
+          total_contracts_posted: number | null
+          total_reviews: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          appeals_filed_against?: number | null
+          appeals_lost?: number | null
+          appeals_won?: number | null
+          average_payment_time_hours?: number | null
+          average_rating?: number | null
+          completion_rate?: number | null
+          created_at?: string | null
+          ghosting_incidents?: number | null
+          id?: string
+          last_calculated_at?: string | null
+          on_time_payment_rate?: number | null
+          organization_id?: string | null
+          overall_score?: number | null
+          payment_reliability_score?: number | null
+          professionalism_score?: number | null
+          repeat_hire_percentage?: number | null
+          response_time_hours?: number | null
+          responsiveness_score?: number | null
+          scope_clarity_score?: number | null
+          scope_creep_incidents?: number | null
+          total_contracts_completed?: number | null
+          total_contracts_posted?: number | null
+          total_reviews?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          appeals_filed_against?: number | null
+          appeals_lost?: number | null
+          appeals_won?: number | null
+          average_payment_time_hours?: number | null
+          average_rating?: number | null
+          completion_rate?: number | null
+          created_at?: string | null
+          ghosting_incidents?: number | null
+          id?: string
+          last_calculated_at?: string | null
+          on_time_payment_rate?: number | null
+          organization_id?: string | null
+          overall_score?: number | null
+          payment_reliability_score?: number | null
+          professionalism_score?: number | null
+          repeat_hire_percentage?: number | null
+          response_time_hours?: number | null
+          responsiveness_score?: number | null
+          scope_clarity_score?: number | null
+          scope_creep_incidents?: number | null
+          total_contracts_completed?: number | null
+          total_contracts_posted?: number | null
+          total_reviews?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_trust_scores_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portfolio_items: {
+        Row: {
+          case_study_url: string | null
+          created_at: string | null
+          description: string | null
+          display_order: number | null
+          freelancer_address: string
+          github_url: string | null
+          id: string
+          images: Json | null
+          is_featured: boolean | null
+          is_verified: boolean | null
+          live_url: string | null
+          project_type: string | null
+          skills_used: string[] | null
+          tags: string[] | null
+          thumbnail_url: string | null
+          title: string
+          updated_at: string | null
+          verified_at: string | null
+          verified_by: string | null
+          videos: Json | null
+        }
+        Insert: {
+          case_study_url?: string | null
+          created_at?: string | null
+          description?: string | null
+          display_order?: number | null
+          freelancer_address: string
+          github_url?: string | null
+          id?: string
+          images?: Json | null
+          is_featured?: boolean | null
+          is_verified?: boolean | null
+          live_url?: string | null
+          project_type?: string | null
+          skills_used?: string[] | null
+          tags?: string[] | null
+          thumbnail_url?: string | null
+          title: string
+          updated_at?: string | null
+          verified_at?: string | null
+          verified_by?: string | null
+          videos?: Json | null
+        }
+        Update: {
+          case_study_url?: string | null
+          created_at?: string | null
+          description?: string | null
+          display_order?: number | null
+          freelancer_address?: string
+          github_url?: string | null
+          id?: string
+          images?: Json | null
+          is_featured?: boolean | null
+          is_verified?: boolean | null
+          live_url?: string | null
+          project_type?: string | null
+          skills_used?: string[] | null
+          tags?: string[] | null
+          thumbnail_url?: string | null
+          title?: string
+          updated_at?: string | null
+          verified_at?: string | null
+          verified_by?: string | null
+          videos?: Json | null
         }
         Relationships: []
       }
@@ -406,6 +760,80 @@ export type Database = {
           },
         ]
       }
+      reviews: {
+        Row: {
+          comment: string
+          communication_rating: number | null
+          created_at: string | null
+          id: string
+          is_public: boolean | null
+          is_verified: boolean | null
+          job_id: string | null
+          professionalism_rating: number | null
+          quality_rating: number | null
+          rating: number
+          response: string | null
+          response_at: string | null
+          reviewee_address: string
+          reviewer_address: string
+          reviewer_type: string
+          timeliness_rating: number | null
+          title: string | null
+          updated_at: string | null
+          would_work_again: boolean | null
+        }
+        Insert: {
+          comment: string
+          communication_rating?: number | null
+          created_at?: string | null
+          id?: string
+          is_public?: boolean | null
+          is_verified?: boolean | null
+          job_id?: string | null
+          professionalism_rating?: number | null
+          quality_rating?: number | null
+          rating: number
+          response?: string | null
+          response_at?: string | null
+          reviewee_address: string
+          reviewer_address: string
+          reviewer_type: string
+          timeliness_rating?: number | null
+          title?: string | null
+          updated_at?: string | null
+          would_work_again?: boolean | null
+        }
+        Update: {
+          comment?: string
+          communication_rating?: number | null
+          created_at?: string | null
+          id?: string
+          is_public?: boolean | null
+          is_verified?: boolean | null
+          job_id?: string | null
+          professionalism_rating?: number | null
+          quality_rating?: number | null
+          rating?: number
+          response?: string | null
+          response_at?: string | null
+          reviewee_address?: string
+          reviewer_address?: string
+          reviewer_type?: string
+          timeliness_rating?: number | null
+          title?: string | null
+          updated_at?: string | null
+          would_work_again?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       support_submissions: {
         Row: {
           created_at: string
@@ -476,6 +904,75 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      trust_score_history: {
+        Row: {
+          created_at: string | null
+          entity_id: string
+          entity_type: string
+          id: string
+          reason: string | null
+          score: number
+        }
+        Insert: {
+          created_at?: string | null
+          entity_id: string
+          entity_type: string
+          id?: string
+          reason?: string | null
+          score: number
+        }
+        Update: {
+          created_at?: string | null
+          entity_id?: string
+          entity_type?: string
+          id?: string
+          reason?: string | null
+          score?: number
+        }
+        Relationships: []
+      }
+      verifications: {
+        Row: {
+          created_at: string | null
+          expires_at: string | null
+          id: string
+          provider: string | null
+          provider_id: string | null
+          updated_at: string | null
+          user_address: string
+          verification_data: Json | null
+          verification_type: string
+          verified: boolean | null
+          verified_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          expires_at?: string | null
+          id?: string
+          provider?: string | null
+          provider_id?: string | null
+          updated_at?: string | null
+          user_address: string
+          verification_data?: Json | null
+          verification_type: string
+          verified?: boolean | null
+          verified_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          expires_at?: string | null
+          id?: string
+          provider?: string | null
+          provider_id?: string | null
+          updated_at?: string | null
+          user_address?: string
+          verification_data?: Json | null
+          verification_type?: string
+          verified?: boolean | null
+          verified_at?: string | null
+        }
+        Relationships: []
       }
     }
     Views: {

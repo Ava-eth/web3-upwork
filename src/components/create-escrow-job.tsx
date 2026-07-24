@@ -102,7 +102,16 @@ export function CreateEscrowJob() {
         title,
         description,
         budget_usdc: totalBudget,
-        tags
+        hourly_rate_min: null,
+        hourly_rate_max: null,
+        contract_type: "fixed",
+        job_type: "freelance",
+        experience_level: "mid",
+        location: "remote",
+        duration_weeks: null,
+        currency: "USDC",
+        organization_id: null,
+        tags,
       });
 
       // Step 2: Approve USDC spending
