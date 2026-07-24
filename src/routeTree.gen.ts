@@ -13,6 +13,7 @@ import { Route as WorkspaceRouteImport } from './routes/workspace'
 import { Route as PostJobRouteImport } from './routes/post-job'
 import { Route as JobsRouteImport } from './routes/jobs'
 import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as ChainhubRouteImport } from './routes/chainhub'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ProfileAddressRouteImport } from './routes/profile.$address'
@@ -37,6 +38,11 @@ const JobsRoute = JobsRouteImport.update({
 const DashboardRoute = DashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChainhubRoute = ChainhubRouteImport.update({
+  id: '/chainhub',
+  path: '/chainhub',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminRoute = AdminRouteImport.update({
@@ -69,6 +75,7 @@ const LovableEmailTransactionalPreviewRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/chainhub': typeof ChainhubRoute
   '/dashboard': typeof DashboardRoute
   '/jobs': typeof JobsRouteWithChildren
   '/post-job': typeof PostJobRoute
@@ -80,6 +87,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/chainhub': typeof ChainhubRoute
   '/dashboard': typeof DashboardRoute
   '/jobs': typeof JobsRouteWithChildren
   '/post-job': typeof PostJobRoute
@@ -92,6 +100,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/chainhub': typeof ChainhubRoute
   '/dashboard': typeof DashboardRoute
   '/jobs': typeof JobsRouteWithChildren
   '/post-job': typeof PostJobRoute
@@ -105,6 +114,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/chainhub'
     | '/dashboard'
     | '/jobs'
     | '/post-job'
@@ -116,6 +126,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin'
+    | '/chainhub'
     | '/dashboard'
     | '/jobs'
     | '/post-job'
@@ -127,6 +138,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/admin'
+    | '/chainhub'
     | '/dashboard'
     | '/jobs'
     | '/post-job'
@@ -139,6 +151,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  ChainhubRoute: typeof ChainhubRoute
   DashboardRoute: typeof DashboardRoute
   JobsRoute: typeof JobsRouteWithChildren
   PostJobRoute: typeof PostJobRoute
@@ -175,6 +188,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/chainhub': {
+      id: '/chainhub'
+      path: '/chainhub'
+      fullPath: '/chainhub'
+      preLoaderRoute: typeof ChainhubRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin': {
@@ -228,6 +248,7 @@ const JobsRouteWithChildren = JobsRoute._addFileChildren(JobsRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  ChainhubRoute: ChainhubRoute,
   DashboardRoute: DashboardRoute,
   JobsRoute: JobsRouteWithChildren,
   PostJobRoute: PostJobRoute,
