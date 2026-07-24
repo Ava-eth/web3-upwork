@@ -31,6 +31,9 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
               <Link to="/jobs" className="hover:text-primary transition" activeProps={{ className: "text-primary" }}>
                 Browse Jobs
               </Link>
+              <Link to="/chainhub" className="hover:text-primary transition" activeProps={{ className: "text-primary" }}>
+                ChainHub
+              </Link>
               <Link to="/post-job" className="hover:text-primary transition" activeProps={{ className: "text-primary" }}>
                 Post a Job
               </Link>

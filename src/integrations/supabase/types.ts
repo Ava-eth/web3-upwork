@@ -103,6 +103,232 @@ export type Database = {
           },
         ]
       }
+      chainhub_campaigns: {
+        Row: {
+          banner_url: string | null
+          category: string
+          created_at: string
+          description: string
+          ends_at: string | null
+          id: string
+          organization_id: string
+          owner_address: string
+          participant_count: number
+          reward_pool_usdc: number | null
+          reward_summary: string | null
+          starts_at: string | null
+          status: string
+          submission_count: number
+          title: string
+          updated_at: string
+          visibility: string
+        }
+        Insert: {
+          banner_url?: string | null
+          category?: string
+          created_at?: string
+          description: string
+          ends_at?: string | null
+          id?: string
+          organization_id: string
+          owner_address: string
+          participant_count?: number
+          reward_pool_usdc?: number | null
+          reward_summary?: string | null
+          starts_at?: string | null
+          status?: string
+          submission_count?: number
+          title: string
+          updated_at?: string
+          visibility?: string
+        }
+        Update: {
+          banner_url?: string | null
+          category?: string
+          created_at?: string
+          description?: string
+          ends_at?: string | null
+          id?: string
+          organization_id?: string
+          owner_address?: string
+          participant_count?: number
+          reward_pool_usdc?: number | null
+          reward_summary?: string | null
+          starts_at?: string | null
+          status?: string
+          submission_count?: number
+          title?: string
+          updated_at?: string
+          visibility?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chainhub_campaigns_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chainhub_reputation: {
+        Row: {
+          address: string
+          campaigns_joined: number
+          community_level: number
+          contribution_score: number
+          created_at: string
+          endorsements: number
+          humanity_score: number
+          stars: number
+          tasks_completed: number
+          updated_at: string
+          xp: number
+        }
+        Insert: {
+          address: string
+          campaigns_joined?: number
+          community_level?: number
+          contribution_score?: number
+          created_at?: string
+          endorsements?: number
+          humanity_score?: number
+          stars?: number
+          tasks_completed?: number
+          updated_at?: string
+          xp?: number
+        }
+        Update: {
+          address?: string
+          campaigns_joined?: number
+          community_level?: number
+          contribution_score?: number
+          created_at?: string
+          endorsements?: number
+          humanity_score?: number
+          stars?: number
+          tasks_completed?: number
+          updated_at?: string
+          xp?: number
+        }
+        Relationships: []
+      }
+      chainhub_submissions: {
+        Row: {
+          awarded_amount: number | null
+          awarded_reward_type: string | null
+          campaign_id: string
+          created_at: string
+          id: string
+          proof_text: string | null
+          proof_url: string | null
+          reviewer_address: string | null
+          reviewer_notes: string | null
+          status: string
+          submitter_address: string
+          task_id: string
+          updated_at: string
+        }
+        Insert: {
+          awarded_amount?: number | null
+          awarded_reward_type?: string | null
+          campaign_id: string
+          created_at?: string
+          id?: string
+          proof_text?: string | null
+          proof_url?: string | null
+          reviewer_address?: string | null
+          reviewer_notes?: string | null
+          status?: string
+          submitter_address: string
+          task_id: string
+          updated_at?: string
+        }
+        Update: {
+          awarded_amount?: number | null
+          awarded_reward_type?: string | null
+          campaign_id?: string
+          created_at?: string
+          id?: string
+          proof_text?: string | null
+          proof_url?: string | null
+          reviewer_address?: string | null
+          reviewer_notes?: string | null
+          status?: string
+          submitter_address?: string
+          task_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chainhub_submissions_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "chainhub_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chainhub_submissions_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "chainhub_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chainhub_tasks: {
+        Row: {
+          campaign_id: string
+          contribution_type: string
+          created_at: string
+          description: string
+          id: string
+          order_index: number
+          reward_amount: number | null
+          reward_metadata: Json | null
+          reward_type: string
+          submission_limit: number | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          campaign_id: string
+          contribution_type?: string
+          created_at?: string
+          description: string
+          id?: string
+          order_index?: number
+          reward_amount?: number | null
+          reward_metadata?: Json | null
+          reward_type?: string
+          submission_limit?: number | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          campaign_id?: string
+          contribution_type?: string
+          created_at?: string
+          description?: string
+          id?: string
+          order_index?: number
+          reward_amount?: number | null
+          reward_metadata?: Json | null
+          reward_type?: string
+          submission_limit?: number | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chainhub_tasks_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "chainhub_campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       client_contacts: {
         Row: {
           company: string | null
