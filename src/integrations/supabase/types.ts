@@ -868,39 +868,78 @@ export type Database = {
       profiles: {
         Row: {
           address: string
+          availability: string | null
           avatar_url: string | null
+          banner_url: string | null
           bio: string | null
           created_at: string
           display_name: string | null
           escrow_balance_usdc: number
+          github: string | null
+          hourly_rate_usdc: number | null
           is_premium: boolean
+          languages: string[] | null
+          linkedin: string | null
+          location: string | null
+          premium_tx_hash: string | null
           role: string
           skills: string[]
+          timezone: string | null
+          title: string | null
+          twitter: string | null
           updated_at: string
+          website: string | null
+          years_experience: number | null
         }
         Insert: {
           address: string
+          availability?: string | null
           avatar_url?: string | null
+          banner_url?: string | null
           bio?: string | null
           created_at?: string
           display_name?: string | null
           escrow_balance_usdc?: number
+          github?: string | null
+          hourly_rate_usdc?: number | null
           is_premium?: boolean
+          languages?: string[] | null
+          linkedin?: string | null
+          location?: string | null
+          premium_tx_hash?: string | null
           role?: string
           skills?: string[]
+          timezone?: string | null
+          title?: string | null
+          twitter?: string | null
           updated_at?: string
+          website?: string | null
+          years_experience?: number | null
         }
         Update: {
           address?: string
+          availability?: string | null
           avatar_url?: string | null
+          banner_url?: string | null
           bio?: string | null
           created_at?: string
           display_name?: string | null
           escrow_balance_usdc?: number
+          github?: string | null
+          hourly_rate_usdc?: number | null
           is_premium?: boolean
+          languages?: string[] | null
+          linkedin?: string | null
+          location?: string | null
+          premium_tx_hash?: string | null
           role?: string
           skills?: string[]
+          timezone?: string | null
+          title?: string | null
+          twitter?: string | null
           updated_at?: string
+          website?: string | null
+          years_experience?: number | null
         }
         Relationships: []
       }
