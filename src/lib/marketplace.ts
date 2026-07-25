@@ -12,6 +12,19 @@ export type Profile = {
   updated_at: string;
   is_premium?: boolean;
   escrow_balance_usdc?: number;
+  title?: string | null;
+  hourly_rate_usdc?: number | null;
+  availability?: string | null;
+  location?: string | null;
+  timezone?: string | null;
+  languages?: string[];
+  website?: string | null;
+  twitter?: string | null;
+  github?: string | null;
+  linkedin?: string | null;
+  years_experience?: number | null;
+  banner_url?: string | null;
+  premium_tx_hash?: string | null;
 };
 
 export type AccountType = "freelancer" | "client" | "anonymous";
