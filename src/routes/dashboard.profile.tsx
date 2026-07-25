@@ -1,0 +1,210 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { useAccount } from "wagmi";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ExternalLink } from "lucide-react";
+import { getProfile, upsertProfile } from "@/lib/marketplace";
+
+export const Route = createFileRoute("/dashboard/profile")({
+  component: DashboardProfile,
+});
+
+function DashboardProfile() {
+  const { address } = useAccount();
+  const qc = useQueryClient();
+  const { data: profile } = useQuery({
+    queryKey: ["profile", address],
+    queryFn: () => getProfile(address!),
+    enabled: !!address,
+  });
+
+  const [f, setF] = useState({
+    display_name: "", title: "", bio: "", skills: "", role: "freelancer",
+    hourly_rate_usdc: "", availability: "available", location: "", timezone: "",
+    languages: "", website: "", twitter: "", github: "", linkedin: "",
+    years_experience: "", avatar_url: "", banner_url: "",
+  });
+
+  useEffect(() => {
+    if (!profile) return;
+    setF({
+      display_name: profile.display_name ?? "",
+      title: profile.title ?? "",
+      bio: profile.bio ?? "",
+      skills: (profile.skills ?? []).join(", "),
+      role: profile.role ?? "freelancer",
+      hourly_rate_usdc: profile.hourly_rate_usdc?.toString() ?? "",
+      availability: profile.availability ?? "available",
+      location: profile.location ?? "",
+      timezone: profile.timezone ?? "",
+      languages: (profile.languages ?? []).join(", "),
+      website: profile.website ?? "",
+      twitter: profile.twitter ?? "",
+      github: profile.github ?? "",
+      linkedin: profile.linkedin ?? "",
+      years_experience: profile.years_experience?.toString() ?? "",
+      avatar_url: profile.avatar_url ?? "",
+      banner_url: profile.banner_url ?? "",
+    });
+  }, [profile]);
+
+  const save = useMutation({
+    mutationFn: () =>
+      upsertProfile({
+        address: address!,
+        display_name: f.display_name.trim().slice(0, 80),
+        title: f.title.trim().slice(0, 120) || null,
+        bio: f.bio.trim().slice(0, 2000),
+        role: f.role,
+        skills: f.skills.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 30),
+        hourly_rate_usdc: f.hourly_rate_usdc ? Number(f.hourly_rate_usdc) : null,
+        availability: f.availability,
+        location: f.location.trim() || null,
+        timezone: f.timezone.trim() || null,
+        languages: f.languages.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 10),
+        website: f.website.trim() || null,
+        twitter: f.twitter.trim() || null,
+        github: f.github.trim() || null,
+        linkedin: f.linkedin.trim() || null,
+        years_experience: f.years_experience ? Number(f.years_experience) : null,
+        avatar_url: f.avatar_url.trim() || null,
+        banner_url: f.banner_url.trim() || null,
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["profile", address] }),
+  });
+
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+    setF({ ...f, [k]: e.target.value });
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-display font-black text-3xl md:text-4xl tracking-tight">Profile</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Your public profile shown to clients and freelancers.</p>
+        </div>
+        {address && (
+          <Link to="/profile/$address" params={{ address }}
+            className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
+            View public profile <ExternalLink className="h-3.5 w-3.5" />
+          </Link>
+        )}
+      </div>
+
+      <form
+        onSubmit={(e) => { e.preventDefault(); save.mutate(); }}
+        className="mt-8 grid gap-6"
+      >
+        <Section title="Identity">
+          <Row>
+            <Field label="Display name" required>
+              <input required className="input" value={f.display_name} onChange={set("display_name")} />
+            </Field>
+            <Field label="Professional title">
+              <input className="input" value={f.title} onChange={set("title")} placeholder="Senior Solidity Engineer" />
+            </Field>
+          </Row>
+          <Field label="Bio">
+            <textarea className="input min-h-[120px]" value={f.bio} onChange={set("bio")} placeholder="Tell the community about you." />
+          </Field>
+          <Row>
+            <Field label="Avatar URL">
+              <input className="input" value={f.avatar_url} onChange={set("avatar_url")} placeholder="https://..." />
+            </Field>
+            <Field label="Banner URL">
+              <input className="input" value={f.banner_url} onChange={set("banner_url")} placeholder="https://..." />
+            </Field>
+          </Row>
+        </Section>
+
+        <Section title="Work">
+          <Row>
+            <Field label="Primary role">
+              <select className="input" value={f.role} onChange={set("role")}>
+                <option value="freelancer">Freelancer</option>
+                <option value="client">Client</option>
+                <option value="both">Both</option>
+              </select>
+            </Field>
+            <Field label="Availability">
+              <select className="input" value={f.availability} onChange={set("availability")}>
+                <option value="available">Available now</option>
+                <option value="part_time">Part-time</option>
+                <option value="busy">Busy</option>
+                <option value="unavailable">Not accepting work</option>
+              </select>
+            </Field>
+          </Row>
+          <Row>
+            <Field label="Hourly rate (USDC)">
+              <input type="number" min={0} className="input" value={f.hourly_rate_usdc} onChange={set("hourly_rate_usdc")} placeholder="80" />
+            </Field>
+            <Field label="Years of experience">
+              <input type="number" min={0} className="input" value={f.years_experience} onChange={set("years_experience")} />
+            </Field>
+          </Row>
+          <Field label="Skills (comma separated)">
+            <input className="input" value={f.skills} onChange={set("skills")} placeholder="Solidity, React, Design" />
+          </Field>
+          <Field label="Languages (comma separated)">
+            <input className="input" value={f.languages} onChange={set("languages")} placeholder="English, French" />
+          </Field>
+        </Section>
+
+        <Section title="Location">
+          <Row>
+            <Field label="Location">
+              <input className="input" value={f.location} onChange={set("location")} placeholder="Remote / Berlin, DE" />
+            </Field>
+            <Field label="Timezone">
+              <input className="input" value={f.timezone} onChange={set("timezone")} placeholder="UTC+1" />
+            </Field>
+          </Row>
+        </Section>
+
+        <Section title="Links">
+          <Row>
+            <Field label="Website"><input className="input" value={f.website} onChange={set("website")} placeholder="https://..." /></Field>
+            <Field label="GitHub"><input className="input" value={f.github} onChange={set("github")} placeholder="username" /></Field>
+          </Row>
+          <Row>
+            <Field label="Twitter / X"><input className="input" value={f.twitter} onChange={set("twitter")} placeholder="username" /></Field>
+            <Field label="LinkedIn"><input className="input" value={f.linkedin} onChange={set("linkedin")} placeholder="username" /></Field>
+          </Row>
+        </Section>
+
+        <div className="flex items-center gap-3">
+          <button
+            type="submit"
+            disabled={save.isPending}
+            className="rounded-md bg-foreground text-background px-6 py-2.5 text-sm font-bold hover:opacity-90 transition disabled:opacity-50"
+          >
+            {save.isPending ? "Saving…" : "Save profile"}
+          </button>
+          {save.isSuccess && <span className="text-sm text-green-600">Saved.</span>}
+          {save.isError && <span className="text-sm text-destructive">{(save.error as Error).message}</span>}
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
+      <h2 className="font-bold">{title}</h2>
+      {children}
+    </div>
+  );
+}
+function Row({ children }: { children: React.ReactNode }) {
+  return <div className="grid sm:grid-cols-2 gap-4">{children}</div>;
+}
+function Field({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <div className="text-xs font-semibold mb-1">{label}{required && <span className="text-destructive"> *</span>}</div>
+      {children}
+    </label>
+  );
+}

@@ -1,47 +1,66 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useRouterState, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { useAccount } from "wagmi";
-import { ResponsiveLayout } from "@/components/responsive-layout";
 import {
-  listJobsForClient,
-  listProposalsForFreelancer,
-  shortAddress,
-} from "@/lib/marketplace";
+  LayoutDashboard, User, Briefcase, FileText, Star, Sparkles,
+  Building2, Crown, ChevronDown, Check, Trophy,
+} from "lucide-react";
+import { ResponsiveLayout } from "@/components/responsive-layout";
 import { UserConnectButton } from "@/components/wallet-error-modal";
+import { getAccountTypes, getProfile, shortAddress, type AccountType } from "@/lib/marketplace";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
     meta: [
       { title: "Dashboard — WORK CHAIN" },
-      { name: "description", content: "Your posted jobs and submitted proposals on WORK CHAIN." },
+      { name: "description", content: "Your WORK CHAIN home — profile, jobs, proposals, reputation, workspace and premium." },
     ],
   }),
-  component: DashboardPage,
+  component: DashboardLayout,
 });
 
-function DashboardPage() {
+const CONTEXT_KEY = "workchain.dashboard.context";
+
+export type DashboardContext = AccountType;
+
+function DashboardLayout() {
   const { address, isConnected } = useAccount();
 
-  const { data: postedJobs = [] } = useQuery({
-    queryKey: ["client-jobs", address],
-    queryFn: () => listJobsForClient(address!),
+  const { data: types = [], isLoading } = useQuery({
+    queryKey: ["account-types", address],
+    queryFn: () => getAccountTypes(address!),
     enabled: !!address,
   });
-  const { data: proposals = [] } = useQuery({
-    queryKey: ["freelancer-proposals", address],
-    queryFn: () => listProposalsForFreelancer(address!),
+
+  const { data: profile } = useQuery({
+    queryKey: ["profile", address],
+    queryFn: () => getProfile(address!),
     enabled: !!address,
   });
+
+  const [ctx, setCtx] = useState<DashboardContext>("freelancer");
+
+  // Hydrate context from account types + localStorage
+  useEffect(() => {
+    if (types.length === 0) return;
+    const stored = typeof window !== "undefined" ? (localStorage.getItem(CONTEXT_KEY) as DashboardContext | null) : null;
+    if (stored && types.includes(stored)) setCtx(stored);
+    else setCtx(types[0]);
+  }, [types]);
+
+  const changeCtx = (c: DashboardContext) => {
+    setCtx(c);
+    if (typeof window !== "undefined") localStorage.setItem(CONTEXT_KEY, c);
+  };
 
   if (!isConnected || !address) {
     return (
       <ResponsiveLayout>
-        <div className="mx-auto max-w-2xl px-4 sm:px-6 py-12 sm:py-20 text-center">
+        <div className="mx-auto max-w-2xl px-4 sm:px-6 py-16 text-center">
           <h1 className="font-display font-black text-3xl tracking-tight">Connect your wallet</h1>
-          <p className="mt-2 text-muted-foreground">Sign in with your wallet to see your dashboard.</p>
-          <div className="mt-6 flex justify-center">
-            <UserConnectButton />
-          </div>
+          <p className="mt-2 text-muted-foreground">Sign in to open your dashboard.</p>
+          <div className="mt-6 flex justify-center"><UserConnectButton /></div>
         </div>
       </ResponsiveLayout>
     );
@@ -49,80 +68,149 @@ function DashboardPage() {
 
   return (
     <ResponsiveLayout>
-      <section className="mx-auto max-w-5xl px-4 sm:px-6 py-8 sm:py-12">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="font-display font-black text-4xl tracking-tight">Dashboard</h1>
-            <p className="mt-1 text-sm text-muted-foreground font-mono">{shortAddress(address)}</p>
-          </div>
-          <Link
-            to="/profile/$address"
-            params={{ address }}
-            className="rounded-md border border-border px-4 py-2 text-sm font-bold hover:bg-muted transition"
-          >
-            View public profile
-          </Link>
-        </div>
-
-        <div className="mt-10 grid md:grid-cols-2 gap-6">
-          <div>
-            <div className="flex items-center justify-between">
-              <h2 className="font-bold text-xl">Jobs you posted</h2>
-              <Link to="/post-job" className="text-sm text-primary font-semibold hover:underline">
-                + New job
-              </Link>
-            </div>
-            <div className="mt-4 space-y-3">
-              {postedJobs.map((j) => (
-                <Link
-                  key={j.id}
-                  to="/jobs/$jobId"
-                  params={{ jobId: j.id }}
-                  className="block rounded-lg border border-border bg-card p-4 hover:border-primary/60 transition"
-                >
-                  <div className="flex justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="font-semibold text-sm truncate">{j.title}</div>
-                      <div className="text-xs text-muted-foreground uppercase mt-1">{j.status}</div>
-                    </div>
-                    <div className="text-sm font-bold shrink-0">${Number(j.budget_usdc).toLocaleString()}</div>
-                  </div>
-                </Link>
-              ))}
-              {postedJobs.length === 0 && (
-                <p className="text-sm text-muted-foreground">You haven't posted any jobs yet.</p>
-              )}
-            </div>
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between">
-              <h2 className="font-bold text-xl">Your proposals</h2>
-              <Link to="/jobs" className="text-sm text-primary font-semibold hover:underline">
-                Find work →
-              </Link>
-            </div>
-            <div className="mt-4 space-y-3">
-              {proposals.map((p) => (
-                <Link
-                  key={p.id}
-                  to="/jobs/$jobId"
-                  params={{ jobId: p.job_id }}
-                  className="block rounded-lg border border-border bg-card p-4 hover:border-primary/60 transition"
-                >
-                  <div className="flex justify-between gap-3">
-                    <div className="text-sm text-muted-foreground line-clamp-2">{p.message}</div>
-                    <div className="text-sm font-bold shrink-0">${Number(p.bid_usdc).toLocaleString()}</div>
-                  </div>
-                </Link>
-              ))}
-              {proposals.length === 0 && (
-                <p className="text-sm text-muted-foreground">You haven't submitted any proposals yet.</p>
-              )}
-            </div>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-6 lg:py-10">
+        <div className="grid lg:grid-cols-[240px_1fr] gap-6 lg:gap-10">
+          <DashboardSidebar
+            address={address}
+            types={types}
+            ctx={ctx}
+            onCtxChange={changeCtx}
+            isPremium={!!profile?.is_premium}
+            isLoadingTypes={isLoading}
+          />
+          <div className="min-w-0">
+            <Outlet />
           </div>
         </div>
-      </section>
+      </div>
     </ResponsiveLayout>
+  );
+}
+
+function DashboardSidebar({
+  address, types, ctx, onCtxChange, isPremium, isLoadingTypes,
+}: {
+  address: string;
+  types: AccountType[];
+  ctx: DashboardContext;
+  onCtxChange: (c: DashboardContext) => void;
+  isPremium: boolean;
+  isLoadingTypes: boolean;
+}) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const navigate = useNavigate();
+
+  const items: { to: string; label: string; icon: React.ReactNode; show: boolean }[] = [
+    { to: "/dashboard", label: "Overview", icon: <LayoutDashboard className="h-4 w-4" />, show: true },
+    { to: "/dashboard/profile", label: "Profile", icon: <User className="h-4 w-4" />, show: true },
+    { to: "/dashboard/proposals", label: "My proposals", icon: <FileText className="h-4 w-4" />, show: ctx === "freelancer" },
+    { to: "/dashboard/jobs", label: "Posted jobs", icon: <Briefcase className="h-4 w-4" />, show: ctx === "client" || ctx === "anonymous" },
+    { to: "/dashboard/workspace", label: "Workspace", icon: <Building2 className="h-4 w-4" />, show: ctx === "client" },
+    { to: "/dashboard/reputation", label: "Reputation & reviews", icon: <Trophy className="h-4 w-4" />, show: true },
+    { to: "/dashboard/chainhub", label: "ChainHub activity", icon: <Star className="h-4 w-4" />, show: true },
+    { to: "/dashboard/premium", label: "Premium", icon: <Crown className="h-4 w-4" />, show: true },
+  ];
+
+  return (
+    <aside className="lg:sticky lg:top-24 h-max">
+      <div className="rounded-2xl border border-border bg-card p-4">
+        <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Signed in as</div>
+        <div className="mt-1 font-mono text-sm">{shortAddress(address)}</div>
+        {isPremium && (
+          <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-foreground text-background px-2 py-0.5 text-[10px] font-bold uppercase">
+            <Crown className="h-3 w-3" /> Premium
+          </div>
+        )}
+
+        <div className="mt-4">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1">Acting as</div>
+          <ContextSwitcher
+            ctx={ctx}
+            types={types}
+            onChange={onCtxChange}
+            onManage={() => navigate({ to: "/dashboard/premium" })}
+            loading={isLoadingTypes}
+          />
+        </div>
+      </div>
+
+      <nav className="mt-4 rounded-2xl border border-border bg-card p-2">
+        {items.filter((i) => i.show).map((item) => {
+          const active = item.to === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(item.to);
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              className={`flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition ${
+                active ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              }`}
+            >
+              {item.icon}
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
+    </aside>
+  );
+}
+
+function ContextSwitcher({
+  ctx, types, onChange, onManage, loading,
+}: {
+  ctx: DashboardContext;
+  types: AccountType[];
+  onChange: (c: DashboardContext) => void;
+  onManage: () => void;
+  loading: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const labels: Record<AccountType, { label: string; icon: React.ReactNode }> = {
+    freelancer: { label: "Freelancer", icon: <User className="h-4 w-4" /> },
+    client: { label: "Organisation", icon: <Building2 className="h-4 w-4" /> },
+    anonymous: { label: "Anonymous", icon: <Sparkles className="h-4 w-4" /> },
+  };
+  const current = labels[ctx];
+
+  if (loading) return <div className="h-9 rounded-md bg-muted animate-pulse" />;
+
+  if (types.length === 0) {
+    return (
+      <div className="text-xs text-muted-foreground">
+        Pick an account type to get started.
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative">
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className="w-full flex items-center justify-between gap-2 rounded-md border border-border px-2.5 py-2 text-sm font-semibold hover:bg-muted transition"
+      >
+        <span className="flex items-center gap-2">{current.icon}{current.label}</span>
+        <ChevronDown className="h-4 w-4" />
+      </button>
+      {open && (
+        <div className="absolute z-10 mt-1 w-full rounded-md border border-border bg-popover shadow-lg overflow-hidden">
+          {types.map((t) => (
+            <button
+              key={t}
+              onClick={() => { onChange(t); setOpen(false); }}
+              className="w-full flex items-center justify-between gap-2 px-3 py-2 text-sm hover:bg-muted transition text-left"
+            >
+              <span className="flex items-center gap-2">{labels[t].icon}{labels[t].label}</span>
+              {t === ctx && <Check className="h-4 w-4" />}
+            </button>
+          ))}
+          <button
+            onClick={() => { setOpen(false); onManage(); }}
+            className="w-full px-3 py-2 text-xs font-semibold text-primary hover:bg-muted transition border-t border-border text-left"
+          >
+            + Add another account type
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
