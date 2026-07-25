@@ -16,8 +16,16 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as ChainhubRouteImport } from './routes/chainhub'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
 import { Route as ProfileAddressRouteImport } from './routes/profile.$address'
 import { Route as JobsJobIdRouteImport } from './routes/jobs.$jobId'
+import { Route as DashboardWorkspaceRouteImport } from './routes/dashboard.workspace'
+import { Route as DashboardReputationRouteImport } from './routes/dashboard.reputation'
+import { Route as DashboardProposalsRouteImport } from './routes/dashboard.proposals'
+import { Route as DashboardProfileRouteImport } from './routes/dashboard.profile'
+import { Route as DashboardPremiumRouteImport } from './routes/dashboard.premium'
+import { Route as DashboardJobsRouteImport } from './routes/dashboard.jobs'
+import { Route as DashboardChainhubRouteImport } from './routes/dashboard.chainhub'
 import { Route as ChainhubCreateRouteImport } from './routes/chainhub.create'
 import { Route as ChainhubCampaignIdRouteImport } from './routes/chainhub.$campaignId'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
@@ -57,6 +65,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DashboardIndexRoute = DashboardIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const ProfileAddressRoute = ProfileAddressRouteImport.update({
   id: '/profile/$address',
   path: '/profile/$address',
@@ -66,6 +79,41 @@ const JobsJobIdRoute = JobsJobIdRouteImport.update({
   id: '/$jobId',
   path: '/$jobId',
   getParentRoute: () => JobsRoute,
+} as any)
+const DashboardWorkspaceRoute = DashboardWorkspaceRouteImport.update({
+  id: '/workspace',
+  path: '/workspace',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardReputationRoute = DashboardReputationRouteImport.update({
+  id: '/reputation',
+  path: '/reputation',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardProposalsRoute = DashboardProposalsRouteImport.update({
+  id: '/proposals',
+  path: '/proposals',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardProfileRoute = DashboardProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardPremiumRoute = DashboardPremiumRouteImport.update({
+  id: '/premium',
+  path: '/premium',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardJobsRoute = DashboardJobsRouteImport.update({
+  id: '/jobs',
+  path: '/jobs',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardChainhubRoute = DashboardChainhubRouteImport.update({
+  id: '/chainhub',
+  path: '/chainhub',
+  getParentRoute: () => DashboardRoute,
 } as any)
 const ChainhubCreateRoute = ChainhubCreateRouteImport.update({
   id: '/create',
@@ -88,28 +136,43 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/chainhub': typeof ChainhubRouteWithChildren
-  '/dashboard': typeof DashboardRoute
+  '/dashboard': typeof DashboardRouteWithChildren
   '/jobs': typeof JobsRouteWithChildren
   '/post-job': typeof PostJobRoute
   '/workspace': typeof WorkspaceRoute
   '/chainhub/$campaignId': typeof ChainhubCampaignIdRoute
   '/chainhub/create': typeof ChainhubCreateRoute
+  '/dashboard/chainhub': typeof DashboardChainhubRoute
+  '/dashboard/jobs': typeof DashboardJobsRoute
+  '/dashboard/premium': typeof DashboardPremiumRoute
+  '/dashboard/profile': typeof DashboardProfileRoute
+  '/dashboard/proposals': typeof DashboardProposalsRoute
+  '/dashboard/reputation': typeof DashboardReputationRoute
+  '/dashboard/workspace': typeof DashboardWorkspaceRoute
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/profile/$address': typeof ProfileAddressRoute
+  '/dashboard/': typeof DashboardIndexRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/chainhub': typeof ChainhubRouteWithChildren
-  '/dashboard': typeof DashboardRoute
   '/jobs': typeof JobsRouteWithChildren
   '/post-job': typeof PostJobRoute
   '/workspace': typeof WorkspaceRoute
   '/chainhub/$campaignId': typeof ChainhubCampaignIdRoute
   '/chainhub/create': typeof ChainhubCreateRoute
+  '/dashboard/chainhub': typeof DashboardChainhubRoute
+  '/dashboard/jobs': typeof DashboardJobsRoute
+  '/dashboard/premium': typeof DashboardPremiumRoute
+  '/dashboard/profile': typeof DashboardProfileRoute
+  '/dashboard/proposals': typeof DashboardProposalsRoute
+  '/dashboard/reputation': typeof DashboardReputationRoute
+  '/dashboard/workspace': typeof DashboardWorkspaceRoute
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/profile/$address': typeof ProfileAddressRoute
+  '/dashboard': typeof DashboardIndexRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesById {
@@ -117,14 +180,22 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/chainhub': typeof ChainhubRouteWithChildren
-  '/dashboard': typeof DashboardRoute
+  '/dashboard': typeof DashboardRouteWithChildren
   '/jobs': typeof JobsRouteWithChildren
   '/post-job': typeof PostJobRoute
   '/workspace': typeof WorkspaceRoute
   '/chainhub/$campaignId': typeof ChainhubCampaignIdRoute
   '/chainhub/create': typeof ChainhubCreateRoute
+  '/dashboard/chainhub': typeof DashboardChainhubRoute
+  '/dashboard/jobs': typeof DashboardJobsRoute
+  '/dashboard/premium': typeof DashboardPremiumRoute
+  '/dashboard/profile': typeof DashboardProfileRoute
+  '/dashboard/proposals': typeof DashboardProposalsRoute
+  '/dashboard/reputation': typeof DashboardReputationRoute
+  '/dashboard/workspace': typeof DashboardWorkspaceRoute
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/profile/$address': typeof ProfileAddressRoute
+  '/dashboard/': typeof DashboardIndexRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRouteTypes {
@@ -139,22 +210,37 @@ export interface FileRouteTypes {
     | '/workspace'
     | '/chainhub/$campaignId'
     | '/chainhub/create'
+    | '/dashboard/chainhub'
+    | '/dashboard/jobs'
+    | '/dashboard/premium'
+    | '/dashboard/profile'
+    | '/dashboard/proposals'
+    | '/dashboard/reputation'
+    | '/dashboard/workspace'
     | '/jobs/$jobId'
     | '/profile/$address'
+    | '/dashboard/'
     | '/lovable/email/transactional/preview'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/admin'
     | '/chainhub'
-    | '/dashboard'
     | '/jobs'
     | '/post-job'
     | '/workspace'
     | '/chainhub/$campaignId'
     | '/chainhub/create'
+    | '/dashboard/chainhub'
+    | '/dashboard/jobs'
+    | '/dashboard/premium'
+    | '/dashboard/profile'
+    | '/dashboard/proposals'
+    | '/dashboard/reputation'
+    | '/dashboard/workspace'
     | '/jobs/$jobId'
     | '/profile/$address'
+    | '/dashboard'
     | '/lovable/email/transactional/preview'
   id:
     | '__root__'
@@ -167,8 +253,16 @@ export interface FileRouteTypes {
     | '/workspace'
     | '/chainhub/$campaignId'
     | '/chainhub/create'
+    | '/dashboard/chainhub'
+    | '/dashboard/jobs'
+    | '/dashboard/premium'
+    | '/dashboard/profile'
+    | '/dashboard/proposals'
+    | '/dashboard/reputation'
+    | '/dashboard/workspace'
     | '/jobs/$jobId'
     | '/profile/$address'
+    | '/dashboard/'
     | '/lovable/email/transactional/preview'
   fileRoutesById: FileRoutesById
 }
@@ -176,7 +270,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   ChainhubRoute: typeof ChainhubRouteWithChildren
-  DashboardRoute: typeof DashboardRoute
+  DashboardRoute: typeof DashboardRouteWithChildren
   JobsRoute: typeof JobsRouteWithChildren
   PostJobRoute: typeof PostJobRoute
   WorkspaceRoute: typeof WorkspaceRoute
@@ -235,6 +329,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dashboard/': {
+      id: '/dashboard/'
+      path: '/'
+      fullPath: '/dashboard/'
+      preLoaderRoute: typeof DashboardIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/profile/$address': {
       id: '/profile/$address'
       path: '/profile/$address'
@@ -248,6 +349,55 @@ declare module '@tanstack/react-router' {
       fullPath: '/jobs/$jobId'
       preLoaderRoute: typeof JobsJobIdRouteImport
       parentRoute: typeof JobsRoute
+    }
+    '/dashboard/workspace': {
+      id: '/dashboard/workspace'
+      path: '/workspace'
+      fullPath: '/dashboard/workspace'
+      preLoaderRoute: typeof DashboardWorkspaceRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/reputation': {
+      id: '/dashboard/reputation'
+      path: '/reputation'
+      fullPath: '/dashboard/reputation'
+      preLoaderRoute: typeof DashboardReputationRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/proposals': {
+      id: '/dashboard/proposals'
+      path: '/proposals'
+      fullPath: '/dashboard/proposals'
+      preLoaderRoute: typeof DashboardProposalsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/profile': {
+      id: '/dashboard/profile'
+      path: '/profile'
+      fullPath: '/dashboard/profile'
+      preLoaderRoute: typeof DashboardProfileRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/premium': {
+      id: '/dashboard/premium'
+      path: '/premium'
+      fullPath: '/dashboard/premium'
+      preLoaderRoute: typeof DashboardPremiumRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/jobs': {
+      id: '/dashboard/jobs'
+      path: '/jobs'
+      fullPath: '/dashboard/jobs'
+      preLoaderRoute: typeof DashboardJobsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/chainhub': {
+      id: '/dashboard/chainhub'
+      path: '/chainhub'
+      fullPath: '/dashboard/chainhub'
+      preLoaderRoute: typeof DashboardChainhubRouteImport
+      parentRoute: typeof DashboardRoute
     }
     '/chainhub/create': {
       id: '/chainhub/create'
@@ -287,6 +437,32 @@ const ChainhubRouteWithChildren = ChainhubRoute._addFileChildren(
   ChainhubRouteChildren,
 )
 
+interface DashboardRouteChildren {
+  DashboardChainhubRoute: typeof DashboardChainhubRoute
+  DashboardJobsRoute: typeof DashboardJobsRoute
+  DashboardPremiumRoute: typeof DashboardPremiumRoute
+  DashboardProfileRoute: typeof DashboardProfileRoute
+  DashboardProposalsRoute: typeof DashboardProposalsRoute
+  DashboardReputationRoute: typeof DashboardReputationRoute
+  DashboardWorkspaceRoute: typeof DashboardWorkspaceRoute
+  DashboardIndexRoute: typeof DashboardIndexRoute
+}
+
+const DashboardRouteChildren: DashboardRouteChildren = {
+  DashboardChainhubRoute: DashboardChainhubRoute,
+  DashboardJobsRoute: DashboardJobsRoute,
+  DashboardPremiumRoute: DashboardPremiumRoute,
+  DashboardProfileRoute: DashboardProfileRoute,
+  DashboardProposalsRoute: DashboardProposalsRoute,
+  DashboardReputationRoute: DashboardReputationRoute,
+  DashboardWorkspaceRoute: DashboardWorkspaceRoute,
+  DashboardIndexRoute: DashboardIndexRoute,
+}
+
+const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
+  DashboardRouteChildren,
+)
+
 interface JobsRouteChildren {
   JobsJobIdRoute: typeof JobsJobIdRoute
 }
@@ -301,7 +477,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   ChainhubRoute: ChainhubRouteWithChildren,
-  DashboardRoute: DashboardRoute,
+  DashboardRoute: DashboardRouteWithChildren,
   JobsRoute: JobsRouteWithChildren,
   PostJobRoute: PostJobRoute,
   WorkspaceRoute: WorkspaceRoute,
