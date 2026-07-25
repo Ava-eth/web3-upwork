@@ -245,14 +245,52 @@ export async function getProfile(address: string): Promise<Profile | null> {
 
 export async function upsertProfile(input: {
   address: string;
-  display_name: string;
-  bio: string;
-  skills: string[];
-  role: string;
+  display_name?: string;
+  bio?: string;
+  skills?: string[];
+  role?: string;
+  title?: string | null;
+  hourly_rate_usdc?: number | null;
+  availability?: string | null;
+  location?: string | null;
+  timezone?: string | null;
+  languages?: string[];
+  website?: string | null;
+  twitter?: string | null;
+  github?: string | null;
+  linkedin?: string | null;
+  years_experience?: number | null;
+  avatar_url?: string | null;
+  banner_url?: string | null;
 }) {
   const { data, error } = await supabase
     .from("profiles")
-    .upsert({ ...input, address: normalizeAddress(input.address) })
+    .upsert({ ...input, address: normalizeAddress(input.address) }, { onConflict: "address" })
+    .select()
+    .single();
+  if (error) throw error;
+  return data as Profile;
+}
+
+export async function activatePremium(input: {
+  address: string;
+  tx_hash: string;
+  amount_usdc: number;
+}) {
+  const address = normalizeAddress(input.address);
+  const current = await getProfile(address);
+  const newBalance = Number(current?.escrow_balance_usdc ?? 0) + input.amount_usdc;
+  const { data, error } = await supabase
+    .from("profiles")
+    .upsert(
+      {
+        address,
+        is_premium: true,
+        escrow_balance_usdc: newBalance,
+        premium_tx_hash: input.tx_hash,
+      },
+      { onConflict: "address" },
+    )
     .select()
     .single();
   if (error) throw error;
