@@ -38,8 +38,9 @@ export function AccountTypeGate() {
     onSuccess: (_data, type) => {
       qc.invalidateQueries({ queryKey: ["account-types", address] });
       setDismissed(true);
-      if (type === "client") navigate({ to: "/workspace" });
-      else if (type === "freelancer" && address) navigate({ to: "/profile/$address", params: { address } });
+      if (type === "client") navigate({ to: "/dashboard/workspace" });
+      else if (type === "anonymous") navigate({ to: "/dashboard/premium" });
+      else navigate({ to: "/dashboard/profile" });
     },
   });
 
