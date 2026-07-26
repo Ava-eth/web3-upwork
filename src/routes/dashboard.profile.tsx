@@ -19,10 +19,12 @@ function DashboardProfile() {
   });
 
   const [f, setF] = useState({
-    display_name: "", title: "", bio: "", skills: "", role: "freelancer",
+    display_name: "", title: "", tagline: "", bio: "", skills: "", role: "freelancer",
     hourly_rate_usdc: "", availability: "available", location: "", timezone: "",
     languages: "", website: "", twitter: "", github: "", linkedin: "",
     years_experience: "", avatar_url: "", banner_url: "",
+    email: "", phone: "", resume_url: "", resume_filename: "", intro_video_url: "",
+    certifications: "[]",
   });
 
   useEffect(() => {
@@ -30,6 +32,7 @@ function DashboardProfile() {
     setF({
       display_name: profile.display_name ?? "",
       title: profile.title ?? "",
+      tagline: profile.tagline ?? "",
       bio: profile.bio ?? "",
       skills: (profile.skills ?? []).join(", "),
       role: profile.role ?? "freelancer",
@@ -45,15 +48,24 @@ function DashboardProfile() {
       years_experience: profile.years_experience?.toString() ?? "",
       avatar_url: profile.avatar_url ?? "",
       banner_url: profile.banner_url ?? "",
+      email: profile.email ?? "",
+      phone: profile.phone ?? "",
+      resume_url: profile.resume_url ?? "",
+      resume_filename: profile.resume_filename ?? "",
+      intro_video_url: profile.intro_video_url ?? "",
+      certifications: JSON.stringify(profile.certifications ?? [], null, 2),
     });
   }, [profile]);
 
   const save = useMutation({
-    mutationFn: () =>
-      upsertProfile({
+    mutationFn: () => {
+      let certs: any = [];
+      try { certs = JSON.parse(f.certifications || "[]"); } catch { certs = []; }
+      return upsertProfile({
         address: address!,
         display_name: f.display_name.trim().slice(0, 80),
         title: f.title.trim().slice(0, 120) || null,
+        tagline: f.tagline.trim().slice(0, 160) || null,
         bio: f.bio.trim().slice(0, 2000),
         role: f.role,
         skills: f.skills.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 30),
@@ -69,7 +81,14 @@ function DashboardProfile() {
         years_experience: f.years_experience ? Number(f.years_experience) : null,
         avatar_url: f.avatar_url.trim() || null,
         banner_url: f.banner_url.trim() || null,
-      }),
+        email: f.email.trim() || null,
+        phone: f.phone.trim() || null,
+        resume_url: f.resume_url.trim() || null,
+        resume_filename: f.resume_filename.trim() || null,
+        intro_video_url: f.intro_video_url.trim() || null,
+        certifications: Array.isArray(certs) ? certs.slice(0, 20) : [],
+      });
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["profile", address] }),
   });
 
