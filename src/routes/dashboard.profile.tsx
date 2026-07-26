@@ -123,6 +123,9 @@ function DashboardProfile() {
               <input className="input" value={f.title} onChange={set("title")} placeholder="Senior Solidity Engineer" />
             </Field>
           </Row>
+          <Field label="Tagline (short one-liner)">
+            <input className="input" maxLength={160} value={f.tagline} onChange={set("tagline")} placeholder="Shipping production-grade DeFi since 2019" />
+          </Field>
           <Field label="Bio">
             <textarea className="input min-h-[120px]" value={f.bio} onChange={set("bio")} placeholder="Tell the community about you." />
           </Field>
@@ -134,6 +137,31 @@ function DashboardProfile() {
               <input className="input" value={f.banner_url} onChange={set("banner_url")} placeholder="https://..." />
             </Field>
           </Row>
+          <Field label="Intro video (embed URL)">
+            <input className="input" value={f.intro_video_url} onChange={set("intro_video_url")} placeholder="https://www.youtube.com/embed/..." />
+          </Field>
+        </Section>
+
+        <Section title="Contact (premium-only for viewers)">
+          <p className="text-xs text-muted-foreground -mt-2">Non-premium viewers see a locked panel. Premium members and you (owner) can see these.</p>
+          <Row>
+            <Field label="Email"><input type="email" className="input" value={f.email} onChange={set("email")} placeholder="you@example.com" /></Field>
+            <Field label="Phone"><input className="input" value={f.phone} onChange={set("phone")} placeholder="+1 555…" /></Field>
+          </Row>
+        </Section>
+
+        <Section title="Resume & Certifications (premium-only)">
+          <Row>
+            <Field label="Resume URL (PDF or link)">
+              <input className="input" value={f.resume_url} onChange={set("resume_url")} placeholder="https://..." />
+            </Field>
+            <Field label="Resume file name">
+              <input className="input" value={f.resume_filename} onChange={set("resume_filename")} placeholder="jane-doe-cv.pdf" />
+            </Field>
+          </Row>
+          <Field label='Certifications (JSON array: [{"name":"…","issuer":"…","year":"2024","url":"…"}])'>
+            <textarea className="input min-h-[140px] font-mono text-xs" value={f.certifications} onChange={set("certifications")} />
+          </Field>
         </Section>
 
         <Section title="Work">
