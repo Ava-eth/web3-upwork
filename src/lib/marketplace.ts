@@ -264,6 +264,7 @@ export async function upsertProfile(input: {
   skills?: string[];
   role?: string;
   title?: string | null;
+  tagline?: string | null;
   hourly_rate_usdc?: number | null;
   availability?: string | null;
   location?: string | null;
@@ -276,10 +277,16 @@ export async function upsertProfile(input: {
   years_experience?: number | null;
   avatar_url?: string | null;
   banner_url?: string | null;
+  resume_url?: string | null;
+  resume_filename?: string | null;
+  certifications?: Certification[];
+  intro_video_url?: string | null;
+  email?: string | null;
+  phone?: string | null;
 }) {
   const { data, error } = await supabase
     .from("profiles")
-    .upsert({ ...input, address: normalizeAddress(input.address) }, { onConflict: "address" })
+    .upsert({ ...input, address: normalizeAddress(input.address) } as any, { onConflict: "address" })
     .select()
     .single();
   if (error) throw error;
