@@ -1,6 +1,13 @@
 import { supabase } from "@/integrations/supabase/client";
 
 // Legacy types for backward compatibility
+export type Certification = {
+  name: string;
+  issuer?: string;
+  year?: string;
+  url?: string;
+};
+
 export type Profile = {
   address: string;
   display_name: string | null;
@@ -25,6 +32,13 @@ export type Profile = {
   years_experience?: number | null;
   banner_url?: string | null;
   premium_tx_hash?: string | null;
+  resume_url?: string | null;
+  resume_filename?: string | null;
+  certifications?: Certification[];
+  intro_video_url?: string | null;
+  tagline?: string | null;
+  email?: string | null;
+  phone?: string | null;
 };
 
 export type AccountType = "freelancer" | "client" | "anonymous";
