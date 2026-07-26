@@ -872,18 +872,23 @@ export type Database = {
           avatar_url: string | null
           banner_url: string | null
           bio: string | null
+          certifications: Json
           created_at: string
           display_name: string | null
           escrow_balance_usdc: number
           github: string | null
           hourly_rate_usdc: number | null
+          intro_video_url: string | null
           is_premium: boolean
           languages: string[] | null
           linkedin: string | null
           location: string | null
           premium_tx_hash: string | null
+          resume_filename: string | null
+          resume_url: string | null
           role: string
           skills: string[]
+          tagline: string | null
           timezone: string | null
           title: string | null
           twitter: string | null
@@ -897,18 +902,23 @@ export type Database = {
           avatar_url?: string | null
           banner_url?: string | null
           bio?: string | null
+          certifications?: Json
           created_at?: string
           display_name?: string | null
           escrow_balance_usdc?: number
           github?: string | null
           hourly_rate_usdc?: number | null
+          intro_video_url?: string | null
           is_premium?: boolean
           languages?: string[] | null
           linkedin?: string | null
           location?: string | null
           premium_tx_hash?: string | null
+          resume_filename?: string | null
+          resume_url?: string | null
           role?: string
           skills?: string[]
+          tagline?: string | null
           timezone?: string | null
           title?: string | null
           twitter?: string | null
@@ -922,18 +932,23 @@ export type Database = {
           avatar_url?: string | null
           banner_url?: string | null
           bio?: string | null
+          certifications?: Json
           created_at?: string
           display_name?: string | null
           escrow_balance_usdc?: number
           github?: string | null
           hourly_rate_usdc?: number | null
+          intro_video_url?: string | null
           is_premium?: boolean
           languages?: string[] | null
           linkedin?: string | null
           location?: string | null
           premium_tx_hash?: string | null
+          resume_filename?: string | null
+          resume_url?: string | null
           role?: string
           skills?: string[]
+          tagline?: string | null
           timezone?: string | null
           title?: string | null
           twitter?: string | null
