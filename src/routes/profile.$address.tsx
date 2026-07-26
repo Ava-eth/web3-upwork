@@ -1,417 +1,458 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useAccount } from "wagmi";
+import {
+  Mail, Phone, Globe, Github, Twitter, Linkedin, MapPin, Clock, Briefcase,
+  Award, FileText, Video, Building2, Edit3, ExternalLink, Check,
+} from "lucide-react";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { StarRating, RatingBreakdown } from "@/components/star-rating";
 import { TrustScoreBadge, ReputationLevelBadge, VerificationBadge } from "@/components/trust-score-badge";
+import { PremiumLock, SectionCard, EmptyState } from "@/components/premium-lock";
 import {
-  getProfile,
-  listJobsForClient,
-  listProposalsForFreelancer,
-  normalizeAddress,
-  shortAddress,
-  upsertProfile,
+  getProfile, listJobsForClient, listProposalsForFreelancer,
+  listOrganisationsForOwner, getAccountTypes,
+  normalizeAddress, shortAddress, type Certification,
 } from "@/lib/marketplace";
 import { getFreelancerTrustScore } from "@/lib/trust-score";
 import { getReviewsForUser, calculateAverageRating, getRatingDistribution } from "@/lib/reviews";
 import { getPortfolioItems } from "@/lib/portfolio";
-import { getVerificationSummary } from "@/lib/verifications";
+import { getUserVerifications } from "@/lib/verifications";
 
 export const Route = createFileRoute("/profile/$address")({
+  head: ({ params }) => ({
+    meta: [
+      { title: `${shortAddress(params.address)} — WORK CHAIN Profile` },
+      { name: "description", content: "WORK CHAIN professional profile — reputation, portfolio, reviews and verified work history." },
+      { property: "og:title", content: `WORK CHAIN Profile — ${shortAddress(params.address)}` },
+      { property: "og:description", content: "On-chain freelance reputation and portfolio." },
+    ],
+  }),
   component: ProfilePage,
 });
 
 function ProfilePage() {
   const { address: routeAddress } = Route.useParams();
+  const target = normalizeAddress(routeAddress);
   const { address: connected } = useAccount();
-  const qc = useQueryClient();
+  const isOwner = !!connected && normalizeAddress(connected) === target;
 
-  const isOwner = !!connected && normalizeAddress(connected) === normalizeAddress(routeAddress);
-
-  // Existing queries
-  const { data: profile } = useQuery({
-    queryKey: ["profile", routeAddress],
-    queryFn: () => getProfile(routeAddress),
+  const { data: profile } = useQuery({ queryKey: ["profile", target], queryFn: () => getProfile(target) });
+  const { data: viewerProfile } = useQuery({
+    queryKey: ["profile", connected?.toLowerCase()],
+    queryFn: () => getProfile(connected!),
+    enabled: !!connected && !isOwner,
+  });
+  const { data: accountTypes = [] } = useQuery({
+    queryKey: ["account-types", target],
+    queryFn: () => getAccountTypes(target),
   });
   const { data: postedJobs = [] } = useQuery({
-    queryKey: ["client-jobs", routeAddress],
-    queryFn: () => listJobsForClient(routeAddress),
+    queryKey: ["client-jobs", target], queryFn: () => listJobsForClient(target),
   });
   const { data: proposals = [] } = useQuery({
-    queryKey: ["freelancer-proposals", routeAddress],
-    queryFn: () => listProposalsForFreelancer(routeAddress),
+    queryKey: ["freelancer-proposals", target], queryFn: () => listProposalsForFreelancer(target),
   });
-
-  // New queries for enhanced profile
+  const { data: organisations = [] } = useQuery({
+    queryKey: ["organisations", target], queryFn: () => listOrganisationsForOwner(target),
+  });
   const { data: trustScore } = useQuery({
-    queryKey: ["trust-score", routeAddress],
-    queryFn: () => getFreelancerTrustScore(routeAddress),
-    enabled: true, // Disable until migrations are run
+    queryKey: ["trust-score", target], queryFn: () => getFreelancerTrustScore(target),
   });
-
   const { data: reviews = [] } = useQuery({
-    queryKey: ["reviews", routeAddress],
-    queryFn: () => getReviewsForUser(routeAddress),
-    enabled: true, // Disable until migrations are run
+    queryKey: ["reviews", target], queryFn: () => getReviewsForUser(target),
   });
-
   const { data: portfolio = [] } = useQuery({
-    queryKey: ["portfolio", routeAddress],
-    queryFn: () => getPortfolioItems(routeAddress),
-    enabled: true, // Disable until migrations are run
+    queryKey: ["portfolio", target], queryFn: () => getPortfolioItems(target),
+  });
+  const { data: verifications = [] } = useQuery({
+    queryKey: ["verifications", target], queryFn: () => getUserVerifications(target),
   });
 
-  const { data: verifications = {} } = useQuery({
-    queryKey: ["verifications", routeAddress],
-    queryFn: () => getVerificationSummary(routeAddress),
-    enabled: true, // Disable until migrations are run
-  });
+  const viewerIsPremium = isOwner || !!viewerProfile?.is_premium;
+  const canSeePremium = viewerIsPremium;
 
-  const [editing, setEditing] = useState(false);
-  const [displayName, setDisplayName] = useState("");
-  const [bio, setBio] = useState("");
-  const [skills, setSkills] = useState("");
-  const [role, setRole] = useState("freelancer");
-
-  useEffect(() => {
-    if (profile) {
-      setDisplayName(profile.display_name ?? "");
-      setBio(profile.bio ?? "");
-      setSkills(profile.skills.join(", "));
-      setRole(profile.role);
-    }
-  }, [profile]);
-
-  const save = useMutation({
-    mutationFn: upsertProfile,
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["profile", routeAddress] });
-      setEditing(false);
-    },
-  });
-
-  const onSave = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!connected) return;
-    save.mutate({
-      address: connected,
-      display_name: displayName.trim().slice(0, 80),
-      bio: bio.trim().slice(0, 1000),
-      skills: skills
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean)
-        .slice(0, 20),
-      role,
-    });
-  };
-
+  const isOrg = accountTypes.includes("client") || organisations.length > 0;
+  const isAnon = accountTypes.includes("anonymous");
   const averageRating = calculateAverageRating(reviews);
   const ratingDistribution = getRatingDistribution(reviews);
+  const certifications = (profile?.certifications ?? []) as Certification[];
+  const verSummary = Object.fromEntries(verifications.map((v) => [v.verification_type, v.verified])) as Record<string, boolean>;
 
   return (
     <ResponsiveLayout>
-      <section className="mx-auto max-w-6xl px-4 sm:px-6 py-8 sm:py-12">
-        {/* Header Section */}
-        <div className="rounded-2xl border border-border bg-card p-8">
-          <div className="flex flex-wrap items-start justify-between gap-6">
+      {/* Banner */}
+      <div className="relative h-40 sm:h-56 bg-gradient-to-br from-primary/20 via-primary/10 to-background border-b border-border">
+        {profile?.banner_url && (
+          <img src={profile.banner_url} alt="" className="absolute inset-0 w-full h-full object-cover" />
+        )}
+      </div>
+
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 pb-16 -mt-16 sm:-mt-20 relative">
+        {/* Identity Card */}
+        <SectionCard className="!p-6 sm:!p-8">
+          <div className="flex flex-col sm:flex-row gap-6">
+            <div className="shrink-0">
+              {profile?.avatar_url ? (
+                <img src={profile.avatar_url} alt="" className="h-24 w-24 sm:h-28 sm:w-28 rounded-2xl object-cover border-4 border-card shadow-lg" />
+              ) : (
+                <div className="h-24 w-24 sm:h-28 sm:w-28 rounded-2xl bg-muted border-4 border-card shadow-lg flex items-center justify-center font-black text-2xl">
+                  {(profile?.display_name?.[0] ?? "?").toUpperCase()}
+                </div>
+              )}
+            </div>
+
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-3 flex-wrap">
-                <div className="text-xs font-bold uppercase text-muted-foreground">{profile?.role ?? "Freelancer"}</div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs font-bold uppercase text-muted-foreground tracking-wide">
+                  {isAnon ? "Anonymous" : isOrg ? "Organisation / Client" : "Freelancer"}
+                </span>
+                {profile?.is_premium && (
+                  <span className="text-[10px] font-bold uppercase bg-primary/10 text-primary px-2 py-0.5 rounded">Premium</span>
+                )}
                 {trustScore && <ReputationLevelBadge level={trustScore.reputation_level} />}
               </div>
 
-              <h1 className="mt-2 font-display font-black text-3xl md:text-4xl tracking-tight">
+              <h1 className="mt-1 font-display font-black text-3xl md:text-4xl tracking-tight break-words">
                 {profile?.display_name || shortAddress(routeAddress)}
               </h1>
+              {profile?.title && <p className="mt-1 text-sm font-medium text-muted-foreground">{profile.title}</p>}
+              {profile?.tagline && <p className="mt-2 text-sm text-foreground/80 italic">"{profile.tagline}"</p>}
 
-              <div className="mt-2 font-mono text-sm text-muted-foreground break-all">{routeAddress}</div>
+              <div className="mt-2 font-mono text-xs text-muted-foreground break-all">{routeAddress}</div>
 
-              {/* Trust Score & Stats */}
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
+                {profile?.location && <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {profile.location}</span>}
+                {profile?.timezone && <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {profile.timezone}</span>}
+                {profile?.availability && <span className="inline-flex items-center gap-1"><Check className="h-3.5 w-3.5 text-green-600" /> {profile.availability.replace("_", " ")}</span>}
+                {typeof profile?.hourly_rate_usdc === "number" && (
+                  <span className="font-semibold text-foreground">${profile.hourly_rate_usdc}/hr USDC</span>
+                )}
+              </div>
+
               {trustScore && (
-                <div className="mt-4 flex flex-wrap items-center gap-4">
+                <div className="mt-4 flex flex-wrap items-center gap-3">
                   <TrustScoreBadge score={trustScore.overall_score} size="lg" />
-                  <div className="text-sm text-muted-foreground">
-                    {trustScore.jobs_completed} jobs completed • $
-                    {Number(trustScore.total_earned_usdc).toLocaleString()} earned
+                  <div className="text-xs text-muted-foreground">
+                    {trustScore.jobs_completed} jobs • ${Number(trustScore.total_earned_usdc).toLocaleString()} earned
                   </div>
                   {reviews.length > 0 && (
                     <>
                       <span className="text-muted-foreground">•</span>
                       <StarRating rating={averageRating} showLabel size="sm" />
-                      <span className="text-sm text-muted-foreground">
-                        ({reviews.length} {reviews.length === 1 ? "review" : "reviews"})
-                      </span>
+                      <span className="text-xs text-muted-foreground">({reviews.length})</span>
                     </>
                   )}
                 </div>
               )}
-
-              {/* Verifications */}
-              {Object.keys(verifications).length > 0 && (
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {verifications.github && <VerificationBadge type="github" verified size="sm" />}
-                  {verifications.ens && <VerificationBadge type="ens" verified size="sm" />}
-                  {verifications.email && <VerificationBadge type="email" verified size="sm" />}
-                  {verifications.kyc && <VerificationBadge type="kyc" verified size="sm" />}
-                  {verifications.developer && <VerificationBadge type="developer" verified size="sm" />}
-                </div>
-              )}
             </div>
 
-            {isOwner && !editing && (
-              <button
-                onClick={() => setEditing(true)}
-                className="rounded-md border border-border px-4 py-2 text-sm font-bold hover:bg-muted transition"
-              >
-                {profile ? "Edit profile" : "Create profile"}
-              </button>
+            <div className="flex sm:flex-col gap-2">
+              {isOwner ? (
+                <Link to="/dashboard/profile" className="inline-flex items-center gap-1.5 rounded-md border border-border px-4 py-2 text-xs font-bold hover:bg-muted transition">
+                  <Edit3 className="h-3.5 w-3.5" /> Edit
+                </Link>
+              ) : (
+                <button className="rounded-md bg-foreground text-background px-4 py-2 text-xs font-bold hover:opacity-90 transition">
+                  Invite to job
+                </button>
+              )}
+            </div>
+          </div>
+
+          {profile?.bio && (
+            <p className="mt-6 text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap border-t border-border pt-6">
+              {profile.bio}
+            </p>
+          )}
+
+          {profile && profile.skills.length > 0 && (
+            <div className="mt-5 flex flex-wrap gap-2">
+              {profile.skills.map((s) => (
+                <span key={s} className="text-xs rounded-full bg-muted px-3 py-1.5 font-medium">{s}</span>
+              ))}
+            </div>
+          )}
+        </SectionCard>
+
+        <div className="mt-6 grid lg:grid-cols-3 gap-6">
+          {/* LEFT — 2 cols */}
+          <div className="lg:col-span-2 space-y-6">
+            {/* Intro video */}
+            {profile?.intro_video_url && (
+              <SectionCard title="Intro video">
+                <div className="aspect-video rounded-lg overflow-hidden bg-muted">
+                  <iframe src={profile.intro_video_url} className="w-full h-full" allowFullScreen title="Intro" />
+                </div>
+              </SectionCard>
+            )}
+
+            {/* Portfolio */}
+            <SectionCard title={`Portfolio (${portfolio.length})`}>
+              {portfolio.length === 0 ? (
+                <EmptyState>No portfolio items yet.</EmptyState>
+              ) : (
+                <div className="grid sm:grid-cols-2 gap-4">
+                  {portfolio.map((item) => (
+                    <div key={item.id} className="rounded-xl border border-border overflow-hidden hover:border-primary/60 transition">
+                      {item.thumbnail_url && <img src={item.thumbnail_url} alt={item.title} className="w-full h-40 object-cover" />}
+                      <div className="p-4">
+                        <div className="flex items-start justify-between gap-2">
+                          <h3 className="font-semibold text-sm">{item.title}</h3>
+                          {item.is_verified && <span className="text-[10px] text-green-600 font-bold">✓ VERIFIED</span>}
+                        </div>
+                        {item.description && <p className="mt-2 text-xs text-muted-foreground line-clamp-2">{item.description}</p>}
+                        {item.skills_used.length > 0 && (
+                          <div className="mt-3 flex flex-wrap gap-1">
+                            {item.skills_used.slice(0, 4).map((s) => (
+                              <span key={s} className="text-[10px] rounded-full bg-muted px-2 py-0.5">{s}</span>
+                            ))}
+                          </div>
+                        )}
+                        <div className="mt-3 flex gap-3 text-xs">
+                          {item.live_url && <a href={item.live_url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Live</a>}
+                          {item.github_url && <a href={item.github_url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">GitHub</a>}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </SectionCard>
+
+            {/* Reviews */}
+            <SectionCard title={`Reviews (${reviews.length})`}>
+              {reviews.length === 0 ? (
+                <EmptyState>No reviews yet.</EmptyState>
+              ) : (
+                <div className="grid sm:grid-cols-[220px_1fr] gap-6">
+                  <div className="rounded-xl border border-border p-4 text-center">
+                    <div className="text-4xl font-black">{averageRating.toFixed(1)}</div>
+                    <StarRating rating={averageRating} size="sm" className="justify-center mt-1" />
+                    <div className="text-xs text-muted-foreground mt-1">{reviews.length} review{reviews.length === 1 ? "" : "s"}</div>
+                    <div className="mt-4"><RatingBreakdown ratings={ratingDistribution} totalReviews={reviews.length} /></div>
+                  </div>
+                  <div className="space-y-3">
+                    {reviews.slice(0, 5).map((r) => (
+                      <div key={r.id} className="rounded-lg border border-border p-4">
+                        <div className="flex items-start justify-between gap-3">
+                          <StarRating rating={r.rating} size="sm" />
+                          <span className="text-xs text-muted-foreground">{new Date(r.created_at).toLocaleDateString()}</span>
+                        </div>
+                        {r.title && <h4 className="mt-2 font-semibold text-sm">{r.title}</h4>}
+                        <p className="mt-2 text-sm text-foreground/85">{r.comment}</p>
+                        {r.would_work_again && <div className="mt-2 text-xs text-green-600 font-medium">✓ Would work again</div>}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </SectionCard>
+
+            {/* Work history */}
+            <SectionCard title="Work history">
+              <div className="grid sm:grid-cols-2 gap-6">
+                <div>
+                  <div className="text-xs font-bold uppercase text-muted-foreground mb-2">Jobs posted ({postedJobs.length})</div>
+                  <div className="space-y-2">
+                    {postedJobs.slice(0, 5).map((j) => (
+                      <Link key={j.id} to="/jobs/$jobId" params={{ jobId: j.id }} className="block rounded-lg border border-border p-3 hover:border-primary/60 transition">
+                        <div className="font-semibold text-sm line-clamp-1">{j.title}</div>
+                        <div className="text-xs text-muted-foreground mt-0.5">
+                          {j.contract_type === "hourly" ? `$${j.hourly_rate_min}-${j.hourly_rate_max}/hr` : `$${Number(j.budget_usdc ?? 0).toLocaleString()}`}
+                        </div>
+                      </Link>
+                    ))}
+                    {postedJobs.length === 0 && <EmptyState>No jobs posted.</EmptyState>}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs font-bold uppercase text-muted-foreground mb-2">Proposals ({proposals.length})</div>
+                  <div className="space-y-2">
+                    {proposals.slice(0, 5).map((p) => (
+                      <Link key={p.id} to="/jobs/$jobId" params={{ jobId: p.job_id }} className="block rounded-lg border border-border p-3 hover:border-primary/60 transition">
+                        <div className="flex justify-between items-start gap-2">
+                          <div className="text-sm">${Number(p.bid_usdc).toLocaleString()} bid</div>
+                          <div className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${
+                            p.status === "accepted" ? "bg-green-100 text-green-700" :
+                            p.status === "rejected" ? "bg-red-100 text-red-700" :
+                            "bg-muted text-muted-foreground"
+                          }`}>{p.status}</div>
+                        </div>
+                      </Link>
+                    ))}
+                    {proposals.length === 0 && <EmptyState>No proposals.</EmptyState>}
+                  </div>
+                </div>
+              </div>
+            </SectionCard>
+
+            {/* Organisations (only for client/org profiles) */}
+            {isOrg && (
+              <SectionCard title={`Organisations (${organisations.length})`}>
+                {organisations.length === 0 ? (
+                  <EmptyState>No organisations yet.</EmptyState>
+                ) : (
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    {organisations.map((o) => (
+                      <div key={o.id} className="rounded-lg border border-border p-4 flex gap-3">
+                        {o.logo_url ? (
+                          <img src={o.logo_url} alt={o.name} className="h-12 w-12 rounded-lg object-cover" />
+                        ) : (
+                          <div className="h-12 w-12 rounded-lg bg-muted flex items-center justify-center"><Building2 className="h-5 w-5 text-muted-foreground" /></div>
+                        )}
+                        <div className="min-w-0">
+                          <div className="font-semibold text-sm truncate">{o.name}</div>
+                          {o.description && <div className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{o.description}</div>}
+                          {o.website && <a href={o.website} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline mt-1 inline-flex items-center gap-1">Visit <ExternalLink className="h-3 w-3" /></a>}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </SectionCard>
             )}
           </div>
 
-          {!editing && profile?.bio && (
-            <p className="mt-6 text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap">{profile.bio}</p>
-          )}
+          {/* RIGHT sidebar */}
+          <div className="space-y-6">
+            {/* Contact — premium gated */}
+            <SectionCard title="Contact">
+              <PremiumLock
+                unlocked={canSeePremium}
+                label="Contact details locked"
+                description="Premium members can view email, phone and direct message this professional."
+              >
+                <ul className="space-y-2 text-sm">
+                  {profile?.email && <li className="flex items-center gap-2"><Mail className="h-4 w-4 text-muted-foreground" /> <a href={`mailto:${profile.email}`} className="hover:underline break-all">{profile.email}</a></li>}
+                  {profile?.phone && <li className="flex items-center gap-2"><Phone className="h-4 w-4 text-muted-foreground" /> {profile.phone}</li>}
+                  {profile?.website && <li className="flex items-center gap-2"><Globe className="h-4 w-4 text-muted-foreground" /> <a href={profile.website} target="_blank" rel="noopener noreferrer" className="hover:underline break-all">{profile.website}</a></li>}
+                  {!profile?.email && !profile?.phone && !profile?.website && <EmptyState>No contact info shared.</EmptyState>}
+                </ul>
+              </PremiumLock>
+            </SectionCard>
 
-          {!editing && profile && profile.skills.length > 0 && (
-            <div className="mt-6 flex flex-wrap gap-2">
-              {profile.skills.map((s) => (
-                <span key={s} className="text-xs rounded-full bg-muted px-3 py-1.5 font-medium">
-                  {s}
-                </span>
-              ))}
-            </div>
-          )}
-
-          {editing && isOwner && (
-            <form onSubmit={onSave} className="mt-6 space-y-4">
-              <div>
-                <label className="text-sm font-semibold">Display name</label>
-                <input
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  maxLength={80}
-                  className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
-                />
-              </div>
-              <div>
-                <label className="text-sm font-semibold">Bio</label>
-                <textarea
-                  value={bio}
-                  onChange={(e) => setBio(e.target.value)}
-                  rows={5}
-                  maxLength={1000}
-                  className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
-                />
-              </div>
-              <div className="grid sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm font-semibold">Skills (comma separated)</label>
-                  <input
-                    value={skills}
-                    onChange={(e) => setSkills(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
-                    placeholder="Solidity, React, Design"
-                  />
-                </div>
-                <div>
-                  <label className="text-sm font-semibold">Primary role</label>
-                  <select
-                    value={role}
-                    onChange={(e) => setRole(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
-                  >
-                    <option value="freelancer">Freelancer</option>
-                    <option value="client">Client</option>
-                    <option value="both">Both</option>
-                  </select>
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <button
-                  type="submit"
-                  disabled={save.isPending}
-                  className="rounded-md bg-foreground text-background px-6 py-2.5 text-sm font-bold hover:opacity-90 transition disabled:opacity-50"
-                >
-                  {save.isPending ? "Saving…" : "Save"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setEditing(false)}
-                  className="rounded-md border border-border px-6 py-2.5 text-sm font-bold hover:bg-muted transition"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          )}
-        </div>
-
-        {/* Portfolio Section */}
-        {portfolio.length > 0 && (
-          <div className="mt-10">
-            <h2 className="font-bold text-2xl mb-6">Portfolio</h2>
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {portfolio.map((item) => (
-                <div
-                  key={item.id}
-                  className="rounded-xl border border-border bg-card overflow-hidden hover:border-primary/60 transition"
-                >
-                  {item.thumbnail_url && (
-                    <img src={item.thumbnail_url} alt={item.title} className="w-full h-48 object-cover" />
-                  )}
-                  <div className="p-4">
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="font-semibold text-sm">{item.title}</h3>
-                      {item.is_verified && <span className="text-xs text-green-600">✓ Verified</span>}
-                    </div>
-                    {item.description && (
-                      <p className="mt-2 text-xs text-muted-foreground line-clamp-2">{item.description}</p>
-                    )}
-                    {item.skills_used.length > 0 && (
-                      <div className="mt-3 flex flex-wrap gap-1">
-                        {item.skills_used.slice(0, 3).map((skill) => (
-                          <span key={skill} className="text-xs rounded-full bg-muted px-2 py-0.5">
-                            {skill}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                    <div className="mt-3 flex gap-2">
-                      {item.live_url && (
-                        <a
-                          href={item.live_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-xs text-primary hover:underline"
-                        >
-                          Live Demo
-                        </a>
-                      )}
-                      {item.github_url && (
-                        <a
-                          href={item.github_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-xs text-primary hover:underline"
-                        >
-                          GitHub
-                        </a>
-                      )}
-                    </div>
+            {/* Verifications */}
+            <SectionCard title="Verifications">
+              {verifications.length === 0 ? (
+                <EmptyState>No verifications yet.</EmptyState>
+              ) : (
+                <>
+                  <div className="flex flex-wrap gap-2 mb-4">
+                    {verSummary.github && <VerificationBadge type="github" verified size="sm" />}
+                    {verSummary.ens && <VerificationBadge type="ens" verified size="sm" />}
+                    {verSummary.email && <VerificationBadge type="email" verified size="sm" />}
+                    {verSummary.kyc && <VerificationBadge type="kyc" verified size="sm" />}
+                    {verSummary.developer && <VerificationBadge type="developer" verified size="sm" />}
+                    {verSummary.company && <VerificationBadge type="company" verified size="sm" />}
                   </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+                  <PremiumLock unlocked={canSeePremium} label="Verification details locked" description="Premium members can see full verification records and providers." compact>
+                    <ul className="space-y-2 text-xs">
+                      {verifications.filter(v => v.verified).map((v) => (
+                        <li key={v.id} className="flex items-center justify-between gap-2 py-1 border-b border-border last:border-0">
+                          <span className="font-semibold capitalize">{v.verification_type}</span>
+                          <span className="text-muted-foreground">{v.provider ?? "on-chain"} • {v.verified_at ? new Date(v.verified_at).toLocaleDateString() : "—"}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </PremiumLock>
+                </>
+              )}
+            </SectionCard>
 
-        {/* Reviews Section */}
-        {reviews.length > 0 && (
-          <div className="mt-10">
-            <h2 className="font-bold text-2xl mb-6">Reviews</h2>
-            <div className="grid md:grid-cols-3 gap-6">
-              {/* Rating Summary */}
-              <div className="rounded-xl border border-border bg-card p-6">
-                <div className="text-center">
-                  <div className="text-5xl font-black">{averageRating.toFixed(1)}</div>
-                  <StarRating rating={averageRating} size="lg" className="justify-center mt-2" />
-                  <div className="text-sm text-muted-foreground mt-1">
-                    Based on {reviews.length} {reviews.length === 1 ? "review" : "reviews"}
-                  </div>
-                </div>
-                <div className="mt-6">
-                  <RatingBreakdown ratings={ratingDistribution} totalReviews={reviews.length} />
-                </div>
-              </div>
+            {/* Resume — premium gated */}
+            <SectionCard title="Resume / CV">
+              <PremiumLock unlocked={canSeePremium} label="Resume locked" description="Premium members can download the full CV." compact>
+                {profile?.resume_url ? (
+                  <a href={profile.resume_url} target="_blank" rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm font-semibold hover:bg-muted transition">
+                    <FileText className="h-4 w-4" />
+                    {profile.resume_filename ?? "Download resume"}
+                  </a>
+                ) : <EmptyState>No resume uploaded.</EmptyState>}
+              </PremiumLock>
+            </SectionCard>
 
-              {/* Recent Reviews */}
-              <div className="md:col-span-2 space-y-4">
-                {reviews.slice(0, 5).map((review) => (
-                  <div key={review.id} className="rounded-xl border border-border bg-card p-6">
-                    <div className="flex items-start justify-between gap-4">
-                      <div>
-                        <StarRating rating={review.rating} size="sm" />
-                        {review.title && <h3 className="mt-2 font-semibold text-sm">{review.title}</h3>}
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        {new Date(review.created_at).toLocaleDateString()}
-                      </div>
-                    </div>
-                    <p className="mt-3 text-sm text-foreground/90">{review.comment}</p>
-                    {review.would_work_again && (
-                      <div className="mt-3 text-xs text-green-600 font-medium">✓ Would work with again</div>
-                    )}
-                    {review.response && (
-                      <div className="mt-4 pl-4 border-l-2 border-primary/30">
-                        <div className="text-xs font-semibold text-muted-foreground mb-1">Response:</div>
-                        <p className="text-sm text-foreground/80">{review.response}</p>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
+            {/* Certifications — premium gated */}
+            <SectionCard title={`Certifications (${certifications.length})`}>
+              <PremiumLock unlocked={canSeePremium} label="Certifications locked" description="Premium members can see all certifications and credentials." compact>
+                {certifications.length === 0 ? (
+                  <EmptyState>No certifications listed.</EmptyState>
+                ) : (
+                  <ul className="space-y-3">
+                    {certifications.map((c, i) => (
+                      <li key={i} className="text-sm">
+                        <div className="flex items-start gap-2">
+                          <Award className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                          <div className="min-w-0">
+                            <div className="font-semibold">{c.name}</div>
+                            <div className="text-xs text-muted-foreground">
+                              {c.issuer}{c.issuer && c.year && " • "}{c.year}
+                            </div>
+                            {c.url && <a href={c.url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline">View credential</a>}
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </PremiumLock>
+            </SectionCard>
 
-        {/* Jobs & Proposals Grid */}
-        <div className="mt-10 grid md:grid-cols-2 gap-6">
-          <div>
-            <h2 className="font-bold text-xl">Jobs posted ({postedJobs.length})</h2>
-            <div className="mt-4 space-y-3">
-              {postedJobs.map((j) => (
-                <Link
-                  key={j.id}
-                  to="/jobs/$jobId"
-                  params={{ jobId: j.id }}
-                  className="block rounded-lg border border-border bg-card p-4 hover:border-primary/60 transition"
-                >
-                  <div className="flex justify-between gap-3">
-                    <div className="font-semibold text-sm">{j.title}</div>
-                    <div className="text-xs font-bold">
-                      {j.contract_type === "hourly"
-                        ? `$${j.hourly_rate_min}-${j.hourly_rate_max}/hr`
-                        : `$${Number(j.budget_usdc ?? 0).toLocaleString()}`}
-                    </div>
-                  </div>
-                </Link>
-              ))}
-              {postedJobs.length === 0 && <p className="text-sm text-muted-foreground">No jobs posted yet.</p>}
-            </div>
-          </div>
-          <div>
-            <h2 className="font-bold text-xl">Proposals submitted ({proposals.length})</h2>
-            <div className="mt-4 space-y-3">
-              {proposals.map((p) => (
-                <Link
-                  key={p.id}
-                  to="/jobs/$jobId"
-                  params={{ jobId: p.job_id }}
-                  className="block rounded-lg border border-border bg-card p-4 hover:border-primary/60 transition"
-                >
-                  <div className="flex justify-between items-start gap-3">
-                    <div className="text-sm text-muted-foreground">${Number(p.bid_usdc).toLocaleString()} bid</div>
-                    <div
-                      className={`text-xs font-bold px-2 py-1 rounded ${
-                        p.status === "accepted"
-                          ? "bg-green-100 text-green-700"
-                          : p.status === "rejected"
-                            ? "bg-red-100 text-red-700"
-                            : "bg-gray-100 text-gray-700"
-                      }`}
-                    >
-                      {p.status}
-                    </div>
-                  </div>
-                </Link>
-              ))}
-              {proposals.length === 0 && <p className="text-sm text-muted-foreground">No proposals submitted yet.</p>}
-            </div>
+            {/* Languages */}
+            {profile?.languages && profile.languages.length > 0 && (
+              <SectionCard title="Languages">
+                <div className="flex flex-wrap gap-2">
+                  {profile.languages.map((l) => (
+                    <span key={l} className="text-xs rounded-full bg-muted px-3 py-1">{l}</span>
+                  ))}
+                </div>
+              </SectionCard>
+            )}
+
+            {/* Social links */}
+            <SectionCard title="Links">
+              <ul className="space-y-2 text-sm">
+                {profile?.github && <SocialRow icon={<Github className="h-4 w-4" />} label="GitHub" value={profile.github} href={`https://github.com/${profile.github}`} />}
+                {profile?.twitter && <SocialRow icon={<Twitter className="h-4 w-4" />} label="Twitter" value={profile.twitter} href={`https://x.com/${profile.twitter}`} />}
+                {profile?.linkedin && <SocialRow icon={<Linkedin className="h-4 w-4" />} label="LinkedIn" value={profile.linkedin} href={`https://linkedin.com/in/${profile.linkedin}`} />}
+                {!profile?.github && !profile?.twitter && !profile?.linkedin && <EmptyState>No social links.</EmptyState>}
+              </ul>
+            </SectionCard>
+
+            {/* Stats */}
+            <SectionCard title="At a glance">
+              <dl className="grid grid-cols-2 gap-3 text-sm">
+                <Stat label="Experience" value={profile?.years_experience ? `${profile.years_experience}y` : "—"} />
+                <Stat label="Jobs done" value={trustScore?.jobs_completed ?? 0} />
+                <Stat label="Portfolio" value={portfolio.length} />
+                <Stat label="Reviews" value={reviews.length} />
+              </dl>
+            </SectionCard>
           </div>
         </div>
       </section>
     </ResponsiveLayout>
+  );
+}
+
+function SocialRow({ icon, label, value, href }: { icon: React.ReactNode; label: string; value: string; href: string }) {
+  return (
+    <li>
+      <a href={href} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-primary transition">
+        {icon}
+        <span className="text-xs text-muted-foreground">{label}</span>
+        <span className="font-medium truncate">{value}</span>
+      </a>
+    </li>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="rounded-lg border border-border p-3">
+      <dt className="text-[10px] font-bold uppercase text-muted-foreground">{label}</dt>
+      <dd className="mt-1 font-black text-lg">{value}</dd>
+    </div>
   );
 }
