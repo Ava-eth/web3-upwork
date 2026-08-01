@@ -3,7 +3,9 @@ import { useEffect, useState } from "react";
 import { useAccount } from "wagmi";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
-import { getProfile, upsertProfile } from "@/lib/marketplace";
+import { getProfile, upsertProfile, type Certification } from "@/lib/marketplace";
+import { FileUploadField } from "@/components/file-upload-field";
+import { CertificationsEditor } from "@/components/certifications-editor";
 
 export const Route = createFileRoute("/dashboard/profile")({
   component: DashboardProfile,
