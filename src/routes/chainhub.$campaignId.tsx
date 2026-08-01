@@ -38,6 +38,7 @@ export const Route = createFileRoute("/chainhub/$campaignId")({
 function CampaignDetail() {
   const { campaignId } = Route.useParams();
   const { address } = useAccount();
+  const { role } = useChainhubRole();
   const qc = useQueryClient();
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [proofUrl, setProofUrl] = useState("");
