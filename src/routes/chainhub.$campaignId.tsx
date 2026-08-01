@@ -2,10 +2,11 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useAccount } from "wagmi";
-import { ArrowLeft, Trophy, Clock, CheckCircle2, XCircle, Upload } from "lucide-react";
+import { ArrowLeft, Trophy, Clock, CheckCircle2, XCircle, Upload, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { UserConnectButton } from "@/components/wallet-error-modal";
+import { useChainhubRole } from "@/hooks/use-chainhub-role";
 import {
   getCampaign, listTasks, listSubmissions, submitTask, reviewSubmission,
   CATEGORY_LABEL, CONTRIBUTION_LABEL, REWARD_LABEL,
@@ -37,6 +38,7 @@ export const Route = createFileRoute("/chainhub/$campaignId")({
 function CampaignDetail() {
   const { campaignId } = Route.useParams();
   const { address } = useAccount();
+  const { role } = useChainhubRole();
   const qc = useQueryClient();
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [proofUrl, setProofUrl] = useState("");
@@ -60,10 +62,12 @@ function CampaignDetail() {
   });
 
   const isOwner = !!(campaign && address && campaign.owner_address === address.toLowerCase());
+  const canContribute = role === "contributor" && !isOwner;
 
   const submit = useMutation({
     mutationFn: async (taskId: string) => {
       if (!address) throw new Error("Connect wallet");
+      if (!canContribute) throw new Error("Only freelancer accounts can contribute to quests.");
       await submitTask({
         task_id: taskId,
         campaign_id: campaignId,
@@ -149,12 +153,21 @@ function CampaignDetail() {
                           <SubmissionBadge status={already.status} />
                         ) : !address ? (
                           <UserConnectButton />
+                        ) : isOwner ? (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-muted px-3 py-2 text-xs font-semibold text-muted-foreground">
+                            <Lock className="h-3.5 w-3.5" /> Your quest
+                          </span>
+                        ) : !canContribute ? (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-muted px-3 py-2 text-xs font-semibold text-muted-foreground">
+                            <Lock className="h-3.5 w-3.5" /> Organisations can't contribute
+                          </span>
                         ) : (
                           <button onClick={() => setOpenTaskId(open ? null : t.id)} className="px-3 py-2 rounded-md bg-foreground text-background text-sm font-semibold hover:opacity-90 inline-flex items-center gap-1">
                             <Upload className="h-4 w-4" /> {open ? "Cancel" : "Submit"}
                           </button>
                         )}
                       </div>
+
                     </div>
 
                     {open && (
