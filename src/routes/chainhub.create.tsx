@@ -99,13 +99,19 @@ function CreateCampaign() {
       <ResponsiveLayout>
         <div className="mx-auto max-w-2xl px-6 py-20 text-center">
           <Sparkles className="h-8 w-8 mx-auto text-primary" />
-          <h1 className="mt-3 font-display font-black text-3xl">Create an organisation first</h1>
-          <p className="mt-2 text-muted-foreground">ChainHub campaigns are published by organisations. Set yours up in the workspace.</p>
-          <Link to="/workspace" className="mt-6 inline-flex items-center gap-2 px-5 py-3 rounded-md bg-foreground text-background font-semibold">Go to Workspace</Link>
+          <h1 className="mt-3 font-display font-black text-3xl">Only organisations publish quests</h1>
+          <p className="mt-2 text-muted-foreground">
+            Freelancer accounts contribute to quests — they can't create them. Set up an organisation to unlock the publishing console.
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Link to="/dashboard/workspace" className="inline-flex items-center gap-2 px-5 py-3 rounded-md bg-foreground text-background font-semibold">Create an organisation</Link>
+            <Link to="/chainhub" className="inline-flex items-center gap-2 px-5 py-3 rounded-md border border-border font-semibold">Browse quests instead</Link>
+          </div>
         </div>
       </ResponsiveLayout>
     );
   }
+
 
   return (
     <ResponsiveLayout>
