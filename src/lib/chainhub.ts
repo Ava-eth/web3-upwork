@@ -230,3 +230,26 @@ export async function getReputation(address: string): Promise<Reputation | null>
   if (error) throw error;
   return data as Reputation | null;
 }
+
+/** All campaigns published by a given organisation owner wallet. */
+export async function listCampaignsForOwner(address: string) {
+  const { data, error } = await supabase
+    .from("chainhub_campaigns")
+    .select("*")
+    .eq("owner_address", norm(address))
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as Campaign[];
+}
+
+/** Submissions across several campaigns (organisation review queue). */
+export async function listSubmissionsForCampaigns(campaignIds: string[]) {
+  if (campaignIds.length === 0) return [] as Submission[];
+  const { data, error } = await supabase
+    .from("chainhub_submissions")
+    .select("*")
+    .in("campaign_id", campaignIds)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as Submission[];
+}
