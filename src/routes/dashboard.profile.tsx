@@ -153,18 +153,25 @@ function DashboardProfile() {
         </Section>
 
         <Section title="Resume & Certifications (premium-only)">
-          <Row>
-            <Field label="Resume URL (PDF or link)">
-              <input className="input" value={f.resume_url} onChange={set("resume_url")} placeholder="https://..." />
-            </Field>
-            <Field label="Resume file name">
-              <input className="input" value={f.resume_filename} onChange={set("resume_filename")} placeholder="jane-doe-cv.pdf" />
-            </Field>
-          </Row>
-          <Field label='Certifications (JSON array: [{"name":"…","issuer":"…","year":"2024","url":"…"}])'>
-            <textarea className="input min-h-[140px] font-mono text-xs" value={f.certifications} onChange={set("certifications")} />
+          <Field label="Resume / CV">
+            <FileUploadField
+              address={address}
+              kind="resume"
+              accept=".pdf,.doc,.docx"
+              value={f.resume_url}
+              onUploaded={({ url, filename }) => setF((p) => ({ ...p, resume_url: url, resume_filename: filename }))}
+              onClear={() => setF((p) => ({ ...p, resume_url: "", resume_filename: "" }))}
+              hint="PDF or Word document, up to 10MB."
+            />
+          </Field>
+          {f.resume_filename && (
+            <p className="text-xs text-muted-foreground">Current file: <span className="font-semibold">{f.resume_filename}</span></p>
+          )}
+          <Field label="Certifications">
+            <CertificationsEditor value={certs} onChange={setCerts} />
           </Field>
         </Section>
+
 
         <Section title="Work">
           <Row>
