@@ -26,8 +26,8 @@ function DashboardProfile() {
     languages: "", website: "", twitter: "", github: "", linkedin: "",
     years_experience: "", avatar_url: "", banner_url: "",
     email: "", phone: "", resume_url: "", resume_filename: "", intro_video_url: "",
-    certifications: "[]",
   });
+  const [certs, setCerts] = useState<Certification[]>([]);
 
   useEffect(() => {
     if (!profile) return;
@@ -55,14 +55,12 @@ function DashboardProfile() {
       resume_url: profile.resume_url ?? "",
       resume_filename: profile.resume_filename ?? "",
       intro_video_url: profile.intro_video_url ?? "",
-      certifications: JSON.stringify(profile.certifications ?? [], null, 2),
     });
+    setCerts((profile.certifications ?? []) as Certification[]);
   }, [profile]);
 
   const save = useMutation({
     mutationFn: () => {
-      let certs: any = [];
-      try { certs = JSON.parse(f.certifications || "[]"); } catch { certs = []; }
       return upsertProfile({
         address: address!,
         display_name: f.display_name.trim().slice(0, 80),
@@ -88,7 +86,7 @@ function DashboardProfile() {
         resume_url: f.resume_url.trim() || null,
         resume_filename: f.resume_filename.trim() || null,
         intro_video_url: f.intro_video_url.trim() || null,
-        certifications: Array.isArray(certs) ? certs.slice(0, 20) : [],
+        certifications: certs.filter((c) => c.name?.trim()).slice(0, 20),
       });
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["profile", address] }),
@@ -132,13 +130,30 @@ function DashboardProfile() {
             <textarea className="input min-h-[120px]" value={f.bio} onChange={set("bio")} placeholder="Tell the community about you." />
           </Field>
           <Row>
-            <Field label="Avatar URL">
-              <input className="input" value={f.avatar_url} onChange={set("avatar_url")} placeholder="https://..." />
+            <Field label="Avatar">
+              <FileUploadField
+                address={address}
+                kind="avatar"
+                accept="image/*"
+                preview="image"
+                value={f.avatar_url}
+                onUploaded={({ url }) => setF((p) => ({ ...p, avatar_url: url }))}
+                onClear={() => setF((p) => ({ ...p, avatar_url: "" }))}
+              />
             </Field>
-            <Field label="Banner URL">
-              <input className="input" value={f.banner_url} onChange={set("banner_url")} placeholder="https://..." />
+            <Field label="Banner">
+              <FileUploadField
+                address={address}
+                kind="banner"
+                accept="image/*"
+                preview="banner"
+                value={f.banner_url}
+                onUploaded={({ url }) => setF((p) => ({ ...p, banner_url: url }))}
+                onClear={() => setF((p) => ({ ...p, banner_url: "" }))}
+              />
             </Field>
           </Row>
+
           <Field label="Intro video (embed URL)">
             <input className="input" value={f.intro_video_url} onChange={set("intro_video_url")} placeholder="https://www.youtube.com/embed/..." />
           </Field>
