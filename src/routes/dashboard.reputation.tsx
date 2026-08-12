@@ -1,12 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { useAccount } from "wagmi";
+import { RefreshCw, Shield, Award, Sparkles, TrendingUp, History } from "lucide-react";
 import { StarRating, RatingBreakdown } from "@/components/star-rating";
 import { TrustScoreBadge, ReputationLevelBadge } from "@/components/trust-score-badge";
+import { ReputationBadge } from "@/components/reputation-badge";
 import { getFreelancerTrustScore } from "@/lib/trust-score";
-import {
-  getReviewsForUser, calculateAverageRating, getRatingDistribution,
-} from "@/lib/reviews";
+import { getReviewsForUser, calculateAverageRating, getRatingDistribution } from "@/lib/reviews";
+import { getProfile } from "@/lib/marketplace";
+import { getReputation } from "@/lib/chainhub";
+import { recalculateReputation, tierLabel, type BadgeTier } from "@/lib/reputation";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/dashboard/reputation")({
   component: DashboardReputation,
@@ -14,6 +19,8 @@ export const Route = createFileRoute("/dashboard/reputation")({
 
 function DashboardReputation() {
   const { address } = useAccount();
+  const queryClient = useQueryClient();
+  const [busy, setBusy] = useState(false);
 
   const { data: trust } = useQuery({
     queryKey: ["trust-score", address],
@@ -25,16 +32,85 @@ function DashboardReputation() {
     queryFn: () => getReviewsForUser(address!),
     enabled: !!address,
   });
+  const { data: profile } = useQuery({
+    queryKey: ["profile", address],
+    queryFn: () => getProfile(address!),
+    enabled: !!address,
+  });
+  const { data: chainRep } = useQuery({
+    queryKey: ["reputation", address],
+    queryFn: () => getReputation(address!),
+    enabled: !!address,
+  });
+
+  async function handleRecalc() {
+    if (!address) return;
+    setBusy(true);
+    try {
+      await recalculateReputation(address);
+      queryClient.invalidateQueries({ queryKey: ["profile", address] });
+      queryClient.invalidateQueries({ queryKey: ["trust-score", address] });
+      queryClient.invalidateQueries({ queryKey: ["reputation", address] });
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const avg = calculateAverageRating(reviews);
   const dist = getRatingDistribution(reviews);
+  const tier = (profile?.badge_tier ?? "none") as BadgeTier;
+  const score = profile?.reputation_score ?? 0;
 
   return (
     <div>
-      <h1 className="font-display font-black text-3xl md:text-4xl tracking-tight">Reputation & reviews</h1>
-      <p className="mt-1 text-sm text-muted-foreground">Your on-chain reputation, trust score and client feedback.</p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="font-display font-black text-3xl md:text-4xl tracking-tight">Reputation & reviews</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Your on-chain reputation, trust score and client feedback.</p>
+        </div>
+        <button
+          onClick={handleRecalc}
+          disabled={busy || !address}
+          className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm font-semibold hover:bg-muted transition disabled:opacity-50"
+        >
+          <RefreshCw className={cn("h-4 w-4", busy && "animate-spin")} />
+          {busy ? "Recalculating..." : "Recalculate"}
+        </button>
+      </div>
 
-      <div className="mt-8 grid md:grid-cols-3 gap-6">
+      <div className="mt-8 grid md:grid-cols-4 gap-4">
+        <div className="rounded-2xl border border-border bg-card p-6 md:col-span-2">
+          <div className="text-xs font-bold uppercase text-muted-foreground">WorkChain reputation</div>
+          <div className="mt-3 flex items-center gap-3">
+            <ReputationBadge tier={tier} score={score} showScore size="lg" />
+            <span className="text-sm text-muted-foreground">{tierLabel(tier)}</span>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
+            <div className="rounded-lg bg-muted p-2.5">
+              <div className="text-muted-foreground">KYC status</div>
+              <div className="mt-1 font-semibold flex items-center gap-1">
+                {profile?.kyc_verified_at ? (
+                  <><Shield className="h-3.5 w-3.5 text-emerald-500" /> Verified</>
+                ) : (
+                  "Not verified"
+                )}
+              </div>
+            </div>
+            <div className="rounded-lg bg-muted p-2.5">
+              <div className="text-muted-foreground">ChainHub XP</div>
+              <div className="mt-1 font-semibold">{chainRep?.xp ?? 0} XP</div>
+            </div>
+            <div className="rounded-lg bg-muted p-2.5">
+              <div className="text-muted-foreground">WORK staked</div>
+              <div className="mt-1 font-semibold">{Number(profile?.work_staked ?? 0).toLocaleString()} WORK</div>
+            </div>
+            <div className="rounded-lg bg-muted p-2.5">
+              <div className="text-muted-foreground">Premium</div>
+              <div className="mt-1 font-semibold">{profile?.is_premium ? "Active" : "Inactive"}</div>
+            </div>
+          </div>
+        </div>
+
         <div className="rounded-2xl border border-border bg-card p-6">
           <div className="text-xs font-bold uppercase text-muted-foreground">Trust score</div>
           <div className="mt-3 flex items-center gap-3">
@@ -55,10 +131,33 @@ function DashboardReputation() {
           <StarRating rating={avg} size="sm" className="mt-2" />
           <div className="mt-1 text-xs text-muted-foreground">{reviews.length} reviews</div>
         </div>
+      </div>
 
-        <div className="rounded-2xl border border-border bg-card p-6 md:col-span-1">
-          <div className="text-xs font-bold uppercase text-muted-foreground mb-3">Distribution</div>
-          <RatingBreakdown ratings={dist} totalReviews={reviews.length} />
+      <div className="mt-6 grid md:grid-cols-2 gap-6">
+        <div className="rounded-2xl border border-border bg-card p-6">
+          <div className="flex items-center gap-2 mb-4">
+            <TrendingUp className="h-4 w-4 text-primary" />
+            <h2 className="font-bold">Score breakdown</h2>
+          </div>
+          <div className="space-y-3 text-sm">
+            <BreakdownBar label="Contribution" value={Math.min((trust?.jobs_completed ?? 0) * 4, 40)} max={40} />
+            <BreakdownBar label="Quality" value={(avg / 5) * 25} max={25} />
+            <BreakdownBar label="Community" value={Math.min((chainRep?.xp ?? 0) / 50, 20)} max={20} />
+            <BreakdownBar label="Trust" value={profile?.kyc_verified_at ? 15 : 5} max={15} />
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-border bg-card p-6">
+          <div className="flex items-center gap-2 mb-4">
+            <History className="h-4 w-4 text-primary" />
+            <h2 className="font-bold">Badge tiers</h2>
+          </div>
+          <div className="space-y-2 text-sm">
+            <TierRow icon={<Sparkles className="h-4 w-4 text-purple-500" />} label="Top Rated Plus" threshold="≥ 85" active={tier === "top_rated_plus"} />
+            <TierRow icon={<Award className="h-4 w-4 text-emerald-500" />} label="Top Rated" threshold="≥ 65" active={tier === "top_rated"} />
+            <TierRow icon={<Sparkles className="h-4 w-4 text-amber-500" />} label="Rising Talent" threshold="≥ 40" active={tier === "rising_talent"} />
+            <TierRow icon={<Shield className="h-4 w-4 text-muted-foreground" />} label="Newcomer" threshold="< 40" active={tier === "none"} />
+          </div>
         </div>
       </div>
 
@@ -83,6 +182,30 @@ function DashboardReputation() {
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+function BreakdownBar({ label, value, max }: { label: string; value: number; max: number }) {
+  const pct = Math.min(Math.max((value / max) * 100, 0), 100);
+  return (
+    <div>
+      <div className="flex justify-between text-xs mb-1">
+        <span className="text-muted-foreground">{label}</span>
+        <span className="font-medium">{Math.round(value)} / {max}</span>
+      </div>
+      <div className="h-2 rounded-full bg-muted overflow-hidden">
+        <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${pct}%` }} />
+      </div>
+    </div>
+  );
+}
+
+function TierRow({ icon, label, threshold, active }: { icon: React.ReactNode; label: string; threshold: string; active: boolean }) {
+  return (
+    <div className={cn("flex items-center justify-between p-2.5 rounded-lg", active ? "bg-primary/10 border border-primary/20" : "bg-muted")}>
+      <div className="flex items-center gap-2 font-medium">{icon}{label}</div>
+      <div className="text-xs text-muted-foreground">{threshold} pts</div>
     </div>
   );
 }
