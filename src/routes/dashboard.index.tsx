@@ -1,11 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useAccount } from "wagmi";
-import { Briefcase, FileText, Trophy, Crown, ArrowRight } from "lucide-react";
+import { Briefcase, FileText, Trophy, Crown, ArrowRight, RefreshCw } from "lucide-react";
 import {
   listJobsForClient, listProposalsForFreelancer, getProfile,
 } from "@/lib/marketplace";
 import { getReputation } from "@/lib/chainhub";
+import { recalculateReputation } from "@/lib/reputation";
+import { ReputationBadge } from "@/components/reputation-badge";
 
 export const Route = createFileRoute("/dashboard/")({
   component: DashboardOverview,
@@ -42,10 +44,20 @@ function DashboardOverview() {
       <h1 className="font-display font-black text-3xl md:text-4xl tracking-tight">Overview</h1>
       <p className="mt-1 text-sm text-muted-foreground">Everything about your WORK CHAIN account, one page.</p>
 
-      <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <StatCard icon={<Briefcase className="h-4 w-4" />} label="Jobs posted" value={jobs.length} to="/dashboard/jobs" />
         <StatCard icon={<FileText className="h-4 w-4" />} label="Proposals sent" value={proposals.length} to="/dashboard/proposals" />
         <StatCard icon={<Trophy className="h-4 w-4" />} label="ChainHub XP" value={rep?.xp ?? 0} to="/dashboard/chainhub" />
+        <StatCard
+          icon={<Crown className="h-4 w-4" />}
+          label="Reputation"
+          value={
+            <div className="flex items-center gap-2">
+              <ReputationBadge tier={(profile?.badge_tier ?? "none") as import("@/lib/reputation").BadgeTier} score={profile?.reputation_score} showScore size="sm" />
+            </div>
+          }
+          to="/dashboard/reputation"
+        />
         <StatCard icon={<Crown className="h-4 w-4" />} label="Escrow balance" value={`$${escrow.toLocaleString()}`} to="/dashboard/premium" />
       </div>
 

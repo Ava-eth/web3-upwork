@@ -29,14 +29,17 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
             </Link>
 
             <nav className="flex items-center gap-7 text-sm font-semibold">
+              <Link to="/network" className="hover:text-primary transition" activeProps={{ className: "text-primary" }}>
+                Network
+              </Link>
+              <Link to="/work-token" className="hover:text-primary transition" activeProps={{ className: "text-primary" }}>
+                WORK Token
+              </Link>
               <Link to="/jobs" className="hover:text-primary transition" activeProps={{ className: "text-primary" }}>
-                Browse Jobs
+                Marketplace
               </Link>
               <Link to="/chainhub" className="hover:text-primary transition" activeProps={{ className: "text-primary" }}>
                 ChainHub
-              </Link>
-              <Link to="/post-job" className="hover:text-primary transition" activeProps={{ className: "text-primary" }}>
-                Post a Job
               </Link>
               {hydrated && address && (
                 <Link to="/dashboard" className="hover:text-primary transition" activeProps={{ className: "text-primary" }}>
@@ -86,6 +89,15 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
             </div>
 
             <div>
+              <h3 className="font-bold mb-4 text-sm">Network</h3>
+              <ul className="space-y-2.5 text-sm text-muted-foreground">
+                <li><Link to="/network" className="hover:text-foreground transition">Architecture</Link></li>
+                <li><Link to="/work-token" className="hover:text-foreground transition">WORK Token</Link></li>
+                <li><Link to="/chainhub" className="hover:text-foreground transition">ChainHub</Link></li>
+              </ul>
+            </div>
+
+            <div>
               <h3 className="font-bold mb-4 text-sm">Marketplace</h3>
               <ul className="space-y-2.5 text-sm text-muted-foreground">
                 <li><Link to="/jobs" className="hover:text-foreground transition">Browse jobs</Link></li>
@@ -97,18 +109,9 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
             <div>
               <h3 className="font-bold mb-4 text-sm">Resources</h3>
               <ul className="space-y-2.5 text-sm text-muted-foreground">
-                <li><a href="#" className="hover:text-foreground transition">Help center</a></li>
-                <li><a href="#" className="hover:text-foreground transition">Documentation</a></li>
-                <li><a href="#" className="hover:text-foreground transition">Security</a></li>
-              </ul>
-            </div>
-
-            <div>
-              <h3 className="font-bold mb-4 text-sm">Legal</h3>
-              <ul className="space-y-2.5 text-sm text-muted-foreground">
-                <li><a href="#" className="hover:text-foreground transition">Terms</a></li>
-                <li><a href="#" className="hover:text-foreground transition">Privacy</a></li>
-                <li><a href="#" className="hover:text-foreground transition">Cookies</a></li>
+                <li><Link to="/network" className="hover:text-foreground transition">Documentation</Link></li>
+                <li><a href="https://docs.workchain.network" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition">GitHub</a></li>
+                <li><a href="https://discord.com" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition">Community</a></li>
               </ul>
             </div>
           </div>

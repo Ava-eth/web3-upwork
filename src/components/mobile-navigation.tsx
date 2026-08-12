@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useRouterState, useHydrated } from "@tanstack/react-router";
-import { Menu, X, Home, Briefcase, FileText, User, Settings, LayoutDashboard } from "lucide-react";
+import { Menu, X, Home, Briefcase, FileText, User, Settings, LayoutDashboard, Layers, Coins } from "lucide-react";
 import { UserConnectButton } from "./wallet-error-modal";
 import { useAccount } from "wagmi";
 import { isAdminAddress } from "@/lib/admin-config";
@@ -65,7 +65,9 @@ export function MobileNavigation() {
 
           <div className="flex-1 overflow-y-auto py-4">
             <NavLink to="/" icon={<Home className="w-5 h-5" />} label="Home" isActive={isActive("/")} onClick={closeMenu} />
-            <NavLink to="/jobs" icon={<Briefcase className="w-5 h-5" />} label="Browse Jobs" isActive={isActive("/jobs")} onClick={closeMenu} />
+            <NavLink to="/network" icon={<Layers className="w-5 h-5" />} label="Network" isActive={isActive("/network")} onClick={closeMenu} />
+            <NavLink to="/work-token" icon={<Coins className="w-5 h-5" />} label="WORK Token" isActive={isActive("/work-token")} onClick={closeMenu} />
+            <NavLink to="/jobs" icon={<Briefcase className="w-5 h-5" />} label="Marketplace" isActive={isActive("/jobs")} onClick={closeMenu} />
             <NavLink to="/post-job" icon={<FileText className="w-5 h-5" />} label="Post a Job" isActive={isActive("/post-job")} onClick={closeMenu} />
             {hydrated && address && (
               <NavLink to="/dashboard" icon={<LayoutDashboard className="w-5 h-5" />} label="Dashboard" isActive={isActive("/dashboard")} onClick={closeMenu} />

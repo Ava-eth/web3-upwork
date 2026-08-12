@@ -39,7 +39,33 @@ export type Profile = {
   tagline?: string | null;
   email?: string | null;
   phone?: string | null;
+  // WorkChain sovereign network fields
+  work_balance?: number;
+  work_staked?: number;
+  kyc_attestation?: string | null;
+  kyc_verified_at?: string | null;
+  kyc_provider?: string | null;
+  reputation_score?: number;
+  badge_tier?: string;
+  guardians?: string[];
+  recovery_time_lock_hours?: number;
+  recovery_status?: string;
 };
+
+function normalizeProfile(raw: any): Profile {
+  const certifications = Array.isArray(raw.certifications)
+    ? raw.certifications
+    : [];
+  return {
+    ...raw,
+    certifications,
+    work_balance: Number(raw.work_balance ?? 0),
+    work_staked: Number(raw.work_staked ?? 0),
+    reputation_score: Number(raw.reputation_score ?? 0),
+    guardians: Array.isArray(raw.guardians) ? raw.guardians : [],
+    recovery_time_lock_hours: Number(raw.recovery_time_lock_hours ?? 72),
+  } as Profile;
+}
 
 export type AccountType = "freelancer" | "client" | "anonymous";
 
@@ -254,7 +280,7 @@ export async function getProfile(address: string): Promise<Profile | null> {
     .eq("address", normalizeAddress(address))
     .maybeSingle();
   if (error) throw error;
-  return data as Profile | null;
+  return data ? normalizeProfile(data) : null;
 }
 
 export async function upsertProfile(input: {
@@ -283,6 +309,11 @@ export async function upsertProfile(input: {
   intro_video_url?: string | null;
   email?: string | null;
   phone?: string | null;
+  kyc_attestation?: string | null;
+  kyc_provider?: string | null;
+  kyc_verified_at?: string | null;
+  guardians?: string[];
+  recovery_time_lock_hours?: number;
 }) {
   const { data, error } = await supabase
     .from("profiles")
@@ -290,7 +321,7 @@ export async function upsertProfile(input: {
     .select()
     .single();
   if (error) throw error;
-  return data as Profile;
+  return normalizeProfile(data);
 }
 
 export async function activatePremium(input: {
@@ -315,7 +346,7 @@ export async function activatePremium(input: {
     .select()
     .single();
   if (error) throw error;
-  return data as Profile;
+  return normalizeProfile(data);
 }
 
 export async function listJobsForClient(address: string): Promise<Job[]> {

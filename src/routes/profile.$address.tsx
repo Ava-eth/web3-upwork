@@ -9,6 +9,7 @@ import { ResponsiveLayout } from "@/components/responsive-layout";
 import { StarRating, RatingBreakdown } from "@/components/star-rating";
 import { TrustScoreBadge, ReputationLevelBadge, VerificationBadge } from "@/components/trust-score-badge";
 import { PremiumLock, SectionCard, EmptyState } from "@/components/premium-lock";
+import { ReputationBadge } from "@/components/reputation-badge";
 import {
   getProfile, listJobsForClient, listProposalsForFreelancer,
   listOrganisationsForOwner, getAccountTypes,
@@ -110,6 +111,7 @@ function ProfilePage() {
                 {profile?.is_premium && (
                   <span className="text-[10px] font-bold uppercase bg-primary/10 text-primary px-2 py-0.5 rounded">Premium</span>
                 )}
+                <ReputationBadge tier={(profile?.badge_tier ?? "none") as import("@/lib/reputation").BadgeTier} score={profile?.reputation_score} showScore />
                 {trustScore && <ReputationLevelBadge level={trustScore.reputation_level} />}
               </div>
 

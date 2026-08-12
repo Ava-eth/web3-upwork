@@ -7,10 +7,10 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "WORK CHAIN — The Professional Hiring Infrastructure for Web3" },
-      { name: "description", content: "Beyond freelancing: Full-time jobs, DAO roles, grants, bounties, and more. On-chain reputation. Verified portfolios. Smart escrow. Built for Web3 teams by Web3 builders." },
-      { property: "og:title", content: "WORK CHAIN — The Professional Hiring Infrastructure for Web3" },
-      { property: "og:description", content: "Professional hiring infrastructure for Web3. Jobs, DAOs, grants, bounties, and verified talent—all in one place." },
+      { title: "WorkChain — Sovereign Network for the Web3 Labor Economy" },
+      { name: "description", content: "WorkChain is a purpose-built sovereign OP Stack L2 for human contribution, reputation, and value exchange. The marketplace bootstraps the network: portable reputation, WORK-token gas, chain-neutral settlement, and on-chain escrow." },
+      { property: "og:title", content: "WorkChain — Sovereign Network for the Web3 Labor Economy" },
+      { property: "og:description", content: "A sovereign OP Stack L2 for work: portable reputation, WORK-token gas, chain-neutral settlement, and on-chain escrow coordination." },
       { property: "og:url", content: "/" },
     ],
     links: [{ rel: "canonical", href: "/" }],
@@ -37,59 +37,60 @@ function Hero() {
         <div>
           <div className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1 text-xs font-semibold">
             <Sparkles className="h-3.5 w-3.5" />
-            The Professional Hiring Infrastructure for Web3
+            Sovereign OP Stack L2 for Work
           </div>
           <h1 className="mt-6 font-display font-black text-3xl sm:text-5xl md:text-7xl leading-[1.02] tracking-tight">
-            Beyond freelancing.<br />
-            <span className="text-primary">Built for Web3.</span>
+            The chain for human<br />
+            <span className="text-primary">contribution.</span>
           </h1>
           <p className="mt-6 text-base sm:text-lg text-muted-foreground max-w-xl leading-relaxed">
-            More than a job board. WORK CHAIN is where protocols hire developers, DAOs find contributors, 
-            and talent builds verifiable on-chain reputation. No middlemen. No borders. Just work that matters.
+            WorkChain is a purpose-built sovereign network for human contribution, reputation, and value exchange. 
+            The marketplace is the flagship app that bootstraps the chain — portable reputation, WORK-token gas, 
+            chain-neutral settlement, and on-chain escrow coordination.
           </p>
           <div className="mt-10 flex flex-wrap gap-3">
             <Link
-              to="/jobs"
+              to="/work-token"
               className="inline-flex items-center gap-2 rounded-md bg-foreground text-background px-6 py-3 text-base font-bold hover:opacity-90 transition"
             >
-              Explore opportunities <ArrowRight className="h-4 w-4" />
+              Get WORK <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
-              to="/post-job"
+              to="/network"
               className="inline-flex items-center gap-2 rounded-md border border-border px-6 py-3 text-base font-bold hover:bg-muted transition"
             >
-              Post a role
+              Network architecture
             </Link>
           </div>
           <div className="mt-8 flex flex-wrap gap-x-8 gap-y-2 text-sm text-muted-foreground">
-            <div>⚡ Crypto payments</div>
-            <div>🔒 On-chain reputation</div>
-            <div>🌍 Verified portfolios</div>
-            <div>🤝 Smart escrow</div>
+            <div>⚡ WORK gas token</div>
+            <div>🔒 Portable reputation</div>
+            <div>🌐 Chain-neutral settlement</div>
+            <div>⚖️ On-chain escrow</div>
           </div>
         </div>
 
         <div className="relative">
           <div className="rounded-2xl border border-border bg-card shadow-2xl p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <div className="text-xs font-semibold text-muted-foreground">FEATURED ROLE</div>
-              <div className="text-xs rounded-full bg-primary/10 text-primary px-2 py-0.5 font-bold">OPEN</div>
+              <div className="text-xs font-semibold text-muted-foreground">NETWORK STATUS</div>
+              <div className="text-xs rounded-full bg-green-500/10 text-green-600 px-2 py-0.5 font-bold">TESTNET</div>
             </div>
-            <h3 className="text-xl font-bold">Senior Solidity Engineer · Full-time</h3>
-            <p className="text-sm text-muted-foreground">Leading DeFi protocol looking for an experienced engineer to build next-gen yield infrastructure. Remote, competitive salary in USDC + tokens.</p>
+            <h3 className="text-xl font-bold">WorkChain L2 — OP Stack</h3>
+            <p className="text-sm text-muted-foreground">Settlement stays on Ethereum, Base, BNB Chain, Avalanche, or Solana. Coordination, identity, reputation, and escrow logic live on WorkChain.</p>
             <div className="flex flex-wrap gap-2">
-              {["Solidity", "DeFi", "Remote", "Full-time"].map((t) => (
+              {["OP Stack", "Ethereum L1", "WORK Gas", "CCIP-ready"].map((t) => (
                 <span key={t} className="text-xs rounded-full bg-muted px-2 py-1 font-medium">{t}</span>
               ))}
             </div>
             <div className="flex items-center justify-between pt-4 border-t border-border">
               <div>
-                <div className="text-2xl font-black">$120-180k</div>
-                <div className="text-xs text-muted-foreground">Annual, USDC + equity</div>
+                <div className="text-2xl font-black">$0.002</div>
+                <div className="text-xs text-muted-foreground">Planning WORK price</div>
               </div>
               <div className="text-right text-xs text-muted-foreground">
-                <div>Posted by</div>
-                <div className="font-mono font-semibold text-foreground">Verified Protocol</div>
+                <div>Native settlement</div>
+                <div className="font-mono font-semibold text-foreground">Zero platform tax</div>
               </div>
             </div>
           </div>
@@ -158,9 +159,9 @@ function Categories() {
 
 function HowItWorks() {
   const steps = [
-    { icon: Wallet, title: "Connect & verify", desc: "Link your wallet, GitHub, ENS. Build verifiable on-chain reputation from day one." },
-    { icon: Coins, title: "Find work that fits", desc: "Freelance, full-time, DAO roles, grants, bounties. Filter by expertise and compensation type." },
-    { icon: Shield, title: "Work with confidence", desc: "Milestone-based escrow. Crypto or stablecoin payments. Verified company trust scores." },
+    { icon: Wallet, title: "Own your identity", desc: "Your WorkChain identity is a persistent record, not a wallet address. Rotate wallets without losing reputation." },
+    { icon: Coins, title: "Stake & participate", desc: "Acquire WORK, stake for reputation tiers, and use the network you help secure." },
+    { icon: Shield, title: "Work with proof", desc: "Escrow-backed engagements, signed attestations, and neutral appeal review create portable proof of work." },
   ];
   return (
     <section className="border-t border-border bg-muted/30">
@@ -187,16 +188,16 @@ function CTA() {
   return (
     <section className="border-t border-border">
       <div className="mx-auto max-w-4xl px-4 sm:px-6 py-16 sm:py-24 text-center">
-        <h2 className="font-display font-black text-3xl sm:text-4xl md:text-6xl tracking-tight">Ready to build the future?</h2>
+        <h2 className="font-display font-black text-3xl sm:text-4xl md:text-6xl tracking-tight">Ready to own your work?</h2>
         <p className="mt-4 text-lg text-muted-foreground">
-          Join the professional hiring infrastructure built for Web3 teams, by Web3 builders.
+          Join the sovereign network for human contribution. Your reputation, your wallet, your chain.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <Link to="/jobs" className="rounded-md bg-foreground text-background px-6 py-3 font-bold hover:opacity-90 transition">
-            Explore opportunities
+          <Link to="/work-token" className="rounded-md bg-foreground text-background px-6 py-3 font-bold hover:opacity-90 transition">
+            Get WORK
           </Link>
-          <Link to="/post-job" className="rounded-md border border-border px-6 py-3 font-bold hover:bg-muted transition">
-            Post a role
+          <Link to="/network" className="rounded-md border border-border px-6 py-3 font-bold hover:bg-muted transition">
+            Read the architecture
           </Link>
         </div>
       </div>
