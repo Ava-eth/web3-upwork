@@ -122,3 +122,30 @@ function Panel({ title, href, children }: { title: string; href: string; childre
 function Empty({ children }: { children: React.ReactNode }) {
   return <div className="text-sm text-muted-foreground py-6 text-center">{children}</div>;
 }
+
+function RecalculateButton({ address }: { address?: string }) {
+  const [busy, setBusy] = useState(false);
+  const queryClient = useQueryClient();
+
+  async function handleRecalc() {
+    if (!address) return;
+    setBusy(true);
+    try {
+      await recalculateReputation(address);
+      queryClient.invalidateQueries({ queryKey: ["profile", address] });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <button
+      onClick={handleRecalc}
+      disabled={busy || !address}
+      className="inline-flex items-center gap-2 text-xs font-semibold text-primary hover:underline disabled:opacity-50"
+    >
+      <RefreshCw className={cn("h-3.5 w-3.5", busy && "animate-spin")} />
+      {busy ? "Recalculating..." : "Recalculate reputation"}
+    </button>
+  );
+}
