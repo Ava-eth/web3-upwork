@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { MobileNavigation } from "./mobile-navigation";
-import { Link } from "@tanstack/react-router";
+import { Link, useHydrated } from "@tanstack/react-router";
 import { UserConnectButton } from "./wallet-error-modal";
 import { useAccount } from "wagmi";
 import { isAdminAddress } from "@/lib/admin-config";
@@ -14,6 +14,7 @@ interface ResponsiveLayoutProps {
 
 export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
   const { address } = useAccount();
+  const hydrated = useHydrated();
   const isAdmin = address ? isAdminAddress(address) : false;
 
   return (
