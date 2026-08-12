@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { MobileNavigation } from "./mobile-navigation";
-import { Link } from "@tanstack/react-router";
+import { Link, useHydrated } from "@tanstack/react-router";
 import { UserConnectButton } from "./wallet-error-modal";
 import { useAccount } from "wagmi";
 import { isAdminAddress } from "@/lib/admin-config";
@@ -14,6 +14,7 @@ interface ResponsiveLayoutProps {
 
 export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
   const { address } = useAccount();
+  const hydrated = useHydrated();
   const isAdmin = address ? isAdminAddress(address) : false;
 
   return (
@@ -37,12 +38,12 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
               <Link to="/post-job" className="hover:text-primary transition" activeProps={{ className: "text-primary" }}>
                 Post a Job
               </Link>
-              {address && (
+              {hydrated && address && (
                 <Link to="/dashboard" className="hover:text-primary transition" activeProps={{ className: "text-primary" }}>
                   Dashboard
                 </Link>
               )}
-              {isAdmin && (
+              {hydrated && isAdmin && (
                 <Link to="/admin" className="text-primary hover:opacity-80 transition">
                   Admin
                 </Link>

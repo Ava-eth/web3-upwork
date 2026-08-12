@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useRouterState, useHydrated } from "@tanstack/react-router";
 import { Menu, X, Home, Briefcase, FileText, User, Settings, LayoutDashboard } from "lucide-react";
 import { UserConnectButton } from "./wallet-error-modal";
 import { useAccount } from "wagmi";
@@ -10,6 +10,7 @@ export function MobileNavigation() {
   const [isOpen, setIsOpen] = useState(false);
   const { address } = useAccount();
   const router = useRouterState();
+  const hydrated = useHydrated();
   const isAdmin = address ? isAdminAddress(address) : false;
 
   const toggleMenu = () => setIsOpen(!isOpen);
@@ -66,11 +67,11 @@ export function MobileNavigation() {
             <NavLink to="/" icon={<Home className="w-5 h-5" />} label="Home" isActive={isActive("/")} onClick={closeMenu} />
             <NavLink to="/jobs" icon={<Briefcase className="w-5 h-5" />} label="Browse Jobs" isActive={isActive("/jobs")} onClick={closeMenu} />
             <NavLink to="/post-job" icon={<FileText className="w-5 h-5" />} label="Post a Job" isActive={isActive("/post-job")} onClick={closeMenu} />
-            {address && (
+            {hydrated && address && (
               <NavLink to="/dashboard" icon={<LayoutDashboard className="w-5 h-5" />} label="Dashboard" isActive={isActive("/dashboard")} onClick={closeMenu} />
             )}
 
-            {isAdmin && (
+            {hydrated && isAdmin && (
               <>
                 <div className="px-4 py-2 mt-4 mb-2">
                   <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Admin</div>

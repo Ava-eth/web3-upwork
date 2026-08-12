@@ -13,7 +13,8 @@ export function ResponsiveJobCard({ job }: ResponsiveJobCardProps) {
   
   return (
     <Link
-      to={`/jobs/${job.id}`}
+      to="/jobs/$jobId"
+      params={{ jobId: job.id }}
       className="block group"
     >
       <article className="bg-card border border-border rounded-lg p-4 sm:p-6 hover:border-primary/60 transition-all hover:shadow-lg">
