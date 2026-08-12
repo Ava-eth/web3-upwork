@@ -594,6 +594,56 @@ export type Database = {
           },
         ]
       }
+      kyc_attestations: {
+        Row: {
+          address: string
+          attestation_hash: string
+          created_at: string
+          expires_at: string | null
+          id: string
+          provider: string
+          provider_id: string | null
+          revoked_at: string | null
+          status: string
+          updated_at: string
+          verified_at: string
+        }
+        Insert: {
+          address: string
+          attestation_hash: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          provider: string
+          provider_id?: string | null
+          revoked_at?: string | null
+          status?: string
+          updated_at?: string
+          verified_at?: string
+        }
+        Update: {
+          address?: string
+          attestation_hash?: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          provider?: string
+          provider_id?: string | null
+          revoked_at?: string | null
+          status?: string
+          updated_at?: string
+          verified_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kyc_attestations_address_fkey"
+            columns: ["address"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["address"]
+          },
+        ]
+      }
       milestones: {
         Row: {
           amount_usdc: number
@@ -870,6 +920,7 @@ export type Database = {
           address: string
           availability: string | null
           avatar_url: string | null
+          badge_tier: string
           banner_url: string | null
           bio: string | null
           certifications: Json
@@ -877,13 +928,20 @@ export type Database = {
           display_name: string | null
           escrow_balance_usdc: number
           github: string | null
+          guardians: Json
           hourly_rate_usdc: number | null
           intro_video_url: string | null
           is_premium: boolean
+          kyc_attestation: string | null
+          kyc_provider: string | null
+          kyc_verified_at: string | null
           languages: string[] | null
           linkedin: string | null
           location: string | null
           premium_tx_hash: string | null
+          recovery_status: string
+          recovery_time_lock_hours: number
+          reputation_score: number
           resume_filename: string | null
           resume_url: string | null
           role: string
@@ -894,12 +952,15 @@ export type Database = {
           twitter: string | null
           updated_at: string
           website: string | null
+          work_balance: number
+          work_staked: number
           years_experience: number | null
         }
         Insert: {
           address: string
           availability?: string | null
           avatar_url?: string | null
+          badge_tier?: string
           banner_url?: string | null
           bio?: string | null
           certifications?: Json
@@ -907,13 +968,20 @@ export type Database = {
           display_name?: string | null
           escrow_balance_usdc?: number
           github?: string | null
+          guardians?: Json
           hourly_rate_usdc?: number | null
           intro_video_url?: string | null
           is_premium?: boolean
+          kyc_attestation?: string | null
+          kyc_provider?: string | null
+          kyc_verified_at?: string | null
           languages?: string[] | null
           linkedin?: string | null
           location?: string | null
           premium_tx_hash?: string | null
+          recovery_status?: string
+          recovery_time_lock_hours?: number
+          reputation_score?: number
           resume_filename?: string | null
           resume_url?: string | null
           role?: string
@@ -924,12 +992,15 @@ export type Database = {
           twitter?: string | null
           updated_at?: string
           website?: string | null
+          work_balance?: number
+          work_staked?: number
           years_experience?: number | null
         }
         Update: {
           address?: string
           availability?: string | null
           avatar_url?: string | null
+          badge_tier?: string
           banner_url?: string | null
           bio?: string | null
           certifications?: Json
@@ -937,13 +1008,20 @@ export type Database = {
           display_name?: string | null
           escrow_balance_usdc?: number
           github?: string | null
+          guardians?: Json
           hourly_rate_usdc?: number | null
           intro_video_url?: string | null
           is_premium?: boolean
+          kyc_attestation?: string | null
+          kyc_provider?: string | null
+          kyc_verified_at?: string | null
           languages?: string[] | null
           linkedin?: string | null
           location?: string | null
           premium_tx_hash?: string | null
+          recovery_status?: string
+          recovery_time_lock_hours?: number
+          reputation_score?: number
           resume_filename?: string | null
           resume_url?: string | null
           role?: string
@@ -954,6 +1032,8 @@ export type Database = {
           twitter?: string | null
           updated_at?: string
           website?: string | null
+          work_balance?: number
+          work_staked?: number
           years_experience?: number | null
         }
         Relationships: []
@@ -1037,6 +1117,103 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "jobs"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      recovery_requests: {
+        Row: {
+          address: string
+          contest_reason: string | null
+          contested_at: string | null
+          created_at: string
+          finalized_at: string | null
+          id: string
+          method: string
+          new_address: string
+          old_address: string
+          requested_at: string
+          reviewer_notes: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          address: string
+          contest_reason?: string | null
+          contested_at?: string | null
+          created_at?: string
+          finalized_at?: string | null
+          id?: string
+          method?: string
+          new_address: string
+          old_address: string
+          requested_at?: string
+          reviewer_notes?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          address?: string
+          contest_reason?: string | null
+          contested_at?: string | null
+          created_at?: string
+          finalized_at?: string | null
+          id?: string
+          method?: string
+          new_address?: string
+          old_address?: string
+          requested_at?: string
+          reviewer_notes?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recovery_requests_address_fkey"
+            columns: ["address"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["address"]
+          },
+        ]
+      }
+      reputation_history: {
+        Row: {
+          address: string
+          created_at: string
+          id: string
+          previous_score: number
+          reason: string | null
+          score: number
+          source_id: string | null
+          source_type: string
+        }
+        Insert: {
+          address: string
+          created_at?: string
+          id?: string
+          previous_score?: number
+          reason?: string | null
+          score: number
+          source_id?: string | null
+          source_type?: string
+        }
+        Update: {
+          address?: string
+          created_at?: string
+          id?: string
+          previous_score?: number
+          reason?: string | null
+          score?: number
+          source_id?: string | null
+          source_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reputation_history_address_fkey"
+            columns: ["address"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["address"]
           },
         ]
       }

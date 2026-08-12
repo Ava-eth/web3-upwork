@@ -10,7 +10,9 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as WorkspaceRouteImport } from './routes/workspace'
+import { Route as WorkTokenRouteImport } from './routes/work-token'
 import { Route as PostJobRouteImport } from './routes/post-job'
+import { Route as NetworkRouteImport } from './routes/network'
 import { Route as JobsRouteImport } from './routes/jobs'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as ChainhubRouteImport } from './routes/chainhub'
@@ -28,16 +30,25 @@ import { Route as DashboardJobsRouteImport } from './routes/dashboard.jobs'
 import { Route as DashboardChainhubRouteImport } from './routes/dashboard.chainhub'
 import { Route as ChainhubCreateRouteImport } from './routes/chainhub.create'
 import { Route as ChainhubCampaignIdRouteImport } from './routes/chainhub.$campaignId'
-import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
 const WorkspaceRoute = WorkspaceRouteImport.update({
   id: '/workspace',
   path: '/workspace',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WorkTokenRoute = WorkTokenRouteImport.update({
+  id: '/work-token',
+  path: '/work-token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PostJobRoute = PostJobRouteImport.update({
   id: '/post-job',
   path: '/post-job',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NetworkRoute = NetworkRouteImport.update({
+  id: '/network',
+  path: '/network',
   getParentRoute: () => rootRouteImport,
 } as any)
 const JobsRoute = JobsRouteImport.update({
@@ -125,12 +136,6 @@ const ChainhubCampaignIdRoute = ChainhubCampaignIdRouteImport.update({
   path: '/$campaignId',
   getParentRoute: () => ChainhubRoute,
 } as any)
-const LovableEmailTransactionalPreviewRoute =
-  LovableEmailTransactionalPreviewRouteImport.update({
-    id: '/lovable/email/transactional/preview',
-    path: '/lovable/email/transactional/preview',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -138,7 +143,9 @@ export interface FileRoutesByFullPath {
   '/chainhub': typeof ChainhubRouteWithChildren
   '/dashboard': typeof DashboardRouteWithChildren
   '/jobs': typeof JobsRouteWithChildren
+  '/network': typeof NetworkRoute
   '/post-job': typeof PostJobRoute
+  '/work-token': typeof WorkTokenRoute
   '/workspace': typeof WorkspaceRoute
   '/chainhub/$campaignId': typeof ChainhubCampaignIdRoute
   '/chainhub/create': typeof ChainhubCreateRoute
@@ -152,14 +159,15 @@ export interface FileRoutesByFullPath {
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/profile/$address': typeof ProfileAddressRoute
   '/dashboard/': typeof DashboardIndexRoute
-  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/chainhub': typeof ChainhubRouteWithChildren
   '/jobs': typeof JobsRouteWithChildren
+  '/network': typeof NetworkRoute
   '/post-job': typeof PostJobRoute
+  '/work-token': typeof WorkTokenRoute
   '/workspace': typeof WorkspaceRoute
   '/chainhub/$campaignId': typeof ChainhubCampaignIdRoute
   '/chainhub/create': typeof ChainhubCreateRoute
@@ -173,7 +181,6 @@ export interface FileRoutesByTo {
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/profile/$address': typeof ProfileAddressRoute
   '/dashboard': typeof DashboardIndexRoute
-  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -182,7 +189,9 @@ export interface FileRoutesById {
   '/chainhub': typeof ChainhubRouteWithChildren
   '/dashboard': typeof DashboardRouteWithChildren
   '/jobs': typeof JobsRouteWithChildren
+  '/network': typeof NetworkRoute
   '/post-job': typeof PostJobRoute
+  '/work-token': typeof WorkTokenRoute
   '/workspace': typeof WorkspaceRoute
   '/chainhub/$campaignId': typeof ChainhubCampaignIdRoute
   '/chainhub/create': typeof ChainhubCreateRoute
@@ -196,7 +205,6 @@ export interface FileRoutesById {
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/profile/$address': typeof ProfileAddressRoute
   '/dashboard/': typeof DashboardIndexRoute
-  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -206,7 +214,9 @@ export interface FileRouteTypes {
     | '/chainhub'
     | '/dashboard'
     | '/jobs'
+    | '/network'
     | '/post-job'
+    | '/work-token'
     | '/workspace'
     | '/chainhub/$campaignId'
     | '/chainhub/create'
@@ -220,14 +230,15 @@ export interface FileRouteTypes {
     | '/jobs/$jobId'
     | '/profile/$address'
     | '/dashboard/'
-    | '/lovable/email/transactional/preview'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/admin'
     | '/chainhub'
     | '/jobs'
+    | '/network'
     | '/post-job'
+    | '/work-token'
     | '/workspace'
     | '/chainhub/$campaignId'
     | '/chainhub/create'
@@ -241,7 +252,6 @@ export interface FileRouteTypes {
     | '/jobs/$jobId'
     | '/profile/$address'
     | '/dashboard'
-    | '/lovable/email/transactional/preview'
   id:
     | '__root__'
     | '/'
@@ -249,7 +259,9 @@ export interface FileRouteTypes {
     | '/chainhub'
     | '/dashboard'
     | '/jobs'
+    | '/network'
     | '/post-job'
+    | '/work-token'
     | '/workspace'
     | '/chainhub/$campaignId'
     | '/chainhub/create'
@@ -263,7 +275,6 @@ export interface FileRouteTypes {
     | '/jobs/$jobId'
     | '/profile/$address'
     | '/dashboard/'
-    | '/lovable/email/transactional/preview'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -272,10 +283,11 @@ export interface RootRouteChildren {
   ChainhubRoute: typeof ChainhubRouteWithChildren
   DashboardRoute: typeof DashboardRouteWithChildren
   JobsRoute: typeof JobsRouteWithChildren
+  NetworkRoute: typeof NetworkRoute
   PostJobRoute: typeof PostJobRoute
+  WorkTokenRoute: typeof WorkTokenRoute
   WorkspaceRoute: typeof WorkspaceRoute
   ProfileAddressRoute: typeof ProfileAddressRoute
-  LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -287,11 +299,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkspaceRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/work-token': {
+      id: '/work-token'
+      path: '/work-token'
+      fullPath: '/work-token'
+      preLoaderRoute: typeof WorkTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/post-job': {
       id: '/post-job'
       path: '/post-job'
       fullPath: '/post-job'
       preLoaderRoute: typeof PostJobRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/network': {
+      id: '/network'
+      path: '/network'
+      fullPath: '/network'
+      preLoaderRoute: typeof NetworkRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/jobs': {
@@ -413,13 +439,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChainhubCampaignIdRouteImport
       parentRoute: typeof ChainhubRoute
     }
-    '/lovable/email/transactional/preview': {
-      id: '/lovable/email/transactional/preview'
-      path: '/lovable/email/transactional/preview'
-      fullPath: '/lovable/email/transactional/preview'
-      preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
@@ -479,10 +498,11 @@ const rootRouteChildren: RootRouteChildren = {
   ChainhubRoute: ChainhubRouteWithChildren,
   DashboardRoute: DashboardRouteWithChildren,
   JobsRoute: JobsRouteWithChildren,
+  NetworkRoute: NetworkRoute,
   PostJobRoute: PostJobRoute,
+  WorkTokenRoute: WorkTokenRoute,
   WorkspaceRoute: WorkspaceRoute,
   ProfileAddressRoute: ProfileAddressRoute,
-  LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
