@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useRouterState, useHydrated } from "@tanstack/react-router";
 import { Menu, X, Home, Briefcase, FileText, User, Settings, LayoutDashboard } from "lucide-react";
 import { UserConnectButton } from "./wallet-error-modal";
 import { useAccount } from "wagmi";
@@ -10,6 +10,7 @@ export function MobileNavigation() {
   const [isOpen, setIsOpen] = useState(false);
   const { address } = useAccount();
   const router = useRouterState();
+  const hydrated = useHydrated();
   const isAdmin = address ? isAdminAddress(address) : false;
 
   const toggleMenu = () => setIsOpen(!isOpen);
