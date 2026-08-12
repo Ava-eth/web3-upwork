@@ -61,6 +61,10 @@ function DashboardOverview() {
         <StatCard icon={<Crown className="h-4 w-4" />} label="Escrow balance" value={`$${escrow.toLocaleString()}`} to="/dashboard/premium" />
       </div>
 
+      <div className="mt-4 flex items-center gap-3">
+        <RecalculateButton address={address} />
+      </div>
+
       <div className="mt-10 grid md:grid-cols-2 gap-6">
         <Panel title="Recent proposals" href="/dashboard/proposals">
           {proposals.slice(0, 4).map((p) => (
