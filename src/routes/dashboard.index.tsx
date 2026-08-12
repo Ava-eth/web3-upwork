@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { useAccount } from "wagmi";
 import { Briefcase, FileText, Trophy, Crown, ArrowRight, RefreshCw } from "lucide-react";
 import {
@@ -8,6 +9,7 @@ import {
 import { getReputation } from "@/lib/chainhub";
 import { recalculateReputation } from "@/lib/reputation";
 import { ReputationBadge } from "@/components/reputation-badge";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/dashboard/")({
   component: DashboardOverview,
