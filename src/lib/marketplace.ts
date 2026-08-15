@@ -62,6 +62,7 @@ function normalizeProfile(raw: any): Profile {
     certifications,
     work_balance: Number(raw.work_balance ?? 0),
     work_staked: Number(raw.work_staked ?? 0),
+    work_unstaking: Number(raw.work_unstaking ?? 0),
     reputation_score: Number(raw.reputation_score ?? 0),
     guardians: Array.isArray(raw.guardians) ? raw.guardians : [],
     recovery_time_lock_hours: Number(raw.recovery_time_lock_hours ?? 72),
