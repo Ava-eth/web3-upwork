@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useAccount } from "wagmi";
 import { ArrowLeft } from "lucide-react";
+import { EscrowPanel } from "@/components/escrow-panel";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import {
   getJob,
