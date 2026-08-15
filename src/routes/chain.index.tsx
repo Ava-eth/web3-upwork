@@ -1,0 +1,109 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Copy, Plus, Server, Fuel, Timer, Activity } from "lucide-react";
+import { L2, getChainStatus, addChainToWallet } from "@/lib/l2-chain";
+import { ChainStatusPill } from "@/components/chain-status-pill";
+
+export const Route = createFileRoute("/chain/")({
+  head: () => ({
+    meta: [
+      { title: "WorkChain Network — RPC, Chain ID & Add to Wallet" },
+      { name: "description", content: "Connect to the WorkChain OP Stack devnet: chain ID, RPC endpoint, explorer, WORK gas token, and one-click add to wallet." },
+      { property: "og:title", content: "WorkChain Network — RPC, Chain ID & Add to Wallet" },
+      { property: "og:description", content: "Live devnet status, block time, gas price and network parameters for the WorkChain L2." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: ChainNetworkPage,
+});
+
+function ChainNetworkPage() {
+  const { data: status, isLoading } = useQuery({
+    queryKey: ["chain-status"],
+    queryFn: getChainStatus,
+    refetchInterval: 10_000,
+  });
+
+  const copy = (value: string) => {
+    navigator.clipboard.writeText(value);
+    toast.success("Copied");
+  };
+
+  const params: { label: string; value: string }[] = [
+    { label: "Network name", value: L2.name },
+    { label: "Chain ID", value: String(L2.chainId) },
+    { label: "RPC endpoint", value: L2.rpcUrl },
+    { label: "WebSocket", value: L2.wsUrl || "—" },
+    { label: "Explorer", value: L2.explorerUrl },
+    { label: "Gas token", value: `${L2.currency.symbol} (${L2.currency.decimals} decimals)` },
+    { label: "Settlement layer", value: `${L2.l1.name} · chain ${L2.l1.chainId}` },
+    { label: "Stack", value: "OP Stack rollup" },
+  ];
+
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-center gap-3">
+        <ChainStatusPill status={status} loading={isLoading} />
+        {status?.latencyMs !== undefined && (
+          <span className="text-xs text-muted-foreground">RPC latency {status.latencyMs} ms</span>
+        )}
+        <button
+          onClick={() => addChainToWallet().then(() => toast.success(`${L2.name} added to your wallet.`)).catch((e) => toast.error(e.message))}
+          className="ml-auto inline-flex items-center gap-2 rounded-md bg-foreground text-background px-4 py-2 text-sm font-bold hover:opacity-90 transition"
+        >
+          <Plus className="h-4 w-4" /> Add {L2.name} to wallet
+        </button>
+      </div>
+
+      {!status?.online && !isLoading && (
+        <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm">
+          <div className="font-bold">Devnet RPC not responding</div>
+          <p className="mt-1 text-muted-foreground">
+            {status?.error ?? "No response"} — point <code className="font-mono">VITE_WORKCHAIN_RPC_URL</code> and{" "}
+            <code className="font-mono">VITE_WORKCHAIN_CHAIN_ID</code> at your OP Stack devnet and this page goes live instantly.
+          </p>
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <Metric icon={<Activity className="h-4 w-4" />} label="Latest block" value={status?.blockNumber !== undefined ? `#${status.blockNumber.toString()}` : "—"} />
+        <Metric icon={<Timer className="h-4 w-4" />} label="Block time" value={status?.blockTimeSeconds !== undefined ? `${status.blockTimeSeconds}s` : "—"} />
+        <Metric icon={<Fuel className="h-4 w-4" />} label="Gas price" value={status?.gasPriceGwei ? `${Number(status.gasPriceGwei).toFixed(4)} gwei` : "—"} />
+        <Metric icon={<Server className="h-4 w-4" />} label="Chain ID" value={status?.chainId ? String(status.chainId) : String(L2.chainId)} />
+      </div>
+
+      <section className="rounded-2xl border border-border bg-card">
+        <div className="border-b border-border px-5 py-4">
+          <h2 className="font-bold">Network parameters</h2>
+          <p className="text-xs text-muted-foreground">Add these manually if your wallet does not support one-click network adds.</p>
+        </div>
+        <ul className="divide-y divide-border">
+          {params.map((p) => (
+            <li key={p.label} className="flex items-center justify-between gap-4 px-5 py-3">
+              <span className="text-sm text-muted-foreground">{p.label}</span>
+              <span className="flex items-center gap-2 min-w-0">
+                <span className="font-mono text-sm truncate">{p.value}</span>
+                {p.value !== "—" && (
+                  <button onClick={() => copy(p.value)} className="text-muted-foreground hover:text-foreground shrink-0">
+                    <Copy className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+function Metric({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+  return (
+    <div className="rounded-2xl border border-border bg-card p-4">
+      <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{icon}{label}</div>
+      <div className="mt-2 font-display font-black text-lg truncate">{value}</div>
+    </div>
+  );
+}
