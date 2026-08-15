@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useAccount } from "wagmi";
 import { ArrowLeft } from "lucide-react";
+import { EscrowPanel } from "@/components/escrow-panel";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import {
   getJob,
@@ -169,6 +170,10 @@ function JobDetailPage() {
           <div className="mt-8 whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">
             {job.description}
           </div>
+        </div>
+
+        <div className="mt-8">
+          <EscrowPanel job={job as never} proposals={proposals as never} />
         </div>
 
         <div className="mt-10">
