@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Copy, Plus, Server, Fuel, Timer, Activity } from "lucide-react";
-import { L2, getChainStatus, addChainToWallet } from "@/lib/l2-chain";
+import { Copy, Plus, Server, Fuel, Timer, Activity, FileText, AlertTriangle } from "lucide-react";
+import { L2, getChainStatus, addChainToWallet, isUsingDefaultRpc } from "@/lib/l2-chain";
 import { ChainStatusPill } from "@/components/chain-status-pill";
 
 export const Route = createFileRoute("/chain/")({
