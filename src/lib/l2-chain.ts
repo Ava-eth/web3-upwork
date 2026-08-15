@@ -24,7 +24,9 @@ export const L2 = {
   withdrawalDelayDays: 7,
 } as const;
 
-export const isBridgeConfigured = !!L2.bridgeAddress;
+export const isBridgeConfigured = !!L2.bridgeAddress && L2.bridgeAddress.startsWith("0x");
+
+export const isUsingDefaultRpc = L2.rpcUrl === "https://devnet-rpc.workchain.network" || !L2.rpcUrl;
 
 export const workchain: Chain = defineChain({
   id: L2.chainId,
