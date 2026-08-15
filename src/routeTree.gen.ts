@@ -28,6 +28,7 @@ import { Route as DashboardProfileRouteImport } from './routes/dashboard.profile
 import { Route as DashboardPremiumRouteImport } from './routes/dashboard.premium'
 import { Route as DashboardJobsRouteImport } from './routes/dashboard.jobs'
 import { Route as DashboardChainhubRouteImport } from './routes/dashboard.chainhub'
+import { Route as DashboardAppealsRouteImport } from './routes/dashboard.appeals'
 import { Route as ChainhubCreateRouteImport } from './routes/chainhub.create'
 import { Route as ChainhubCampaignIdRouteImport } from './routes/chainhub.$campaignId'
 
@@ -126,6 +127,11 @@ const DashboardChainhubRoute = DashboardChainhubRouteImport.update({
   path: '/chainhub',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardAppealsRoute = DashboardAppealsRouteImport.update({
+  id: '/appeals',
+  path: '/appeals',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const ChainhubCreateRoute = ChainhubCreateRouteImport.update({
   id: '/create',
   path: '/create',
@@ -149,6 +155,7 @@ export interface FileRoutesByFullPath {
   '/workspace': typeof WorkspaceRoute
   '/chainhub/$campaignId': typeof ChainhubCampaignIdRoute
   '/chainhub/create': typeof ChainhubCreateRoute
+  '/dashboard/appeals': typeof DashboardAppealsRoute
   '/dashboard/chainhub': typeof DashboardChainhubRoute
   '/dashboard/jobs': typeof DashboardJobsRoute
   '/dashboard/premium': typeof DashboardPremiumRoute
@@ -171,6 +178,7 @@ export interface FileRoutesByTo {
   '/workspace': typeof WorkspaceRoute
   '/chainhub/$campaignId': typeof ChainhubCampaignIdRoute
   '/chainhub/create': typeof ChainhubCreateRoute
+  '/dashboard/appeals': typeof DashboardAppealsRoute
   '/dashboard/chainhub': typeof DashboardChainhubRoute
   '/dashboard/jobs': typeof DashboardJobsRoute
   '/dashboard/premium': typeof DashboardPremiumRoute
@@ -195,6 +203,7 @@ export interface FileRoutesById {
   '/workspace': typeof WorkspaceRoute
   '/chainhub/$campaignId': typeof ChainhubCampaignIdRoute
   '/chainhub/create': typeof ChainhubCreateRoute
+  '/dashboard/appeals': typeof DashboardAppealsRoute
   '/dashboard/chainhub': typeof DashboardChainhubRoute
   '/dashboard/jobs': typeof DashboardJobsRoute
   '/dashboard/premium': typeof DashboardPremiumRoute
@@ -220,6 +229,7 @@ export interface FileRouteTypes {
     | '/workspace'
     | '/chainhub/$campaignId'
     | '/chainhub/create'
+    | '/dashboard/appeals'
     | '/dashboard/chainhub'
     | '/dashboard/jobs'
     | '/dashboard/premium'
@@ -242,6 +252,7 @@ export interface FileRouteTypes {
     | '/workspace'
     | '/chainhub/$campaignId'
     | '/chainhub/create'
+    | '/dashboard/appeals'
     | '/dashboard/chainhub'
     | '/dashboard/jobs'
     | '/dashboard/premium'
@@ -265,6 +276,7 @@ export interface FileRouteTypes {
     | '/workspace'
     | '/chainhub/$campaignId'
     | '/chainhub/create'
+    | '/dashboard/appeals'
     | '/dashboard/chainhub'
     | '/dashboard/jobs'
     | '/dashboard/premium'
@@ -425,6 +437,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardChainhubRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/appeals': {
+      id: '/dashboard/appeals'
+      path: '/appeals'
+      fullPath: '/dashboard/appeals'
+      preLoaderRoute: typeof DashboardAppealsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/chainhub/create': {
       id: '/chainhub/create'
       path: '/create'
@@ -457,6 +476,7 @@ const ChainhubRouteWithChildren = ChainhubRoute._addFileChildren(
 )
 
 interface DashboardRouteChildren {
+  DashboardAppealsRoute: typeof DashboardAppealsRoute
   DashboardChainhubRoute: typeof DashboardChainhubRoute
   DashboardJobsRoute: typeof DashboardJobsRoute
   DashboardPremiumRoute: typeof DashboardPremiumRoute
@@ -468,6 +488,7 @@ interface DashboardRouteChildren {
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
+  DashboardAppealsRoute: DashboardAppealsRoute,
   DashboardChainhubRoute: DashboardChainhubRoute,
   DashboardJobsRoute: DashboardJobsRoute,
   DashboardPremiumRoute: DashboardPremiumRoute,

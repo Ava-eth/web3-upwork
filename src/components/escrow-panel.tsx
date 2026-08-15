@@ -12,7 +12,6 @@ import {
   approveWork,
   requestRevision,
   releasePayment,
-  openAppeal,
   listEscrowEvents,
   type EscrowState,
 } from "@/lib/escrow";
@@ -320,26 +319,11 @@ export function EscrowPanel({ job, proposals }: { job: JobLike; proposals: Propo
           </Action>
         )}
 
-        {isWorker && (state === "in_progress" || state === "submitted") && (
-          <Action title="Dispute" hint="Escalate to the reviewer pool if the client is unresponsive or unfair.">
-            <input
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Describe the issue"
-              className={input}
-            />
-            <button
-              className={btnGhost}
-              disabled={run.isPending || !reason.trim()}
-              onClick={() => {
-                if (!requireWallet()) return;
-                run.mutate(() =>
-                  openAppeal({ jobId: job.id, actor: address!, reason: reason.trim(), from: state }),
-                );
-              }}
-            >
-              <Gavel className="h-4 w-4" /> Open appeal
-            </button>
+        {(isClient || isWorker) && state !== "released" && state !== "cancelled" && (
+          <Action title="Dispute" hint="Open an appeal from the private contract room below — a reviewer joins the thread and escrow freezes.">
+            <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+              <Gavel className="h-4 w-4" /> Appeals are handled in the contract room
+            </span>
           </Action>
         )}
 

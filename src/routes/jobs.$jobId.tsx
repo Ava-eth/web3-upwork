@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useAccount } from "wagmi";
 import { ArrowLeft } from "lucide-react";
+import { ContractRoom } from "@/components/contract-room";
 import { EscrowPanel } from "@/components/escrow-panel";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import {
@@ -176,6 +177,10 @@ function JobDetailPage() {
           <EscrowPanel job={job as never} proposals={proposals as never} />
         </div>
 
+        <div className="mt-8">
+          <ContractRoom jobId={job.id} />
+        </div>
+
         <div className="mt-10">
           <h2 className="font-display font-black text-2xl tracking-tight">
             Proposals ({proposals.length})
@@ -250,7 +255,7 @@ function JobDetailPage() {
 
         {isOwner && (
           <div className="mt-10 rounded-2xl border border-dashed border-border p-6 text-sm text-muted-foreground">
-            You posted this job. Review proposals above and reach out to freelancers off-platform for now — direct messaging is coming soon.
+            You posted this job. Review proposals above and use the private contract room to talk to your freelancer.
           </div>
         )}
       </section>
