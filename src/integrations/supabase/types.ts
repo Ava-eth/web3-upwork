@@ -1119,6 +1119,7 @@ export type Database = {
           website: string | null
           work_balance: number
           work_staked: number
+          work_unstaking: number
           years_experience: number | null
         }
         Insert: {
@@ -1159,6 +1160,7 @@ export type Database = {
           website?: string | null
           work_balance?: number
           work_staked?: number
+          work_unstaking?: number
           years_experience?: number | null
         }
         Update: {
@@ -1199,6 +1201,7 @@ export type Database = {
           website?: string | null
           work_balance?: number
           work_staked?: number
+          work_unstaking?: number
           years_experience?: number | null
         }
         Relationships: []
@@ -1593,6 +1596,42 @@ export type Database = {
           verification_type?: string
           verified?: boolean | null
           verified_at?: string | null
+        }
+        Relationships: []
+      }
+      work_stake_events: {
+        Row: {
+          action: string
+          address: string
+          amount: number
+          created_at: string
+          id: string
+          note: string | null
+          status: string
+          unlock_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          action: string
+          address: string
+          amount: number
+          created_at?: string
+          id?: string
+          note?: string | null
+          status?: string
+          unlock_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          action?: string
+          address?: string
+          amount?: number
+          created_at?: string
+          id?: string
+          note?: string | null
+          status?: string
+          unlock_at?: string | null
+          updated_at?: string
         }
         Relationships: []
       }
