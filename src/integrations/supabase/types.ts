@@ -62,6 +62,106 @@ export type Database = {
         }
         Relationships: []
       }
+      appeal_evidence: {
+        Row: {
+          appeal_id: string
+          created_at: string
+          description: string | null
+          id: string
+          submitter_address: string
+          title: string
+          url: string | null
+        }
+        Insert: {
+          appeal_id: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          submitter_address: string
+          title: string
+          url?: string | null
+        }
+        Update: {
+          appeal_id?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          submitter_address?: string
+          title?: string
+          url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appeal_evidence_appeal_id_fkey"
+            columns: ["appeal_id"]
+            isOneToOne: false
+            referencedRelation: "appeals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      appeals: {
+        Row: {
+          appeal_type: string
+          assigned_admin: string | null
+          client_address: string
+          created_at: string
+          freelancer_address: string | null
+          id: string
+          job_id: string
+          opened_by: string
+          reason: string
+          resolution: string | null
+          resolution_client_refund_percent: number | null
+          resolution_freelancer_payment_percent: number | null
+          resolved_at: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          appeal_type?: string
+          assigned_admin?: string | null
+          client_address: string
+          created_at?: string
+          freelancer_address?: string | null
+          id?: string
+          job_id: string
+          opened_by: string
+          reason: string
+          resolution?: string | null
+          resolution_client_refund_percent?: number | null
+          resolution_freelancer_payment_percent?: number | null
+          resolved_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          appeal_type?: string
+          assigned_admin?: string | null
+          client_address?: string
+          created_at?: string
+          freelancer_address?: string | null
+          id?: string
+          job_id?: string
+          opened_by?: string
+          reason?: string
+          resolution?: string | null
+          resolution_client_refund_percent?: number | null
+          resolution_freelancer_payment_percent?: number | null
+          resolved_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appeals_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       builders: {
         Row: {
           created_at: string
@@ -488,6 +588,57 @@ export type Database = {
           updated_at?: string | null
         }
         Relationships: []
+      }
+      job_messages: {
+        Row: {
+          appeal_id: string | null
+          attachment_url: string | null
+          body: string
+          created_at: string
+          id: string
+          is_system: boolean
+          job_id: string
+          sender_address: string
+          sender_role: string
+        }
+        Insert: {
+          appeal_id?: string | null
+          attachment_url?: string | null
+          body: string
+          created_at?: string
+          id?: string
+          is_system?: boolean
+          job_id: string
+          sender_address: string
+          sender_role?: string
+        }
+        Update: {
+          appeal_id?: string | null
+          attachment_url?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          is_system?: boolean
+          job_id?: string
+          sender_address?: string
+          sender_role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_messages_appeal_id_fkey"
+            columns: ["appeal_id"]
+            isOneToOne: false
+            referencedRelation: "appeals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_messages_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       jobs: {
         Row: {
