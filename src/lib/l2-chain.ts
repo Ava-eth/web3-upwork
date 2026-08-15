@@ -1,0 +1,182 @@
+import { createPublicClient, http, defineChain, formatEther, formatGwei, type Chain } from "viem";
+
+/**
+ * WorkChain L2 configuration.
+ * Devnet values are read from Vite env so the same UI can point at a real
+ * OP Stack devnet RPC once it is live. Defaults are WorkChain placeholders.
+ */
+const env = (typeof import.meta !== "undefined" ? import.meta.env : {}) as Record<string, string | undefined>;
+
+export const L2 = {
+  name: env["VITE_WORKCHAIN_NAME"] ?? "WorkChain Devnet",
+  shortName: "workchain",
+  chainId: Number(env["VITE_WORKCHAIN_CHAIN_ID"] ?? 8853),
+  rpcUrl: env["VITE_WORKCHAIN_RPC_URL"] ?? "https://devnet-rpc.workchain.network",
+  wsUrl: env["VITE_WORKCHAIN_WS_URL"] ?? "",
+  explorerUrl: env["VITE_WORKCHAIN_EXPLORER_URL"] ?? "https://devnet-explorer.workchain.network",
+  currency: { name: "WORK", symbol: "WORK", decimals: 18 },
+  l1: {
+    name: env["VITE_WORKCHAIN_L1_NAME"] ?? "Base",
+    chainId: Number(env["VITE_WORKCHAIN_L1_CHAIN_ID"] ?? 8453),
+    explorerUrl: "https://basescan.org",
+  },
+  bridgeAddress: (env["VITE_WORKCHAIN_BRIDGE_ADDRESS"] ?? "") as `0x${string}` | "",
+  withdrawalDelayDays: 7,
+} as const;
+
+export const isBridgeConfigured = !!L2.bridgeAddress;
+
+export const workchain: Chain = defineChain({
+  id: L2.chainId,
+  name: L2.name,
+  nativeCurrency: { ...L2.currency },
+  rpcUrls: { default: { http: [L2.rpcUrl] } },
+  blockExplorers: { default: { name: `${L2.name} Explorer`, url: L2.explorerUrl } },
+  testnet: true,
+});
+
+export const l2Client = createPublicClient({ chain: workchain, transport: http(L2.rpcUrl, { timeout: 8_000, retryCount: 0 }) });
+
+export type ChainStatus = {
+  online: boolean;
+  error?: string;
+  chainId?: number;
+  blockNumber?: bigint;
+  gasPriceGwei?: string;
+  latencyMs?: number;
+  blockTimeSeconds?: number;
+};
+
+export async function getChainStatus(): Promise<ChainStatus> {
+  const started = Date.now();
+  try {
+    const [chainId, block, gasPrice] = await Promise.all([
+      l2Client.getChainId(),
+      l2Client.getBlock({ blockTag: "latest" }),
+      l2Client.getGasPrice().catch(() => 0n),
+    ]);
+    let blockTimeSeconds: number | undefined;
+    if (block.number > 1n) {
+      const prev = await l2Client.getBlock({ blockNumber: block.number - 1n }).catch(() => null);
+      if (prev) blockTimeSeconds = Number(block.timestamp - prev.timestamp);
+    }
+    return {
+      online: true,
+      chainId,
+      blockNumber: block.number,
+      gasPriceGwei: formatGwei(gasPrice),
+      latencyMs: Date.now() - started,
+      blockTimeSeconds,
+    };
+  } catch (e: any) {
+    return { online: false, error: e?.shortMessage ?? e?.message ?? "RPC unreachable", latencyMs: Date.now() - started };
+  }
+}
+
+export type BlockSummary = {
+  number: bigint;
+  hash: string;
+  timestamp: bigint;
+  txCount: number;
+  gasUsed: bigint;
+  gasLimit: bigint;
+  miner: string;
+};
+
+export async function getLatestBlocks(count = 10): Promise<BlockSummary[]> {
+  const latest = await l2Client.getBlock({ blockTag: "latest" });
+  const numbers: bigint[] = [];
+  for (let i = 0; i < count; i++) {
+    const n = latest.number - BigInt(i);
+    if (n < 0n) break;
+    numbers.push(n);
+  }
+  const blocks = await Promise.all(
+    numbers.map((n) => (n === latest.number ? Promise.resolve(latest) : l2Client.getBlock({ blockNumber: n }))),
+  );
+  return blocks.map((b) => ({
+    number: b.number,
+    hash: b.hash ?? "",
+    timestamp: b.timestamp,
+    txCount: b.transactions.length,
+    gasUsed: b.gasUsed,
+    gasLimit: b.gasLimit,
+    miner: b.miner,
+  }));
+}
+
+export type SearchResult =
+  | { kind: "block"; block: BlockSummary }
+  | { kind: "tx"; hash: string; from: string; to: string | null; valueEth: string; blockNumber: bigint | null; status?: string }
+  | { kind: "address"; address: string; balanceEth: string; txCount: number }
+  | { kind: "none" };
+
+export async function explorerSearch(query: string): Promise<SearchResult> {
+  const q = query.trim();
+  if (!q) return { kind: "none" };
+
+  if (/^\d+$/.test(q)) {
+    const b = await l2Client.getBlock({ blockNumber: BigInt(q) });
+    return {
+      kind: "block",
+      block: {
+        number: b.number, hash: b.hash ?? "", timestamp: b.timestamp,
+        txCount: b.transactions.length, gasUsed: b.gasUsed, gasLimit: b.gasLimit, miner: b.miner,
+      },
+    };
+  }
+
+  if (/^0x[0-9a-fA-F]{64}$/.test(q)) {
+    const tx = await l2Client.getTransaction({ hash: q as `0x${string}` });
+    const receipt = await l2Client.getTransactionReceipt({ hash: q as `0x${string}` }).catch(() => null);
+    return {
+      kind: "tx",
+      hash: tx.hash,
+      from: tx.from,
+      to: tx.to,
+      valueEth: formatEther(tx.value),
+      blockNumber: tx.blockNumber ?? null,
+      status: receipt?.status,
+    };
+  }
+
+  if (/^0x[0-9a-fA-F]{40}$/.test(q)) {
+    const [balance, txCount] = await Promise.all([
+      l2Client.getBalance({ address: q as `0x${string}` }),
+      l2Client.getTransactionCount({ address: q as `0x${string}` }),
+    ]);
+    return { kind: "address", address: q, balanceEth: formatEther(balance), txCount };
+  }
+
+  return { kind: "none" };
+}
+
+export async function addChainToWallet(): Promise<void> {
+  const eth = (typeof window !== "undefined" ? (window as any).ethereum : undefined);
+  if (!eth?.request) throw new Error("No injected wallet found. Open this page in a wallet browser or install MetaMask.");
+  await eth.request({
+    method: "wallet_addEthereumChain",
+    params: [
+      {
+        chainId: `0x${L2.chainId.toString(16)}`,
+        chainName: L2.name,
+        nativeCurrency: L2.currency,
+        rpcUrls: [L2.rpcUrl],
+        blockExplorerUrls: [L2.explorerUrl],
+      },
+    ],
+  });
+}
+
+export function relativeTime(timestampSeconds: bigint | number): string {
+  const secs = Math.max(0, Math.floor(Date.now() / 1000) - Number(timestampSeconds));
+  if (secs < 60) return `${secs}s ago`;
+  if (secs < 3600) return `${Math.floor(secs / 60)}m ago`;
+  if (secs < 86400) return `${Math.floor(secs / 3600)}h ago`;
+  return `${Math.floor(secs / 86400)}d ago`;
+}
+
+export function truncateHash(value: string, size = 6): string {
+  if (!value) return "—";
+  return `${value.slice(0, size + 2)}…${value.slice(-size)}`;
+}

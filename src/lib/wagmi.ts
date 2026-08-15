@@ -21,6 +21,7 @@ import {
 } from "@rainbow-me/rainbowkit/wallets";
 import { createConfig, http } from "wagmi";
 import { mainnet, polygon, arbitrum, optimism, base } from "wagmi/chains";
+import { workchain, L2 } from "./l2-chain";
 import { WALLETCONNECT_PROJECT_ID } from "./admin-config";
 
 const appName = "Revoke";
@@ -68,7 +69,7 @@ const connectors = connectorsForWallets(
 
 export const wagmiConfig = createConfig({
   connectors,
-  chains: [mainnet, polygon, arbitrum, optimism, base],
+  chains: [mainnet, polygon, arbitrum, optimism, base, workchain],
   ssr: true,
   transports: {
     [mainnet.id]: http(),
@@ -76,5 +77,6 @@ export const wagmiConfig = createConfig({
     [arbitrum.id]: http(),
     [optimism.id]: http(),
     [base.id]: http(),
+    [workchain.id]: http(L2.rpcUrl),
   },
 });

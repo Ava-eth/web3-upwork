@@ -16,9 +16,11 @@ import { Route as NetworkRouteImport } from './routes/network'
 import { Route as JobsRouteImport } from './routes/jobs'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as ChainhubRouteImport } from './routes/chainhub'
+import { Route as ChainRouteImport } from './routes/chain'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
+import { Route as ChainIndexRouteImport } from './routes/chain.index'
 import { Route as ProfileAddressRouteImport } from './routes/profile.$address'
 import { Route as JobsJobIdRouteImport } from './routes/jobs.$jobId'
 import { Route as DashboardWorkspaceRouteImport } from './routes/dashboard.workspace'
@@ -32,6 +34,9 @@ import { Route as DashboardChainhubRouteImport } from './routes/dashboard.chainh
 import { Route as DashboardAppealsRouteImport } from './routes/dashboard.appeals'
 import { Route as ChainhubCreateRouteImport } from './routes/chainhub.create'
 import { Route as ChainhubCampaignIdRouteImport } from './routes/chainhub.$campaignId'
+import { Route as ChainValidatorsRouteImport } from './routes/chain.validators'
+import { Route as ChainExplorerRouteImport } from './routes/chain.explorer'
+import { Route as ChainBridgeRouteImport } from './routes/chain.bridge'
 
 const WorkspaceRoute = WorkspaceRouteImport.update({
   id: '/workspace',
@@ -68,6 +73,11 @@ const ChainhubRoute = ChainhubRouteImport.update({
   path: '/chainhub',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ChainRoute = ChainRouteImport.update({
+  id: '/chain',
+  path: '/chain',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
@@ -82,6 +92,11 @@ const DashboardIndexRoute = DashboardIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => DashboardRoute,
+} as any)
+const ChainIndexRoute = ChainIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ChainRoute,
 } as any)
 const ProfileAddressRoute = ProfileAddressRouteImport.update({
   id: '/profile/$address',
@@ -148,10 +163,26 @@ const ChainhubCampaignIdRoute = ChainhubCampaignIdRouteImport.update({
   path: '/$campaignId',
   getParentRoute: () => ChainhubRoute,
 } as any)
+const ChainValidatorsRoute = ChainValidatorsRouteImport.update({
+  id: '/validators',
+  path: '/validators',
+  getParentRoute: () => ChainRoute,
+} as any)
+const ChainExplorerRoute = ChainExplorerRouteImport.update({
+  id: '/explorer',
+  path: '/explorer',
+  getParentRoute: () => ChainRoute,
+} as any)
+const ChainBridgeRoute = ChainBridgeRouteImport.update({
+  id: '/bridge',
+  path: '/bridge',
+  getParentRoute: () => ChainRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/chain': typeof ChainRouteWithChildren
   '/chainhub': typeof ChainhubRouteWithChildren
   '/dashboard': typeof DashboardRouteWithChildren
   '/jobs': typeof JobsRouteWithChildren
@@ -159,6 +190,9 @@ export interface FileRoutesByFullPath {
   '/post-job': typeof PostJobRoute
   '/work-token': typeof WorkTokenRoute
   '/workspace': typeof WorkspaceRoute
+  '/chain/bridge': typeof ChainBridgeRoute
+  '/chain/explorer': typeof ChainExplorerRoute
+  '/chain/validators': typeof ChainValidatorsRoute
   '/chainhub/$campaignId': typeof ChainhubCampaignIdRoute
   '/chainhub/create': typeof ChainhubCreateRoute
   '/dashboard/appeals': typeof DashboardAppealsRoute
@@ -172,6 +206,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/workspace': typeof DashboardWorkspaceRoute
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/profile/$address': typeof ProfileAddressRoute
+  '/chain/': typeof ChainIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
 }
 export interface FileRoutesByTo {
@@ -183,6 +218,9 @@ export interface FileRoutesByTo {
   '/post-job': typeof PostJobRoute
   '/work-token': typeof WorkTokenRoute
   '/workspace': typeof WorkspaceRoute
+  '/chain/bridge': typeof ChainBridgeRoute
+  '/chain/explorer': typeof ChainExplorerRoute
+  '/chain/validators': typeof ChainValidatorsRoute
   '/chainhub/$campaignId': typeof ChainhubCampaignIdRoute
   '/chainhub/create': typeof ChainhubCreateRoute
   '/dashboard/appeals': typeof DashboardAppealsRoute
@@ -196,12 +234,14 @@ export interface FileRoutesByTo {
   '/dashboard/workspace': typeof DashboardWorkspaceRoute
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/profile/$address': typeof ProfileAddressRoute
+  '/chain': typeof ChainIndexRoute
   '/dashboard': typeof DashboardIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/chain': typeof ChainRouteWithChildren
   '/chainhub': typeof ChainhubRouteWithChildren
   '/dashboard': typeof DashboardRouteWithChildren
   '/jobs': typeof JobsRouteWithChildren
@@ -209,6 +249,9 @@ export interface FileRoutesById {
   '/post-job': typeof PostJobRoute
   '/work-token': typeof WorkTokenRoute
   '/workspace': typeof WorkspaceRoute
+  '/chain/bridge': typeof ChainBridgeRoute
+  '/chain/explorer': typeof ChainExplorerRoute
+  '/chain/validators': typeof ChainValidatorsRoute
   '/chainhub/$campaignId': typeof ChainhubCampaignIdRoute
   '/chainhub/create': typeof ChainhubCreateRoute
   '/dashboard/appeals': typeof DashboardAppealsRoute
@@ -222,6 +265,7 @@ export interface FileRoutesById {
   '/dashboard/workspace': typeof DashboardWorkspaceRoute
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/profile/$address': typeof ProfileAddressRoute
+  '/chain/': typeof ChainIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
 }
 export interface FileRouteTypes {
@@ -229,6 +273,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/chain'
     | '/chainhub'
     | '/dashboard'
     | '/jobs'
@@ -236,6 +281,9 @@ export interface FileRouteTypes {
     | '/post-job'
     | '/work-token'
     | '/workspace'
+    | '/chain/bridge'
+    | '/chain/explorer'
+    | '/chain/validators'
     | '/chainhub/$campaignId'
     | '/chainhub/create'
     | '/dashboard/appeals'
@@ -249,6 +297,7 @@ export interface FileRouteTypes {
     | '/dashboard/workspace'
     | '/jobs/$jobId'
     | '/profile/$address'
+    | '/chain/'
     | '/dashboard/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -260,6 +309,9 @@ export interface FileRouteTypes {
     | '/post-job'
     | '/work-token'
     | '/workspace'
+    | '/chain/bridge'
+    | '/chain/explorer'
+    | '/chain/validators'
     | '/chainhub/$campaignId'
     | '/chainhub/create'
     | '/dashboard/appeals'
@@ -273,11 +325,13 @@ export interface FileRouteTypes {
     | '/dashboard/workspace'
     | '/jobs/$jobId'
     | '/profile/$address'
+    | '/chain'
     | '/dashboard'
   id:
     | '__root__'
     | '/'
     | '/admin'
+    | '/chain'
     | '/chainhub'
     | '/dashboard'
     | '/jobs'
@@ -285,6 +339,9 @@ export interface FileRouteTypes {
     | '/post-job'
     | '/work-token'
     | '/workspace'
+    | '/chain/bridge'
+    | '/chain/explorer'
+    | '/chain/validators'
     | '/chainhub/$campaignId'
     | '/chainhub/create'
     | '/dashboard/appeals'
@@ -298,12 +355,14 @@ export interface FileRouteTypes {
     | '/dashboard/workspace'
     | '/jobs/$jobId'
     | '/profile/$address'
+    | '/chain/'
     | '/dashboard/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  ChainRoute: typeof ChainRouteWithChildren
   ChainhubRoute: typeof ChainhubRouteWithChildren
   DashboardRoute: typeof DashboardRouteWithChildren
   JobsRoute: typeof JobsRouteWithChildren
@@ -365,6 +424,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChainhubRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/chain': {
+      id: '/chain'
+      path: '/chain'
+      fullPath: '/chain'
+      preLoaderRoute: typeof ChainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin': {
       id: '/admin'
       path: '/admin'
@@ -385,6 +451,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/'
       preLoaderRoute: typeof DashboardIndexRouteImport
       parentRoute: typeof DashboardRoute
+    }
+    '/chain/': {
+      id: '/chain/'
+      path: '/'
+      fullPath: '/chain/'
+      preLoaderRoute: typeof ChainIndexRouteImport
+      parentRoute: typeof ChainRoute
     }
     '/profile/$address': {
       id: '/profile/$address'
@@ -477,8 +550,45 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChainhubCampaignIdRouteImport
       parentRoute: typeof ChainhubRoute
     }
+    '/chain/validators': {
+      id: '/chain/validators'
+      path: '/validators'
+      fullPath: '/chain/validators'
+      preLoaderRoute: typeof ChainValidatorsRouteImport
+      parentRoute: typeof ChainRoute
+    }
+    '/chain/explorer': {
+      id: '/chain/explorer'
+      path: '/explorer'
+      fullPath: '/chain/explorer'
+      preLoaderRoute: typeof ChainExplorerRouteImport
+      parentRoute: typeof ChainRoute
+    }
+    '/chain/bridge': {
+      id: '/chain/bridge'
+      path: '/bridge'
+      fullPath: '/chain/bridge'
+      preLoaderRoute: typeof ChainBridgeRouteImport
+      parentRoute: typeof ChainRoute
+    }
   }
 }
+
+interface ChainRouteChildren {
+  ChainBridgeRoute: typeof ChainBridgeRoute
+  ChainExplorerRoute: typeof ChainExplorerRoute
+  ChainValidatorsRoute: typeof ChainValidatorsRoute
+  ChainIndexRoute: typeof ChainIndexRoute
+}
+
+const ChainRouteChildren: ChainRouteChildren = {
+  ChainBridgeRoute: ChainBridgeRoute,
+  ChainExplorerRoute: ChainExplorerRoute,
+  ChainValidatorsRoute: ChainValidatorsRoute,
+  ChainIndexRoute: ChainIndexRoute,
+}
+
+const ChainRouteWithChildren = ChainRoute._addFileChildren(ChainRouteChildren)
 
 interface ChainhubRouteChildren {
   ChainhubCampaignIdRoute: typeof ChainhubCampaignIdRoute
@@ -537,6 +647,7 @@ const JobsRouteWithChildren = JobsRoute._addFileChildren(JobsRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  ChainRoute: ChainRouteWithChildren,
   ChainhubRoute: ChainhubRouteWithChildren,
   DashboardRoute: DashboardRouteWithChildren,
   JobsRoute: JobsRouteWithChildren,

@@ -32,6 +32,9 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
               <Link to="/network" className="hover:text-primary transition" activeProps={{ className: "text-primary" }}>
                 Network
               </Link>
+              <Link to="/chain" className="hover:text-primary transition" activeProps={{ className: "text-primary" }}>
+                L2
+              </Link>
               <Link to="/work-token" className="hover:text-primary transition" activeProps={{ className: "text-primary" }}>
                 WORK Token
               </Link>
