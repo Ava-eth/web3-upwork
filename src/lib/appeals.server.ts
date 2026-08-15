@@ -277,7 +277,10 @@ export async function adminUpdateAppeal(input: {
   const resolving = input.status === "resolved";
   if (resolving) patch.resolved_at = new Date().toISOString();
 
-  const { error } = await supabaseAdmin.from("appeals").update(patch).eq("id", input.appealId);
+  const { error } = await supabaseAdmin
+    .from("appeals")
+    .update(patch as never)
+    .eq("id", input.appealId);
   if (error) throw new Error(error.message);
 
   if (resolving) {
