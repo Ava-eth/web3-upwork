@@ -93,7 +93,14 @@ export async function getThread(jobId: string, viewer: string) {
 
   // Admins can only see the thread once an appeal exists for the job.
   if (role === "none" || (role === "admin" && !appeal)) {
-    return { role: "none" as ThreadRole, messages: [], appeal: null, job: null, evidence: [] };
+    return {
+      role: "none" as ThreadRole,
+      messages: [],
+      appeal: null,
+      appealOpen: false,
+      job: null,
+      evidence: [],
+    };
   }
 
   const { data: messages, error } = await supabaseAdmin
@@ -103,14 +110,23 @@ export async function getThread(jobId: string, viewer: string) {
     .order("created_at", { ascending: true });
   if (error) throw new Error(error.message);
 
-  let evidence: unknown[] = [];
+  type EvidenceRow = {
+    id: string;
+    appeal_id: string;
+    submitter_address: string;
+    title: string;
+    description: string | null;
+    url: string | null;
+    created_at: string;
+  };
+  let evidence: EvidenceRow[] = [];
   if (appeal) {
     const { data: ev } = await supabaseAdmin
       .from("appeal_evidence")
       .select("*")
       .eq("appeal_id", appeal.id)
       .order("created_at", { ascending: true });
-    evidence = ev ?? [];
+    evidence = (ev ?? []) as EvidenceRow[];
   }
 
   return { role, messages: messages ?? [], appeal, appealOpen, job, evidence };
