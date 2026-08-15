@@ -42,6 +42,7 @@ export type Profile = {
   // WorkChain sovereign network fields
   work_balance?: number;
   work_staked?: number;
+  work_unstaking?: number;
   kyc_attestation?: string | null;
   kyc_verified_at?: string | null;
   kyc_provider?: string | null;

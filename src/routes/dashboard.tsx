@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useAccount } from "wagmi";
 import {
   LayoutDashboard, User, Briefcase, FileText, Star, Sparkles,
-  Building2, Crown, ChevronDown, Check, Trophy, Gavel,
+  Building2, Crown, ChevronDown, Check, Trophy, Gavel, Coins,
 } from "lucide-react";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { UserConnectButton } from "@/components/wallet-error-modal";
