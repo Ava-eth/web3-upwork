@@ -172,6 +172,10 @@ function JobDetailPage() {
           </div>
         </div>
 
+        <div className="mt-8">
+          <EscrowPanel job={job as never} proposals={proposals as never} />
+        </div>
+
         <div className="mt-10">
           <h2 className="font-display font-black text-2xl tracking-tight">
             Proposals ({proposals.length})
