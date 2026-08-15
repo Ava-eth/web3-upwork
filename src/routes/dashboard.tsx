@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useAccount } from "wagmi";
 import {
   LayoutDashboard, User, Briefcase, FileText, Star, Sparkles,
-  Building2, Crown, ChevronDown, Check, Trophy,
+  Building2, Crown, ChevronDown, Check, Trophy, Gavel,
 } from "lucide-react";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { UserConnectButton } from "@/components/wallet-error-modal";
@@ -106,6 +106,7 @@ function DashboardSidebar({
     { to: "/dashboard/proposals", label: "My proposals", icon: <FileText className="h-4 w-4" />, show: ctx === "freelancer" },
     { to: "/dashboard/jobs", label: "Posted jobs", icon: <Briefcase className="h-4 w-4" />, show: ctx === "client" || ctx === "anonymous" },
     { to: "/dashboard/workspace", label: "Workspace", icon: <Building2 className="h-4 w-4" />, show: ctx === "client" },
+    { to: "/dashboard/appeals", label: "Appeals", icon: <Gavel className="h-4 w-4" />, show: true },
     { to: "/dashboard/reputation", label: "Reputation & reviews", icon: <Trophy className="h-4 w-4" />, show: true },
     { to: "/dashboard/chainhub", label: "ChainHub activity", icon: <Star className="h-4 w-4" />, show: true },
     { to: "/dashboard/premium", label: "Premium", icon: <Crown className="h-4 w-4" />, show: true },
