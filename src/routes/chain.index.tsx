@@ -57,12 +57,34 @@ function ChainNetworkPage() {
         </button>
       </div>
 
-      {!status?.online && !isLoading && (
-        <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm">
-          <div className="font-bold">Devnet RPC not responding</div>
+      {isUsingDefaultRpc && (
+        <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-4 text-sm">
+          <div className="flex items-center gap-2 font-bold">
+            <AlertTriangle className="h-4 w-4 text-amber-500" />
+            L2 not deployed yet
+          </div>
           <p className="mt-1 text-muted-foreground">
-            {status?.error ?? "No response"} — point <code className="font-mono">VITE_WORKCHAIN_RPC_URL</code> and{" "}
-            <code className="font-mono">VITE_WORKCHAIN_CHAIN_ID</code> at your OP Stack devnet and this page goes live instantly.
+            The app is still using placeholder RPC values. Follow{" "}
+            <a href="/docs/L2-DEPLOYMENT.md" className="underline hover:text-foreground">docs/L2-DEPLOYMENT.md</a>{" "}
+            to deploy the WorkChain OP Stack L2, then update{" "}
+            <code className="font-mono">VITE_WORKCHAIN_RPC_URL</code>,{" "}
+            <code className="font-mono">VITE_WORKCHAIN_CHAIN_ID</code>, and{" "}
+            <code className="font-mono">VITE_WORKCHAIN_BRIDGE_ADDRESS</code> in <code className="font-mono">.env</code>.
+          </p>
+          <a
+            href="/docs/L2-DEPLOYMENT.md"
+            className="mt-3 inline-flex items-center gap-2 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-semibold hover:bg-muted transition"
+          >
+            <FileText className="h-3.5 w-3.5" /> Open deployment guide
+          </a>
+        </div>
+      )}
+
+      {!status?.online && !isLoading && !isUsingDefaultRpc && (
+        <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm">
+          <div className="font-bold">RPC not responding</div>
+          <p className="mt-1 text-muted-foreground">
+            {status?.error ?? "No response"} — check that <code className="font-mono">VITE_WORKCHAIN_RPC_URL</code> points at a live L2 RPC and that CORS is enabled.
           </p>
         </div>
       )}
