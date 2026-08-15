@@ -370,6 +370,50 @@ export type Database = {
           },
         ]
       }
+      escrow_events: {
+        Row: {
+          actor_address: string
+          amount_usdc: number | null
+          created_at: string
+          from_state: string
+          id: string
+          job_id: string
+          notes: string | null
+          to_state: string
+          tx_hash: string | null
+        }
+        Insert: {
+          actor_address: string
+          amount_usdc?: number | null
+          created_at?: string
+          from_state: string
+          id?: string
+          job_id: string
+          notes?: string | null
+          to_state: string
+          tx_hash?: string | null
+        }
+        Update: {
+          actor_address?: string
+          amount_usdc?: number | null
+          created_at?: string
+          from_state?: string
+          id?: string
+          job_id?: string
+          notes?: string | null
+          to_state?: string
+          tx_hash?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "escrow_events_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       freelancer_trust_scores: {
         Row: {
           appeals_filed: number | null
@@ -447,6 +491,8 @@ export type Database = {
       }
       jobs: {
         Row: {
+          approved_at: string | null
+          assigned_freelancer: string | null
           budget_usdc: number | null
           client_address: string
           contract_type: string | null
@@ -455,21 +501,34 @@ export type Database = {
           description: string
           duration_weeks: number | null
           escrow_enabled: boolean | null
+          escrow_state: string
           experience_level: string | null
           featured: boolean | null
+          funded_amount_usdc: number
+          funded_at: string | null
+          funding_tx_hash: string | null
           hourly_rate_max: number | null
           hourly_rate_min: number | null
           id: string
           job_type: string | null
           location: string | null
           organization_id: string | null
+          rejection_reason: string | null
+          release_tx_hash: string | null
+          released_at: string | null
+          started_at: string | null
           status: string
+          submission_notes: string | null
+          submission_url: string | null
           tags: string[]
           title: string
           updated_at: string
           views: number | null
+          work_submitted_at: string | null
         }
         Insert: {
+          approved_at?: string | null
+          assigned_freelancer?: string | null
           budget_usdc?: number | null
           client_address: string
           contract_type?: string | null
@@ -478,21 +537,34 @@ export type Database = {
           description: string
           duration_weeks?: number | null
           escrow_enabled?: boolean | null
+          escrow_state?: string
           experience_level?: string | null
           featured?: boolean | null
+          funded_amount_usdc?: number
+          funded_at?: string | null
+          funding_tx_hash?: string | null
           hourly_rate_max?: number | null
           hourly_rate_min?: number | null
           id?: string
           job_type?: string | null
           location?: string | null
           organization_id?: string | null
+          rejection_reason?: string | null
+          release_tx_hash?: string | null
+          released_at?: string | null
+          started_at?: string | null
           status?: string
+          submission_notes?: string | null
+          submission_url?: string | null
           tags?: string[]
           title: string
           updated_at?: string
           views?: number | null
+          work_submitted_at?: string | null
         }
         Update: {
+          approved_at?: string | null
+          assigned_freelancer?: string | null
           budget_usdc?: number | null
           client_address?: string
           contract_type?: string | null
@@ -501,19 +573,30 @@ export type Database = {
           description?: string
           duration_weeks?: number | null
           escrow_enabled?: boolean | null
+          escrow_state?: string
           experience_level?: string | null
           featured?: boolean | null
+          funded_amount_usdc?: number
+          funded_at?: string | null
+          funding_tx_hash?: string | null
           hourly_rate_max?: number | null
           hourly_rate_min?: number | null
           id?: string
           job_type?: string | null
           location?: string | null
           organization_id?: string | null
+          rejection_reason?: string | null
+          release_tx_hash?: string | null
+          released_at?: string | null
+          started_at?: string | null
           status?: string
+          submission_notes?: string | null
+          submission_url?: string | null
           tags?: string[]
           title?: string
           updated_at?: string
           views?: number | null
+          work_submitted_at?: string | null
         }
         Relationships: [
           {
