@@ -21,7 +21,7 @@ export function MobileNavigation() {
   return (
     <>
       {/* Mobile Header */}
-      <header className="lg:hidden sticky top-0 z-40 bg-background/90 backdrop-blur border-b border-border">
+      <header className="xl:hidden sticky top-0 z-40 bg-background/90 backdrop-blur border-b border-border">
         <div className="flex items-center justify-between px-4 h-16">
           <Link to="/" className="flex items-center gap-2" onClick={closeMenu}>
             <img src={logoAsset.url} alt="WorkChain" className="h-7 w-auto" />
@@ -45,7 +45,7 @@ export function MobileNavigation() {
       {/* Overlay */}
       {isOpen && (
         <div
-          className="lg:hidden fixed inset-0 bg-black/60 z-40 top-16"
+          className="xl:hidden fixed inset-0 bg-black/60 z-40 top-16"
           onClick={closeMenu}
         />
       )}
@@ -53,7 +53,7 @@ export function MobileNavigation() {
       {/* Sidebar */}
       <aside
         className={`
-          lg:hidden fixed top-16 left-0 bottom-0 w-72 bg-background border-r border-border z-50
+          xl:hidden fixed top-16 left-0 bottom-0 w-72 bg-background border-r border-border z-50
           transform transition-transform duration-300 ease-in-out
           ${isOpen ? 'translate-x-0' : '-translate-x-full'}
         `}
