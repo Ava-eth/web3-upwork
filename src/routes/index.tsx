@@ -101,6 +101,102 @@ function Hero() {
   );
 }
 
+function NetworkArchitecture() {
+  const layers = [
+    {
+      icon: Server,
+      title: "WorkChain L2 (OP Stack)",
+      desc: "Coordination, identity, reputation, escrow logic and dispute resolution. Native gas token: WORK. The sequencer starts centralized and decentralizes over time.",
+    },
+    {
+      icon: Database,
+      title: "Settlement chains",
+      desc: "Ethereum, Base, BNB Chain, Avalanche and Solana. Escrow contracts are deployed natively on each chain — funds never leave the chain they were deposited on.",
+    },
+    {
+      icon: Globe,
+      title: "Cross-chain messaging",
+      desc: "WorkChain instructs settlement-chain escrow contracts via CCIP, LayerZero or Wormhole. Solana is a dedicated workstream due to its non-EVM architecture.",
+    },
+    {
+      icon: Shield,
+      title: "Ethereum L1 settlement",
+      desc: "WorkChain settles to Ethereum, inheriting its security and finality. The canonical bridge carries WORK gas movement, not day-to-day value transfer.",
+    },
+  ];
+
+  const decisions = [
+    ["Chain-neutral settlement", "Workers and clients never need to hold WORK to get paid. They use the chains and assets they already hold."],
+    ["Native WORK gas", "Every WorkChain transaction is metered in WORK, with a treasury reserve covering backend-relayed actions."],
+    ["Portable, wallet-owned reputation", "Identity is a persistent record with a rotatable controlling wallet — your track record survives a wallet change."],
+    ["Transparent, single-line fees", "Zero platform tax on native settlement. One disclosed percentage externally. No stacked layers."],
+    ["Bonds that return value", "Application bonds are non-refundable, but half is redistributed to WORK stakers instead of the platform."],
+  ];
+
+  return (
+    <section className="relative overflow-hidden border-t border-border bg-surface text-surface-foreground">
+      <div className="pointer-events-none absolute inset-0 opacity-70 bg-[radial-gradient(ellipse_at_top_left,color-mix(in_oklab,var(--surface-foreground)_14%,transparent),transparent_55%),radial-gradient(ellipse_at_bottom_right,color-mix(in_oklab,var(--surface-foreground)_10%,transparent),transparent_60%)]" />
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 py-16 sm:py-24">
+        <div className="max-w-3xl">
+          <div className="inline-flex items-center gap-2 rounded-full border border-current/20 px-3 py-1 text-xs font-semibold opacity-80">
+            <Layers className="h-3.5 w-3.5" />
+            Sovereign network architecture
+          </div>
+          <h2 className="mt-6 font-display font-black text-2xl sm:text-4xl md:text-5xl tracking-tight">
+            Coordination on WorkChain. Settlement anywhere.
+          </h2>
+          <p className="mt-5 text-base sm:text-lg opacity-75 leading-relaxed">
+            Identity, reputation, escrow logic and dispute resolution live on WorkChain. Settlement and coordination
+            are deliberately separated, so workers and clients transact on the chains they already use.
+          </p>
+        </div>
+
+        <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+          {layers.map((l) => (
+            <div
+              key={l.title}
+              className="rounded-2xl border border-current/15 bg-[color-mix(in_oklab,var(--surface-foreground)_6%,transparent)] p-6 sm:p-7 transition hover:-translate-y-0.5 hover:border-current/30"
+            >
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-current/20 bg-[color-mix(in_oklab,var(--surface-foreground)_10%,transparent)]">
+                <l.icon className="h-5 w-5" />
+              </div>
+              <h3 className="mt-6 font-bold text-lg sm:text-xl">{l.title}</h3>
+              <p className="mt-2 text-sm opacity-75 leading-relaxed">{l.desc}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-14 grid gap-x-10 gap-y-8 md:grid-cols-2">
+          {decisions.map(([title, desc]) => (
+            <div key={title} className="flex gap-4">
+              <Scale className="mt-1 h-5 w-5 shrink-0 opacity-70" />
+              <div>
+                <h3 className="font-bold">{title}</h3>
+                <p className="mt-1.5 text-sm opacity-70 leading-relaxed">{desc}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-14 flex flex-wrap gap-3">
+          <Link
+            to="/network"
+            className="inline-flex items-center gap-2 rounded-xl bg-surface-foreground text-surface px-6 py-3 text-sm font-bold hover:opacity-90 transition"
+          >
+            Full architecture <ArrowRight className="h-4 w-4" />
+          </Link>
+          <Link
+            to="/chain"
+            className="inline-flex items-center gap-2 rounded-xl border border-current/25 px-6 py-3 text-sm font-bold hover:bg-[color-mix(in_oklab,var(--surface-foreground)_10%,transparent)] transition"
+          >
+            Chain status
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Categories() {
   const { data: stats } = useQuery({
     queryKey: ['job-category-stats'],
