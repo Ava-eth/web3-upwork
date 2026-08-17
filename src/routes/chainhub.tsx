@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Rocket, Trophy, Users, Sparkles, Plus, Building2, ClipboardCheck,
+  Rocket, Trophy, Users, BadgeCheck, Plus, Building2, ClipboardCheck,
   Target, ArrowRight, Clock, CheckCircle2, XCircle, Lock,
 } from "lucide-react";
 import { ResponsiveLayout } from "@/components/responsive-layout";
@@ -58,7 +58,7 @@ function GuestLanding() {
       <section className="border-b border-border bg-gradient-to-b from-primary/5 to-transparent">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 py-14 md:py-20">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary mb-3">
-            <Sparkles className="h-4 w-4" /> ChainHub · Community Layer
+            <BadgeCheck className="h-4 w-4" /> ChainHub · Community Layer
           </div>
           <h1 className="font-display font-black text-4xl md:text-6xl leading-tight max-w-3xl">
             Organisations create quests. Freelancers contribute.

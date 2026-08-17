@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useAccount } from "wagmi";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Plus, Trash2, Sparkles } from "lucide-react";
+import { Plus, Trash2, BadgeCheck } from "lucide-react";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { UserConnectButton } from "@/components/wallet-error-modal";
 import { listOrganisationsForOwner } from "@/lib/marketplace";
@@ -98,7 +98,7 @@ function CreateCampaign() {
     return (
       <ResponsiveLayout>
         <div className="mx-auto max-w-2xl px-6 py-20 text-center">
-          <Sparkles className="h-8 w-8 mx-auto text-primary" />
+          <BadgeCheck className="h-8 w-8 mx-auto text-primary" />
           <h1 className="mt-3 font-display font-black text-3xl">Only organisations publish quests</h1>
           <p className="mt-2 text-muted-foreground">
             Freelancer accounts contribute to quests — they can't create them. Set up an organisation to unlock the publishing console.

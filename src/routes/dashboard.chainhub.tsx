@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useAccount } from "wagmi";
-import { Sparkles, Star, Trophy } from "lucide-react";
+import { BadgeCheck, Star, Trophy } from "lucide-react";
 import { getReputation, listSubmissions } from "@/lib/chainhub";
 
 export const Route = createFileRoute("/dashboard/chainhub")({
@@ -33,7 +33,7 @@ function DashboardChainhub() {
       </div>
 
       <div className="mt-8 grid sm:grid-cols-4 gap-3">
-        <Stat label="XP" value={rep?.xp ?? 0} icon={<Sparkles className="h-4 w-4" />} />
+        <Stat label="XP" value={rep?.xp ?? 0} icon={<BadgeCheck className="h-4 w-4" />} />
         <Stat label="Stars" value={rep?.stars ?? 0} icon={<Star className="h-4 w-4" />} />
         <Stat label="Level" value={rep?.community_level ?? 1} icon={<Trophy className="h-4 w-4" />} />
         <Stat label="Tasks done" value={rep?.tasks_completed ?? 0} icon={<Trophy className="h-4 w-4" />} />

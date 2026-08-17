@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useAccount } from "wagmi";
 import {
-  LayoutDashboard, User, Briefcase, FileText, Star, Sparkles,
+  LayoutDashboard, User, Briefcase, FileText, Star, BadgeCheck,
   Building2, Crown, ChevronDown, Check, Trophy, Gavel, Coins,
 } from "lucide-react";
 import { ResponsiveLayout } from "@/components/responsive-layout";
@@ -170,7 +170,7 @@ function ContextSwitcher({
   const labels: Record<AccountType, { label: string; icon: React.ReactNode }> = {
     freelancer: { label: "Freelancer", icon: <User className="h-4 w-4" /> },
     client: { label: "Organisation", icon: <Building2 className="h-4 w-4" /> },
-    anonymous: { label: "Anonymous", icon: <Sparkles className="h-4 w-4" /> },
+    anonymous: { label: "Anonymous", icon: <EyeOff className="h-4 w-4" /> },
   };
   const current = labels[ctx];
 
