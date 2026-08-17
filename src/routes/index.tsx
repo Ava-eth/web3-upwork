@@ -63,11 +63,11 @@ function Hero() {
               Network architecture
             </Link>
           </div>
-          <div className="mt-8 flex flex-wrap gap-x-8 gap-y-2 text-sm text-muted-foreground">
-            <div>⚡ WORK gas token</div>
-            <div>🔒 Portable reputation</div>
-            <div>🌐 Chain-neutral settlement</div>
-            <div>⚖️ On-chain escrow</div>
+          <div className="mt-8 flex flex-wrap gap-x-8 gap-y-3 text-sm text-muted-foreground">
+            <div className="flex items-center gap-2"><Zap className="h-4 w-4" /> WORK gas token</div>
+            <div className="flex items-center gap-2"><Shield className="h-4 w-4" /> Portable reputation</div>
+            <div className="flex items-center gap-2"><Globe className="h-4 w-4" /> Chain-neutral settlement</div>
+            <div className="flex items-center gap-2"><Scale className="h-4 w-4" /> On-chain escrow</div>
           </div>
         </div>
 
