@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useAccount, useReadContracts, useSwitchChain, useWriteContract, useWaitForTransactionReceipt } from "wagmi";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, Coins, Droplets, Loader2, ShieldCheck, Wallet } from "lucide-react";
+import { ArrowDown, Droplets, Loader2, ShieldCheck, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { UserConnectButton } from "@/components/wallet-error-modal";
