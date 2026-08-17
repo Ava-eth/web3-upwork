@@ -4,14 +4,17 @@ import { Menu, X, Home, Briefcase, FileText, User, Settings, LayoutDashboard, La
 import { UserConnectButton } from "./wallet-error-modal";
 import { useAccount } from "wagmi";
 import { isAdminAddress } from "@/lib/admin-config";
+import { useAccountRole } from "@/hooks/use-account-role";
 import logoAsset from "@/assets/workchain-logo.png.asset.json";
 
 export function MobileNavigation() {
   const [isOpen, setIsOpen] = useState(false);
   const { address } = useAccount();
+  const role = useAccountRole();
   const router = useRouterState();
   const hydrated = useHydrated();
   const isAdmin = address ? isAdminAddress(address) : false;
+
 
   const toggleMenu = () => setIsOpen(!isOpen);
   const closeMenu = () => setIsOpen(false);
