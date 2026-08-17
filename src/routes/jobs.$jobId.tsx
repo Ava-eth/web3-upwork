@@ -275,6 +275,21 @@ function JobDetailPage() {
                   placeholder="Tell the client why you're the right fit and share relevant on-chain work."
                 />
               </div>
+              {cost && (
+                <div className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-xs">
+                  <div className="font-bold text-sm">
+                    Application cost: {cost.total.toFixed(2)} WORK
+                    {cost.refundable && <span className="ml-2 font-semibold text-muted-foreground">refundable bond</span>}
+                  </div>
+                  <div className="mt-1 text-muted-foreground">
+                    {cost.label} — bond {cost.fee.toFixed(2)} WORK + gas {cost.gas.toFixed(2)} WORK. {cost.note}
+                  </div>
+                  <div className="mt-1 text-muted-foreground">
+                    In-app balance: <span className="font-semibold text-foreground">{cost.balance.toFixed(2)} WORK</span>{" "}
+                    <Link to="/dashboard/wallet" className="font-semibold text-primary hover:underline">Top up</Link>
+                  </div>
+                </div>
+              )}
               {error && <p className="text-sm text-destructive">{error}</p>}
               <button
                 type="submit"
