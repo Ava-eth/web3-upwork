@@ -22,7 +22,9 @@ export const Route = createFileRoute("/jobs")({
 });
 
 function JobsPage() {
+  const role = useAccountRole();
   const [filters, setFilters] = useState<FilterState>({
+
     search: '',
     categories: [],
     jobTypes: [],
