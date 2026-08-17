@@ -514,6 +514,33 @@ export type Database = {
           },
         ]
       }
+      faucet_claims: {
+        Row: {
+          amount_work: number
+          created_at: string
+          id: string
+          ip_address: string
+          tx_hash: string | null
+          wallet_address: string
+        }
+        Insert: {
+          amount_work?: number
+          created_at?: string
+          id?: string
+          ip_address: string
+          tx_hash?: string | null
+          wallet_address: string
+        }
+        Update: {
+          amount_work?: number
+          created_at?: string
+          id?: string
+          ip_address?: string
+          tx_hash?: string | null
+          wallet_address?: string
+        }
+        Relationships: []
+      }
       freelancer_trust_scores: {
         Row: {
           appeals_filed: number | null
