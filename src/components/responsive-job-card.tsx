@@ -47,15 +47,15 @@ export function ResponsiveJobCard({ job }: ResponsiveJobCardProps) {
           </div>
           
           {/* Badges */}
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col items-end gap-1.5">
             {job.company_verified && (
-              <span className="flex items-center gap-1 text-xs bg-green-500/10 text-green-600 px-2 py-1 rounded-full">
+              <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide border border-border bg-muted text-foreground px-2.5 py-1 rounded-full">
                 <Shield className="w-3 h-3" />
                 <span className="hidden sm:inline">Verified</span>
               </span>
             )}
             {job.escrow_enabled && (
-              <span className="flex items-center gap-1 text-xs bg-blue-500/10 text-blue-600 px-2 py-1 rounded-full">
+              <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide border border-border bg-muted text-foreground px-2.5 py-1 rounded-full">
                 <Star className="w-3 h-3" />
                 <span className="hidden sm:inline">Escrow</span>
               </span>
@@ -64,12 +64,12 @@ export function ResponsiveJobCard({ job }: ResponsiveJobCardProps) {
         </div>
 
         {/* Description */}
-        <p className="text-sm text-muted-foreground line-clamp-2 sm:line-clamp-3 mb-3">
+        <p className="text-sm text-muted-foreground line-clamp-2 sm:line-clamp-3 mb-5 leading-relaxed">
           {job.description}
         </p>
 
         {/* Tags - Responsive */}
-        <div className="flex flex-wrap gap-1.5 sm:gap-2 mb-4">
+        <div className="flex flex-wrap gap-2 mb-6">
           {job.tags.slice(0, 4).map((tag) => (
             <span
               key={tag}
