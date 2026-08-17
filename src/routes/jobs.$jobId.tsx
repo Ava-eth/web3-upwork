@@ -55,6 +55,8 @@ export const Route = createFileRoute("/jobs/$jobId")({
 function JobDetailPage() {
   const { jobId } = Route.useParams();
   const { address, isConnected } = useAccount();
+  const role = useAccountRole();
+
   const qc = useQueryClient();
 
   const { data: job, isLoading } = useQuery({
