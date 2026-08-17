@@ -74,7 +74,12 @@ export function MobileNavigation() {
             <NavLink to="/get-work" icon={<Coins className="w-5 h-5" />} label="Get WORK" isActive={isActive("/get-work")} onClick={closeMenu} />
             <NavLink to="/dashboard/premium" icon={<Crown className="w-5 h-5" />} label="Go Pro" isActive={isActive("/dashboard/premium")} onClick={closeMenu} />
             <NavLink to="/jobs" icon={<Briefcase className="w-5 h-5" />} label="Marketplace" isActive={isActive("/jobs")} onClick={closeMenu} />
-            <NavLink to="/post-job" icon={<FileText className="w-5 h-5" />} label="Post a Job" isActive={isActive("/post-job")} onClick={closeMenu} />
+            {role.isFreelancer ? (
+              <NavLink to="/dashboard/proposals" icon={<FileText className="w-5 h-5" />} label="My proposals" isActive={isActive("/dashboard/proposals")} onClick={closeMenu} />
+            ) : (
+              <NavLink to="/post-job" icon={<FileText className="w-5 h-5" />} label="Post a Job" isActive={isActive("/post-job")} onClick={closeMenu} />
+            )}
+
             <NavLink to="/dashboard" icon={<LayoutDashboard className="w-5 h-5" />} label="Launch app" isActive={isActive("/dashboard")} onClick={closeMenu} />
 
 
