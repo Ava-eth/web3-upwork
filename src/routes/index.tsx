@@ -22,6 +22,7 @@ function HomePage() {
   return (
     <ResponsiveLayout>
       <Hero />
+      <NetworkArchitecture />
       <Categories />
       <HowItWorks />
       <CTA />
