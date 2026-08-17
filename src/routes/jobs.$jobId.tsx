@@ -14,6 +14,9 @@ import {
   normalizeAddress,
 } from "@/lib/marketplace";
 import { openWalletError } from "@/components/wallet-error-modal";
+import { RoleNotice } from "@/components/role-notice";
+import { useAccountRole } from "@/hooks/use-account-role";
+
 
 export const Route = createFileRoute("/jobs/$jobId")({
   component: JobDetailPage,
