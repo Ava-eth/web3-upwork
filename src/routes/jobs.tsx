@@ -5,9 +5,12 @@ import { Plus } from "lucide-react";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { ResponsiveJobCard } from "@/components/responsive-job-card";
 import { JobFilters, type FilterState } from "@/components/job-filters";
-import { listJobs } from "@/lib/marketplace";
+import { listJobs, searchTalent, searchClients, shortAddress } from "@/lib/marketplace";
 import type { ExtendedJob } from "@/lib/extended-types";
 import { useAccountRole } from "@/hooks/use-account-role";
+
+type Tab = "jobs" | "talent" | "clients";
+
 
 
 export const Route = createFileRoute("/jobs")({
