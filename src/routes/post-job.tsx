@@ -24,6 +24,8 @@ export const Route = createFileRoute("/post-job")({
 
 function PostJobPage() {
   const { address, isConnected } = useAccount();
+  const role = useAccountRole();
+
   const navigate = useNavigate();
   const qc = useQueryClient();
 
