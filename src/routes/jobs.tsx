@@ -7,6 +7,8 @@ import { ResponsiveJobCard } from "@/components/responsive-job-card";
 import { JobFilters, type FilterState } from "@/components/job-filters";
 import { listJobs } from "@/lib/marketplace";
 import type { ExtendedJob } from "@/lib/extended-types";
+import { useAccountRole } from "@/hooks/use-account-role";
+
 
 export const Route = createFileRoute("/jobs")({
   head: () => ({
