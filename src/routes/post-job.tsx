@@ -96,6 +96,33 @@ function PostJobPage() {
     });
   };
 
+  if (isConnected && !role.isLoading && !role.canPostJobs) {
+    return (
+      <ResponsiveLayout>
+        <section className="mx-auto max-w-3xl px-4 sm:px-6 py-12 sm:py-20">
+          <h1 className="font-display font-black text-3xl md:text-4xl tracking-tight">Post a job</h1>
+          <div className="mt-6">
+            {role.isFreelancer ? (
+              <RoleNotice
+                title="Freelancer accounts can't post jobs"
+                body="You're signed in with a freelancer account, which is for finding and bidding on work. Add a client (or anonymous) account to hire on WORK CHAIN — your reputation and wallet stay the same."
+                actionLabel="Add a client account"
+                actionTo="/dashboard/premium"
+              />
+            ) : (
+              <RoleNotice
+                title="Choose an account type first"
+                body="Pick a client or anonymous account to start hiring. Freelancer accounts are limited to applying for work."
+                actionLabel="Open dashboard"
+                actionTo="/dashboard"
+              />
+            )}
+          </div>
+        </section>
+      </ResponsiveLayout>
+    );
+  }
+
   return (
     <ResponsiveLayout>
       <section className="mx-auto max-w-3xl px-4 sm:px-6 py-8 sm:py-12">
@@ -110,6 +137,7 @@ function PostJobPage() {
             <UserConnectButton />
           </div>
         )}
+
 
         <form onSubmit={onSubmit} className="mt-8 space-y-6 rounded-2xl border border-border bg-card p-6">
           {/* Basic Information */}
