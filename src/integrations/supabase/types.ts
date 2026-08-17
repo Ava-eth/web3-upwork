@@ -470,6 +470,105 @@ export type Database = {
           },
         ]
       }
+      custodial_balances: {
+        Row: {
+          amount: number
+          chain_id: number
+          id: string
+          owner_address: string
+          token_symbol: string
+          updated_at: string
+        }
+        Insert: {
+          amount?: number
+          chain_id: number
+          id?: string
+          owner_address: string
+          token_symbol: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          chain_id?: number
+          id?: string
+          owner_address?: string
+          token_symbol?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      custodial_transactions: {
+        Row: {
+          amount: number
+          chain_id: number | null
+          created_at: string
+          id: string
+          kind: string
+          note: string | null
+          owner_address: string
+          status: string
+          token_symbol: string | null
+          tx_hash: string | null
+          work_delta: number
+        }
+        Insert: {
+          amount?: number
+          chain_id?: number | null
+          created_at?: string
+          id?: string
+          kind: string
+          note?: string | null
+          owner_address: string
+          status?: string
+          token_symbol?: string | null
+          tx_hash?: string | null
+          work_delta?: number
+        }
+        Update: {
+          amount?: number
+          chain_id?: number | null
+          created_at?: string
+          id?: string
+          kind?: string
+          note?: string | null
+          owner_address?: string
+          status?: string
+          token_symbol?: string | null
+          tx_hash?: string | null
+          work_delta?: number
+        }
+        Relationships: []
+      }
+      custodial_wallets: {
+        Row: {
+          created_at: string
+          deposit_address: string
+          encrypted_key: string
+          id: string
+          imported: boolean
+          label: string | null
+          owner_address: string
+        }
+        Insert: {
+          created_at?: string
+          deposit_address: string
+          encrypted_key: string
+          id?: string
+          imported?: boolean
+          label?: string | null
+          owner_address: string
+        }
+        Update: {
+          created_at?: string
+          deposit_address?: string
+          encrypted_key?: string
+          id?: string
+          imported?: boolean
+          label?: string | null
+          owner_address?: string
+        }
+        Relationships: []
+      }
       escrow_events: {
         Row: {
           actor_address: string
@@ -1278,6 +1377,8 @@ export type Database = {
         Row: {
           bid_usdc: number
           created_at: string
+          fee_refundable: boolean
+          fee_work: number
           freelancer_address: string
           id: string
           job_id: string
@@ -1288,6 +1389,8 @@ export type Database = {
         Insert: {
           bid_usdc?: number
           created_at?: string
+          fee_refundable?: boolean
+          fee_work?: number
           freelancer_address: string
           id?: string
           job_id: string
@@ -1298,6 +1401,8 @@ export type Database = {
         Update: {
           bid_usdc?: number
           created_at?: string
+          fee_refundable?: boolean
+          fee_work?: number
           freelancer_address?: string
           id?: string
           job_id?: string

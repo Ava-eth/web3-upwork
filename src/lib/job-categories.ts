@@ -14,7 +14,8 @@ export type JobCategory =
   | 'security'
   | 'legal'
   | 'finance'
-  | 'data';
+  | 'data'
+  | 'ai';
 
 export interface JobTitle {
   id: string;
@@ -484,6 +485,256 @@ export const JOB_TITLES: JobTitle[] = [
     commonSkills: ['Accounting', 'Crypto Taxes', 'Bookkeeping', 'Compliance'],
     description: 'Manage crypto accounting and taxes'
   },
+
+  // ============================================
+  // EXECUTIVE / FOUNDING (expanded)
+  // ============================================
+  {
+    id: 'ceo',
+    title: 'Chief Executive Officer (CEO)',
+    category: 'leadership',
+    level: 'executive',
+    avgSalary: { min: 180000, max: 500000 },
+    commonSkills: ['Vision', 'Fundraising', 'Governance', 'Go-to-market'],
+    description: 'Own protocol vision, fundraising and governance'
+  },
+  {
+    id: 'cio',
+    title: 'Chief Information Officer (CIO)',
+    category: 'leadership',
+    level: 'executive',
+    avgSalary: { min: 150000, max: 320000 },
+    commonSkills: ['IT Strategy', 'Systems', 'Security', 'Vendor Management'],
+    description: 'Own internal systems, data and IT strategy'
+  },
+  {
+    id: 'cpo',
+    title: 'Chief Product Officer (CPO)',
+    category: 'leadership',
+    level: 'executive',
+    avgSalary: { min: 160000, max: 340000 },
+    commonSkills: ['Product Strategy', 'Discovery', 'Roadmapping', 'Leadership'],
+    description: 'Own product strategy across the protocol and app'
+  },
+  {
+    id: 'cbo',
+    title: 'Chief Business / BD Officer',
+    category: 'leadership',
+    level: 'executive',
+    avgSalary: { min: 140000, max: 320000 },
+    commonSkills: ['Partnerships', 'Negotiation', 'Ecosystem', 'Revenue'],
+    description: 'Own partnerships, listings and revenue lines'
+  },
+  {
+    id: 'chief-of-staff',
+    title: 'Chief of Staff',
+    category: 'leadership',
+    level: 'lead',
+    avgSalary: { min: 110000, max: 220000 },
+    commonSkills: ['Operations', 'Strategy', 'Comms', 'Execution'],
+    description: 'Run founder-level execution and cross-team priorities'
+  },
+  {
+    id: 'head-of-ai',
+    title: 'Head of AI',
+    category: 'leadership',
+    level: 'executive',
+    avgSalary: { min: 170000, max: 380000 },
+    commonSkills: ['AI Strategy', 'LLMs', 'MLOps', 'Team Building'],
+    description: 'Own AI strategy, agents and internal automation'
+  },
+
+  // ============================================
+  // TOKEN LAUNCH & CAPITAL MARKETS
+  // ============================================
+  {
+    id: 'ico-manager',
+    title: 'ICO / IDO Launch Manager',
+    category: 'finance',
+    level: 'senior',
+    avgSalary: { min: 90000, max: 220000 },
+    commonSkills: ['Token Launch', 'Launchpads', 'Whitelists', 'Investor Relations'],
+    description: 'Run token sale rounds end to end across launchpads'
+  },
+  {
+    id: 'ido-community-lead',
+    title: 'IDO Community & Whitelist Lead',
+    category: 'community',
+    level: 'mid',
+    avgSalary: { min: 45000, max: 110000 },
+    commonSkills: ['Whitelist Ops', 'Discord', 'Zealy', 'Sybil Screening'],
+    description: 'Run sale whitelists, quests and sybil screening'
+  },
+  {
+    id: 'market-maker',
+    title: 'Market Maker / Liquidity Manager',
+    category: 'finance',
+    level: 'senior',
+    avgSalary: { min: 110000, max: 300000 },
+    commonSkills: ['Market Making', 'Liquidity', 'DEX/CEX Ops', 'Risk'],
+    description: 'Manage listings, liquidity depth and market making desks'
+  },
+  {
+    id: 'ir-manager',
+    title: 'Investor Relations Manager',
+    category: 'finance',
+    level: 'senior',
+    avgSalary: { min: 90000, max: 190000 },
+    commonSkills: ['Fundraising', 'Data Rooms', 'Reporting', 'VC Relations'],
+    description: 'Manage VC pipeline, data rooms and investor reporting'
+  },
+
+  // ============================================
+  // AI & AUTOMATION (new-economy roles)
+  // ============================================
+  {
+    id: 'ai-automation-engineer',
+    title: 'AI Automation Engineer',
+    category: 'ai',
+    level: 'mid',
+    avgSalary: { min: 80000, max: 180000 },
+    commonSkills: ['n8n', 'Zapier', 'Make', 'APIs', 'Python'],
+    description: 'Build automated workflows that replace manual ops'
+  },
+  {
+    id: 'ai-agent-developer',
+    title: 'AI Agent Developer',
+    category: 'ai',
+    level: 'senior',
+    avgSalary: { min: 110000, max: 240000 },
+    commonSkills: ['LangGraph', 'Tool Calling', 'Vector DBs', 'TypeScript', 'Evals'],
+    description: 'Ship autonomous agents with tools, memory and guardrails'
+  },
+  {
+    id: 'prompt-engineer',
+    title: 'Prompt / Context Engineer',
+    category: 'ai',
+    level: 'mid',
+    avgSalary: { min: 70000, max: 160000 },
+    commonSkills: ['Prompting', 'Evals', 'RAG', 'Model Routing'],
+    description: 'Design prompts, context pipelines and evaluation suites'
+  },
+  {
+    id: 'llmops-engineer',
+    title: 'LLMOps / Inference Engineer',
+    category: 'ai',
+    level: 'senior',
+    avgSalary: { min: 120000, max: 250000 },
+    commonSkills: ['vLLM', 'GPU Infra', 'Observability', 'Cost Optimisation'],
+    description: 'Run model serving, routing, caching and cost control'
+  },
+  {
+    id: 'ml-engineer',
+    title: 'Machine Learning Engineer',
+    category: 'ai',
+    level: 'senior',
+    avgSalary: { min: 120000, max: 260000 },
+    commonSkills: ['PyTorch', 'Fine-tuning', 'Embeddings', 'MLOps'],
+    description: 'Train, fine-tune and deploy models in production'
+  },
+  {
+    id: 'ai-data-curator',
+    title: 'AI Data Curator / Annotator',
+    category: 'ai',
+    level: 'entry',
+    avgSalary: { min: 25000, max: 70000 },
+    commonSkills: ['Labeling', 'Data QA', 'Taxonomies', 'RLHF'],
+    description: 'Curate, label and QA training and eval datasets'
+  },
+  {
+    id: 'ai-red-teamer',
+    title: 'AI Red Teamer / Safety Analyst',
+    category: 'ai',
+    level: 'mid',
+    avgSalary: { min: 80000, max: 190000 },
+    commonSkills: ['Adversarial Testing', 'Jailbreaks', 'Policy', 'Evals'],
+    description: 'Stress-test models and agents for unsafe behaviour'
+  },
+  {
+    id: 'ai-content-producer',
+    title: 'AI Content Producer',
+    category: 'ai',
+    level: 'mid',
+    avgSalary: { min: 45000, max: 120000 },
+    commonSkills: ['Generative Video', 'Midjourney', 'Editing', 'Brand Voice'],
+    description: 'Produce AI-assisted video, image and copy at scale'
+  },
+  {
+    id: 'no-code-automator',
+    title: 'No-Code Builder / Automator',
+    category: 'ai',
+    level: 'entry',
+    avgSalary: { min: 35000, max: 95000 },
+    commonSkills: ['Airtable', 'Notion', 'Webflow', 'Zapier', 'Sheets'],
+    description: 'Assemble internal tools and automations without code'
+  },
+  {
+    id: 'ai-solutions-consultant',
+    title: 'AI Solutions Consultant',
+    category: 'ai',
+    level: 'senior',
+    avgSalary: { min: 90000, max: 200000 },
+    commonSkills: ['Discovery', 'Process Mapping', 'Automation ROI', 'Delivery'],
+    description: 'Map business processes to AI and automation delivery'
+  },
+
+  // ============================================
+  // MARKETING & REVENUE (expanded)
+  // ============================================
+  {
+    id: 'smm',
+    title: 'Social Media Manager (SMM)',
+    category: 'marketing',
+    level: 'mid',
+    avgSalary: { min: 40000, max: 100000 },
+    commonSkills: ['X/Twitter', 'Threads', 'Short-form Video', 'Scheduling'],
+    description: 'Own daily social output, engagement and reporting'
+  },
+  {
+    id: 'content-strategist',
+    title: 'Content Strategist',
+    category: 'marketing',
+    level: 'senior',
+    avgSalary: { min: 70000, max: 150000 },
+    commonSkills: ['Editorial Strategy', 'SEO', 'Narrative', 'Distribution'],
+    description: 'Own the editorial engine and narrative distribution'
+  },
+  {
+    id: 'growth-engineer',
+    title: 'Growth Engineer',
+    category: 'marketing',
+    level: 'senior',
+    avgSalary: { min: 100000, max: 200000 },
+    commonSkills: ['Experimentation', 'Analytics', 'Automation', 'Full-stack'],
+    description: 'Build growth loops, funnels and lifecycle automation'
+  },
+  {
+    id: 'revops',
+    title: 'RevOps / GTM Automation Lead',
+    category: 'marketing',
+    level: 'senior',
+    avgSalary: { min: 90000, max: 180000 },
+    commonSkills: ['CRM', 'Attribution', 'Automation', 'Forecasting'],
+    description: 'Wire the revenue stack and automate go-to-market ops'
+  },
+  {
+    id: 'video-editor',
+    title: 'Video Editor / Motion Designer',
+    category: 'design',
+    level: 'mid',
+    avgSalary: { min: 40000, max: 110000 },
+    commonSkills: ['Premiere', 'After Effects', 'Short-form', 'Sound Design'],
+    description: 'Edit launch videos, explainers and short-form clips'
+  },
+  {
+    id: 'bd-lead',
+    title: 'Business Development Lead',
+    category: 'marketing',
+    level: 'senior',
+    avgSalary: { min: 80000, max: 200000 },
+    commonSkills: ['Pipeline', 'Partnerships', 'Negotiation', 'Ecosystem'],
+    description: 'Open partnerships, integrations and revenue channels'
+  },
 ];
 
 // Category metadata
@@ -551,6 +802,11 @@ export const JOB_CATEGORIES: Record<JobCategory, {
     label: 'Data & Analytics',
     description: 'Data analysis, ML, on-chain analytics',
     icon: '📈'
+  },
+  ai: {
+    label: 'AI & Automation',
+    description: 'Agents, automation, prompt and ML engineering',
+    icon: '🤖'
   }
 };
 
