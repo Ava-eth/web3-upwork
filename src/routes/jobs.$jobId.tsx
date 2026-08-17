@@ -9,13 +9,14 @@ import { ResponsiveLayout } from "@/components/responsive-layout";
 import {
   getJob,
   listProposalsForJob,
-  submitProposal,
   shortAddress,
   normalizeAddress,
 } from "@/lib/marketplace";
 import { openWalletError } from "@/components/wallet-error-modal";
 import { RoleNotice } from "@/components/role-notice";
 import { useAccountRole } from "@/hooks/use-account-role";
+import { useServerFn } from "@tanstack/react-start";
+import { applyToJob, applyCost } from "@/lib/wallet.functions";
 
 
 export const Route = createFileRoute("/jobs/$jobId")({
@@ -73,13 +74,25 @@ function JobDetailPage() {
   const [bid, setBid] = useState("");
   const [error, setError] = useState<string | null>(null);
 
+  const runApply = useServerFn(applyToJob);
+  const runApplyCost = useServerFn(applyCost);
+
+  const { data: cost } = useQuery({
+    queryKey: ["apply-cost", address],
+    queryFn: () => runApplyCost({ data: { wallet: address! } }),
+    enabled: !!address && role.canApply,
+  });
+
   const submit = useMutation({
-    mutationFn: submitProposal,
+    mutationFn: (v: { job_id: string; freelancer_address: string; message: string; bid_usdc: number }) =>
+      runApply({ data: { wallet: v.freelancer_address, jobId: v.job_id, message: v.message, bidUsdc: v.bid_usdc } }),
     onSuccess: () => {
       setMessage("");
       setBid("");
       setError(null);
       qc.invalidateQueries({ queryKey: ["proposals", jobId] });
+      qc.invalidateQueries({ queryKey: ["apply-cost", address] });
+      qc.invalidateQueries({ queryKey: ["custodial-wallet", address] });
     },
     onError: (e: Error) => setError(e.message),
   });
