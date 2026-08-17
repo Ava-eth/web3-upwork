@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useAccount, useReadContracts, useSwitchChain, useWriteContract, useWaitForTransactionReceipt } from "wagmi";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, Coins, Droplets, Loader2, ShieldCheck, Wallet } from "lucide-react";
+import { ArrowDown, Droplets, Loader2, ShieldCheck, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { UserConnectButton } from "@/components/wallet-error-modal";
@@ -42,26 +42,20 @@ function GetWorkPage() {
 
   return (
     <ResponsiveLayout>
-      <div className="mx-auto max-w-5xl px-4 sm:px-6 py-10 sm:py-16">
-        <header className="text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold shadow-sm">
-            <Coins className="h-3.5 w-3.5" /> WORK settlement
+      <div className="mx-auto w-full max-w-[480px] px-4 py-10 sm:py-14">
+        <div className="rounded-3xl border border-border bg-card shadow-[0_8px_30px_-12px_rgba(0,0,0,0.18)] overflow-hidden">
+          <div className="border-b border-border px-5 pt-5 pb-4 text-center">
+            <h1 className="font-display font-black text-xl tracking-tight">Get WORK</h1>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Swap from any settlement chain, or claim testnet WORK
+            </p>
+            <div className="mt-4 inline-flex w-full rounded-2xl bg-muted/60 p-1">
+              <TabButton active={tab === "swap"} onClick={() => setTab("swap")} icon={<ArrowDown className="h-4 w-4" />} label="Swap" />
+              <TabButton active={tab === "faucet"} onClick={() => setTab("faucet")} icon={<Droplets className="h-4 w-4" />} label="Faucet" />
+            </div>
           </div>
-          <h1 className="mt-5 font-display font-black text-3xl sm:text-5xl tracking-tight">Get WORK</h1>
-          <p className="mt-3 text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            Bring value in from any settlement chain and receive WORK at the protocol rate, or pull testnet WORK from
-            the Sepolia WorkChain faucet while you build.
-          </p>
-        </header>
-
-        <div className="mt-8 flex justify-center">
-          <div className="inline-flex rounded-2xl border border-border bg-card p-1 shadow-sm">
-            <TabButton active={tab === "swap"} onClick={() => setTab("swap")} icon={<ArrowDown className="h-4 w-4" />} label="Swap" />
-            <TabButton active={tab === "faucet"} onClick={() => setTab("faucet")} icon={<Droplets className="h-4 w-4" />} label="Testnet faucet" />
-          </div>
+          <div className="p-5">{tab === "swap" ? <SwapPanel /> : <FaucetPanel />}</div>
         </div>
-
-        <div className="mt-8">{tab === "swap" ? <SwapPanel /> : <FaucetPanel />}</div>
       </div>
     </ResponsiveLayout>
   );
@@ -72,8 +66,8 @@ function TabButton({ active, onClick, icon, label }: { active: boolean; onClick:
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
-        active ? "bg-foreground text-background shadow-sm" : "text-muted-foreground hover:text-foreground"
+      className={`flex-1 inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+        active ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
       }`}
     >
       {icon}
@@ -81,6 +75,7 @@ function TabButton({ active, onClick, icon, label }: { active: boolean; onClick:
     </button>
   );
 }
+
 
 function SwapPanel() {
   const { address, isConnected, chainId } = useAccount();
@@ -183,146 +178,130 @@ function SwapPanel() {
 
   if (!isConnected) {
     return (
-      <Card className="text-center">
+      <div className="text-center py-6">
         <Wallet className="mx-auto h-8 w-8 text-muted-foreground" />
-        <h2 className="mt-4 font-display font-bold text-xl">Connect a wallet to swap</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          We read your balances across Base, Ethereum, Polygon, Arbitrum and Optimism.
+        <h2 className="mt-4 font-display font-bold text-base">Connect a wallet to swap</h2>
+        <p className="mt-1.5 text-xs text-muted-foreground">
+          We read balances across Base, Ethereum, Polygon, Arbitrum and Optimism.
         </p>
-        <div className="mt-6 flex justify-center">
+        <div className="mt-5 flex justify-center">
           <UserConnectButton />
         </div>
-      </Card>
+      </div>
     );
   }
 
   return (
-    <div className="grid lg:grid-cols-[1fr_320px] gap-6">
-      <Card>
+    <div>
+      <div className="rounded-2xl bg-muted/50 p-4">
+        <div className="flex items-center justify-between gap-2">
+          <select
+            value={selectedChainId}
+            onChange={(e) => {
+              const id = Number(e.target.value);
+              setSelectedChainId(id);
+              const c = SETTLEMENT_CHAINS.find((x) => x.id === id)!;
+              if (!c.tokens.some((t) => t.symbol === tokenSymbol)) setTokenSymbol(c.tokens[0]!.symbol);
+            }}
+            className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold outline-none"
+          >
+            {SETTLEMENT_CHAINS.map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
+          <select
+            value={token.symbol}
+            onChange={(e) => setTokenSymbol(e.target.value)}
+            className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-bold outline-none"
+          >
+            {chain.tokens.map((t) => (
+              <option key={t.symbol} value={t.symbol}>{t.symbol}</option>
+            ))}
+          </select>
+        </div>
+        <input
+          value={amount}
+          onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
+          inputMode="decimal"
+          placeholder="0.0"
+          className="mt-3 w-full bg-transparent text-3xl font-display font-black outline-none placeholder:text-muted-foreground/50"
+        />
+        <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
+          <span>≈ ${(amountNum || 0).toFixed(2)}</span>
+          <button
+            type="button"
+            className="font-semibold hover:text-foreground transition"
+            onClick={() => setAmount(String(selectedBalanceNum))}
+          >
+            Balance: {balancesLoading ? "…" : formatUnitsFixed(selectedBalance, token.decimals)}
+          </button>
+        </div>
+      </div>
+
+      <div className="relative h-2">
+        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-xl border-4 border-card bg-muted p-1.5">
+          <ArrowDown className="h-3.5 w-3.5" />
+        </div>
+      </div>
+
+      <div className="rounded-2xl bg-muted/50 p-4">
         <div className="flex items-center justify-between">
-          <h2 className="font-display font-bold text-lg">Swap to WORK</h2>
-          <span className="text-xs text-muted-foreground">1 WORK = ${WORK_PRICE_USD.toFixed(2)}</span>
+          <span className="text-[11px] text-muted-foreground">You receive</span>
+          <span className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-bold">WORK</span>
         </div>
+        <div className="mt-3 text-3xl font-display font-black">{quote.work.toFixed(2)}</div>
+      </div>
 
-        <div className="mt-5 grid sm:grid-cols-2 gap-3">
-          <Field label="Settlement network">
-            <select
-              value={selectedChainId}
-              onChange={(e) => {
-                const id = Number(e.target.value);
-                setSelectedChainId(id);
-                const c = SETTLEMENT_CHAINS.find((x) => x.id === id)!;
-                if (!c.tokens.some((t) => t.symbol === tokenSymbol)) setTokenSymbol(c.tokens[0]!.symbol);
-              }}
-              className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm"
-            >
-              {SETTLEMENT_CHAINS.map((c) => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Token">
-            <select
-              value={token.symbol}
-              onChange={(e) => setTokenSymbol(e.target.value)}
-              className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm"
-            >
-              {chain.tokens.map((t) => (
-                <option key={t.symbol} value={t.symbol}>{t.symbol}</option>
-              ))}
-            </select>
-          </Field>
-        </div>
+      <dl className="mt-4 space-y-1.5 text-[11px] text-muted-foreground">
+        <Row label="Rate" value={`1 ${token.symbol} = ${(1 / WORK_PRICE_USD).toFixed(2)} WORK`} />
+        <Row label={`Protocol fee (${SWAP_FEE_BPS / 100}%)`} value={`$${quote.fee.toFixed(2)}`} />
+        <Row label="Net settled" value={`$${quote.net.toFixed(2)}`} />
+      </dl>
 
-        <div className="mt-4 rounded-2xl border border-border bg-muted/30 p-4">
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>You pay</span>
-            <button
-              type="button"
-              className="font-semibold hover:text-foreground transition"
-              onClick={() => setAmount(String(selectedBalanceNum))}
-            >
-              Balance: {balancesLoading ? "…" : formatUnitsFixed(selectedBalance, token.decimals)} {token.symbol}
-            </button>
-          </div>
-          <input
-            value={amount}
-            onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
-            inputMode="decimal"
-            placeholder="0.00"
-            className="mt-2 w-full bg-transparent text-3xl font-display font-black outline-none"
-          />
-        </div>
+      <button
+        type="button"
+        disabled={swap.isPending || !(amountNum > 0) || insufficient}
+        onClick={() => swap.mutate()}
+        className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-primary text-primary-foreground px-5 py-3.5 text-sm font-bold shadow-sm hover:shadow-md transition disabled:opacity-50"
+      >
+        {swap.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+        {!(amountNum > 0) ? "Enter an amount" : insufficient ? `Insufficient ${token.symbol}` : "Swap"}
+      </button>
+      {receipt.isLoading && <p className="mt-2 text-center text-[11px] text-muted-foreground">Waiting for confirmation…</p>}
 
-        <div className="my-3 flex justify-center">
-          <div className="rounded-full border border-border bg-card p-2 shadow-sm">
-            <ArrowDown className="h-4 w-4" />
-          </div>
-        </div>
+      <details className="mt-5 rounded-2xl border border-border bg-muted/30 px-4 py-3 text-sm">
+        <summary className="cursor-pointer text-xs font-semibold">Your settlement balances</summary>
+        <ul className="mt-3 space-y-1.5 text-xs">
+          {flatTokens.map(({ chain: c, token: t }) => (
+            <li key={`${c.id}-${t.symbol}`} className="flex items-center justify-between">
+              <span className="text-muted-foreground">{c.name} · {t.symbol}</span>
+              <span className="font-mono">{formatUnitsFixed(balanceOf(c.id, t.symbol), t.decimals)}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
 
-        <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
-          <div className="text-xs text-muted-foreground">You receive</div>
-          <div className="mt-2 text-3xl font-display font-black">
-            {quote.work.toFixed(2)} <span className="text-primary text-xl">WORK</span>
-          </div>
-        </div>
-
-        <dl className="mt-4 space-y-1.5 text-xs text-muted-foreground">
-          <Row label={`Protocol fee (${SWAP_FEE_BPS / 100}%)`} value={`$${quote.fee.toFixed(2)}`} />
-          <Row label="Net settled" value={`$${quote.net.toFixed(2)}`} />
-          <Row label="Rate" value={`1 ${token.symbol} = ${(1 / WORK_PRICE_USD).toFixed(2)} WORK`} />
-        </dl>
-
-        <button
-          type="button"
-          disabled={swap.isPending || !(amountNum > 0) || insufficient}
-          onClick={() => swap.mutate()}
-          className="mt-5 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-foreground text-background px-5 py-3 text-sm font-bold shadow-sm hover:shadow-md hover:-translate-y-px transition disabled:opacity-50 disabled:translate-y-0"
-        >
-          {swap.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-          {insufficient ? `Insufficient ${token.symbol}` : `Swap for WORK`}
-        </button>
-        {receipt.isLoading && <p className="mt-2 text-center text-xs text-muted-foreground">Waiting for confirmation…</p>}
-        <p className="mt-3 text-center text-[11px] text-muted-foreground">
-          Funds settle to the protocol treasury on {chain.name}. WORK is credited to your WorkChain balance and becomes
-          transferable on the L2 at mainnet genesis.
-        </p>
-      </Card>
-
-      <div className="space-y-6">
-        <Card>
-          <h3 className="font-bold text-sm">Your settlement balances</h3>
-          <ul className="mt-3 space-y-2 text-sm">
-            {flatTokens.map(({ chain: c, token: t }) => (
-              <li key={`${c.id}-${t.symbol}`} className="flex items-center justify-between">
-                <span className="text-muted-foreground">{c.name} · {t.symbol}</span>
-                <span className="font-mono">{formatUnitsFixed(balanceOf(c.id, t.symbol), t.decimals)}</span>
+      <details className="mt-2 rounded-2xl border border-border bg-muted/30 px-4 py-3 text-sm">
+        <summary className="cursor-pointer text-xs font-semibold">Recent swaps</summary>
+        {history.length === 0 ? (
+          <p className="mt-2 text-xs text-muted-foreground">No swaps yet.</p>
+        ) : (
+          <ul className="mt-3 space-y-1.5 text-xs">
+            {history.map((h) => (
+              <li key={h.id as string} className="flex items-center justify-between">
+                <span className="text-muted-foreground">
+                  {Number(h.amount_in).toFixed(2)} {h.token_symbol as string}
+                </span>
+                <span className="font-mono">+{Number(h.work_out).toFixed(2)} WORK</span>
               </li>
             ))}
           </ul>
-        </Card>
-
-        <Card>
-          <h3 className="font-bold text-sm">Recent swaps</h3>
-          {history.length === 0 ? (
-            <p className="mt-2 text-sm text-muted-foreground">No swaps yet.</p>
-          ) : (
-            <ul className="mt-3 space-y-2 text-sm">
-              {history.map((h) => (
-                <li key={h.id as string} className="flex items-center justify-between">
-                  <span className="text-muted-foreground">
-                    {Number(h.amount_in).toFixed(2)} {h.token_symbol as string}
-                  </span>
-                  <span className="font-mono">+{Number(h.work_out).toFixed(2)} WORK</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      </div>
+        )}
+      </details>
     </div>
   );
 }
+
 
 function FaucetPanel() {
   const { address, isConnected } = useAccount();
@@ -345,73 +324,60 @@ function FaucetPanel() {
   });
 
   return (
-    <div className="grid lg:grid-cols-[1fr_320px] gap-6">
-      <Card>
+    <div>
+      <div className="rounded-2xl bg-muted/50 p-4">
         <div className="flex items-center gap-2">
-          <Droplets className="h-5 w-5 text-primary" />
-          <h2 className="font-display font-bold text-lg">Sepolia WorkChain faucet</h2>
+          <Droplets className="h-4 w-4 text-primary" />
+          <h2 className="font-display font-bold text-sm">Sepolia WorkChain faucet</h2>
         </div>
-        <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-          Claim <strong>1 testnet WORK</strong> per day. Limited to one claim per wallet and per network address every
-          24 hours so the testnet supply stays usable for everyone.
+        <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
+          Claim <strong>1 testnet WORK</strong> per day — one claim per wallet and per network address every 24 hours.
         </p>
+      </div>
 
-        {!isConnected ? (
-          <div className="mt-6 flex justify-center"><UserConnectButton /></div>
-        ) : (
-          <div className="mt-6">
-            <div className="rounded-2xl border border-border bg-muted/30 p-4 text-sm">
-              {isLoading ? (
-                <span className="text-muted-foreground">Checking eligibility…</span>
-              ) : status?.eligible ? (
-                <span className="inline-flex items-center gap-2 font-semibold text-primary">
-                  <ShieldCheck className="h-4 w-4" /> Eligible — 1 WORK available
-                </span>
-              ) : (
-                <span className="text-muted-foreground">
-                  {status?.reason}. Next claim{" "}
-                  {status?.nextClaimAt ? new Date(status.nextClaimAt).toLocaleString() : "in 24 hours"}.
-                </span>
-              )}
-            </div>
-            <button
-              type="button"
-              disabled={!status?.eligible || claim.isPending}
-              onClick={() => claim.mutate()}
-              className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground px-5 py-3 text-sm font-bold shadow-sm hover:shadow-md hover:-translate-y-px transition disabled:opacity-50 disabled:translate-y-0"
-            >
-              {claim.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              Claim 1 testnet WORK
-            </button>
+      {!isConnected ? (
+        <div className="mt-4 flex justify-center"><UserConnectButton /></div>
+      ) : (
+        <>
+          <div className="mt-3 rounded-2xl border border-border p-4 text-xs">
+            {isLoading ? (
+              <span className="text-muted-foreground">Checking eligibility…</span>
+            ) : status?.eligible ? (
+              <span className="inline-flex items-center gap-2 font-semibold text-primary">
+                <ShieldCheck className="h-4 w-4" /> Eligible — 1 WORK available
+              </span>
+            ) : (
+              <span className="text-muted-foreground">
+                {status?.reason}. Next claim{" "}
+                {status?.nextClaimAt ? new Date(status.nextClaimAt).toLocaleString() : "in 24 hours"}.
+              </span>
+            )}
           </div>
-        )}
-      </Card>
+          <button
+            type="button"
+            disabled={!status?.eligible || claim.isPending}
+            onClick={() => claim.mutate()}
+            className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-primary text-primary-foreground px-5 py-3.5 text-sm font-bold shadow-sm hover:shadow-md transition disabled:opacity-50"
+          >
+            {claim.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+            Claim 1 testnet WORK
+          </button>
+        </>
+      )}
 
-      <Card>
-        <h3 className="font-bold text-sm">Faucet rules</h3>
-        <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+      <details className="mt-5 rounded-2xl border border-border bg-muted/30 px-4 py-3">
+        <summary className="cursor-pointer text-xs font-semibold">Faucet rules</summary>
+        <ul className="mt-3 space-y-1.5 text-xs text-muted-foreground">
           <li>1 WORK per wallet per 24 hours</li>
           <li>1 claim per network address per 24 hours</li>
           <li>Testnet WORK carries no market value</li>
           <li>Abuse resets eligibility for the wallet</li>
         </ul>
-      </Card>
+      </details>
     </div>
   );
 }
 
-function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <div className={`rounded-2xl border border-border bg-card p-6 shadow-sm ${className}`}>{children}</div>;
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="block">
-      <span className="text-xs font-semibold text-muted-foreground">{label}</span>
-      <div className="mt-1.5">{children}</div>
-    </label>
-  );
-}
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
