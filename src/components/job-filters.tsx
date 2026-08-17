@@ -192,7 +192,7 @@ export function JobFilters({ onFilterChange }: JobFiltersProps) {
                   />
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-medium truncate">
-                      {cat.icon} {cat.label}
+                      {cat.label}
                     </div>
                     <div className="text-xs text-muted-foreground truncate">
                       {cat.description}
