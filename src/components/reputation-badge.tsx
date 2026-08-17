@@ -1,6 +1,6 @@
 import { tierColor, tierLabel, type BadgeTier } from "@/lib/reputation";
 import { cn } from "@/lib/utils";
-import { Star, Shield, Award, Sparkles } from "lucide-react";
+import { Star, Shield, Award, BadgeCheck } from "lucide-react";
 
 export function ReputationBadge({
   tier,
@@ -15,7 +15,7 @@ export function ReputationBadge({
 }) {
   const icon =
     tier === "top_rated_plus" ? (
-      <Sparkles className="w-3.5 h-3.5" />
+      <BadgeCheck className="w-3.5 h-3.5" />
     ) : tier === "top_rated" ? (
       <Award className="w-3.5 h-3.5" />
     ) : tier === "rising_talent" ? (

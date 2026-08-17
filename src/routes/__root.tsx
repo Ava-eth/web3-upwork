@@ -13,6 +13,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { WalletProvider } from "@/components/wallet-provider";
 import { WalletErrorModal } from "@/components/wallet-error-modal";
+import { Toaster } from "@/components/ui/sonner";
 
 
 function NotFoundComponent() {
@@ -134,8 +135,10 @@ function RootComponent() {
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
         <WalletErrorModal />
+        <Toaster position="top-right" richColors />
       </WalletProvider>
 
     </QueryClientProvider>
   );
 }
+

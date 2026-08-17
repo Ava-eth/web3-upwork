@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useAccount, useReadContract, useWriteContract, useSwitchChain, useChainId, useWaitForTransactionReceipt } from "wagmi";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Crown, Check, ExternalLink, Sparkles, EyeOff, Layers } from "lucide-react";
+import { Crown, Check, ExternalLink, BadgeCheck, EyeOff, Layers } from "lucide-react";
 import {
   ERC20_TRANSFER_ABI, PREMIUM_CHAIN, PREMIUM_THRESHOLD_USDC, PREMIUM_TREASURY,
   USDC_BASE_ADDRESS, USDC_DECIMALS, unitsToUsdc, usdcToUnits,
@@ -217,7 +217,7 @@ function DashboardPremium() {
                 className="rounded-xl border border-border p-4 text-left hover:border-primary/60 transition disabled:opacity-50"
               >
                 <div className="flex items-center gap-2 font-semibold capitalize">
-                  {t === "anonymous" ? <EyeOff className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
+                  {t === "anonymous" ? <EyeOff className="h-4 w-4" /> : <BadgeCheck className="h-4 w-4" />}
                   {t}
                 </div>
                 <div className="mt-1 text-xs text-muted-foreground">Add {t} account</div>

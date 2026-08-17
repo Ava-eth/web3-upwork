@@ -514,6 +514,33 @@ export type Database = {
           },
         ]
       }
+      faucet_claims: {
+        Row: {
+          amount_work: number
+          created_at: string
+          id: string
+          ip_address: string
+          tx_hash: string | null
+          wallet_address: string
+        }
+        Insert: {
+          amount_work?: number
+          created_at?: string
+          id?: string
+          ip_address: string
+          tx_hash?: string | null
+          wallet_address: string
+        }
+        Update: {
+          amount_work?: number
+          created_at?: string
+          id?: string
+          ip_address?: string
+          tx_hash?: string | null
+          wallet_address?: string
+        }
+        Relationships: []
+      }
       freelancer_trust_scores: {
         Row: {
           appeals_filed: number | null
@@ -1632,6 +1659,39 @@ export type Database = {
           status?: string
           unlock_at?: string | null
           updated_at?: string
+        }
+        Relationships: []
+      }
+      work_swaps: {
+        Row: {
+          amount_in: number
+          chain_id: number
+          created_at: string
+          id: string
+          token_symbol: string
+          tx_hash: string
+          wallet_address: string
+          work_out: number
+        }
+        Insert: {
+          amount_in: number
+          chain_id: number
+          created_at?: string
+          id?: string
+          token_symbol: string
+          tx_hash: string
+          wallet_address: string
+          work_out: number
+        }
+        Update: {
+          amount_in?: number
+          chain_id?: number
+          created_at?: string
+          id?: string
+          token_symbol?: string
+          tx_hash?: string
+          wallet_address?: string
+          work_out?: number
         }
         Relationships: []
       }
