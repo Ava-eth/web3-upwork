@@ -157,12 +157,15 @@ function JobsPage() {
               {!isLoading && filtered.length === 0 && (
                 <div className="rounded-xl border border-dashed border-border p-8 sm:p-12 text-center">
                   <p className="text-muted-foreground mb-4">No jobs match your filters.</p>
-                  <Link 
-                    to="/post-job" 
-                    className="inline-block text-primary font-semibold hover:underline"
-                  >
-                    Be the first to post one →
-                  </Link>
+                  {!role.isFreelancer && (
+                    <Link
+                      to="/post-job"
+                      className="inline-block text-primary font-semibold hover:underline"
+                    >
+                      Be the first to post one →
+                    </Link>
+                  )}
+
                 </div>
               )}
               
