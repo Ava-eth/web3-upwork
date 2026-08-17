@@ -17,9 +17,9 @@ export function ResponsiveJobCard({ job }: ResponsiveJobCardProps) {
       params={{ jobId: job.id }}
       className="block group"
     >
-      <article className="bg-card border border-border rounded-lg p-4 sm:p-6 hover:border-primary/60 transition-all hover:shadow-lg">
+      <article className="bg-card border border-border rounded-2xl p-5 sm:p-7 transition-all hover:border-foreground/30 hover:-translate-y-0.5 hover:shadow-[0_10px_30px_-18px_rgba(0,0,0,0.45)]">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 mb-3">
+        <div className="flex items-start justify-between gap-4 mb-4">
           <div className="flex-1 min-w-0">
             <h3 className="font-bold text-lg sm:text-xl truncate group-hover:text-primary transition">
               {job.title}
