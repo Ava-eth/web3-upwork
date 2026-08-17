@@ -234,7 +234,6 @@ export async function searchTalent(term: string, limit = 40): Promise<Profile[]>
   if (error) throw error;
   const rows = (data ?? []).map(normalizeProfile);
   if (!t) return rows;
-  const lower = t.toLowerCase();
   // Include skill matches that the SQL `or` filter can't express on arrays.
   const skillMatches = await supabase
     .from("profiles")
@@ -247,10 +246,7 @@ export async function searchTalent(term: string, limit = 40): Promise<Profile[]>
     const key = normalizeAddress(p.address);
     if (seen.has(key)) return false;
     seen.add(key);
-    return (
-      !lower ||
-      true
-    );
+    return true;
   });
 }
 
