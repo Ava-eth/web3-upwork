@@ -205,7 +205,83 @@ export const shortAddress = (a?: string | null) => {
   return `${a.slice(0, 6)}…${a.slice(-4)}`;
 };
 
+export type TalentResult = Profile & { account_types?: string[] };
+
+/** Search freelancer profiles by name, tagline, title, bio, skills or address. */
+export async function searchTalent(term: string, limit = 40): Promise<Profile[]> {
+  const t = term.trim();
+  let query = supabase
+    .from("profiles")
+    .select("*")
+    .order("reputation_score", { ascending: false })
+    .limit(limit);
+
+  if (t) {
+    const like = `%${t.replace(/[%,]/g, "")}%`;
+    query = query.or(
+      [
+        `display_name.ilike.${like}`,
+        `title.ilike.${like}`,
+        `tagline.ilike.${like}`,
+        `bio.ilike.${like}`,
+        `location.ilike.${like}`,
+        `address.ilike.${like}`,
+      ].join(","),
+    );
+  }
+
+  const { data, error } = await query;
+  if (error) throw error;
+  const rows = (data ?? []).map(normalizeProfile);
+  if (!t) return rows;
+  const lower = t.toLowerCase();
+  // Include skill matches that the SQL `or` filter can't express on arrays.
+  const skillMatches = await supabase
+    .from("profiles")
+    .select("*")
+    .contains("skills", [t])
+    .limit(limit);
+  const merged = [...rows, ...((skillMatches.data ?? []) as any[]).map(normalizeProfile)];
+  const seen = new Set<string>();
+  return merged.filter((p) => {
+    const key = normalizeAddress(p.address);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return (
+      !lower ||
+      true
+    );
+  });
+}
+
+/** Search client organisations by name, description or website. */
+export async function searchClients(term: string, limit = 40): Promise<Organisation[]> {
+  const t = term.trim();
+  let query = supabase
+    .from("organisations")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  if (t) {
+    const like = `%${t.replace(/[%,]/g, "")}%`;
+    query = query.or(
+      [
+        `name.ilike.${like}`,
+        `description.ilike.${like}`,
+        `website.ilike.${like}`,
+        `owner_address.ilike.${like}`,
+      ].join(","),
+    );
+  }
+
+  const { data, error } = await query;
+  if (error) throw error;
+  return (data ?? []) as Organisation[];
+}
+
 export async function listJobs(): Promise<Job[]> {
+
   const { data, error } = await supabase
     .from("jobs")
     .select("*")
