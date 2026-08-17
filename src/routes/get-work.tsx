@@ -42,26 +42,20 @@ function GetWorkPage() {
 
   return (
     <ResponsiveLayout>
-      <div className="mx-auto max-w-5xl px-4 sm:px-6 py-10 sm:py-16">
-        <header className="text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold shadow-sm">
-            <Coins className="h-3.5 w-3.5" /> WORK settlement
+      <div className="mx-auto w-full max-w-[480px] px-4 py-10 sm:py-14">
+        <div className="rounded-3xl border border-border bg-card shadow-[0_8px_30px_-12px_rgba(0,0,0,0.18)] overflow-hidden">
+          <div className="border-b border-border px-5 pt-5 pb-4 text-center">
+            <h1 className="font-display font-black text-xl tracking-tight">Get WORK</h1>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Swap from any settlement chain, or claim testnet WORK
+            </p>
+            <div className="mt-4 inline-flex w-full rounded-2xl bg-muted/60 p-1">
+              <TabButton active={tab === "swap"} onClick={() => setTab("swap")} icon={<ArrowDown className="h-4 w-4" />} label="Swap" />
+              <TabButton active={tab === "faucet"} onClick={() => setTab("faucet")} icon={<Droplets className="h-4 w-4" />} label="Faucet" />
+            </div>
           </div>
-          <h1 className="mt-5 font-display font-black text-3xl sm:text-5xl tracking-tight">Get WORK</h1>
-          <p className="mt-3 text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            Bring value in from any settlement chain and receive WORK at the protocol rate, or pull testnet WORK from
-            the Sepolia WorkChain faucet while you build.
-          </p>
-        </header>
-
-        <div className="mt-8 flex justify-center">
-          <div className="inline-flex rounded-2xl border border-border bg-card p-1 shadow-sm">
-            <TabButton active={tab === "swap"} onClick={() => setTab("swap")} icon={<ArrowDown className="h-4 w-4" />} label="Swap" />
-            <TabButton active={tab === "faucet"} onClick={() => setTab("faucet")} icon={<Droplets className="h-4 w-4" />} label="Testnet faucet" />
-          </div>
+          <div className="p-5">{tab === "swap" ? <SwapPanel /> : <FaucetPanel />}</div>
         </div>
-
-        <div className="mt-8">{tab === "swap" ? <SwapPanel /> : <FaucetPanel />}</div>
       </div>
     </ResponsiveLayout>
   );
@@ -72,8 +66,8 @@ function TabButton({ active, onClick, icon, label }: { active: boolean; onClick:
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
-        active ? "bg-foreground text-background shadow-sm" : "text-muted-foreground hover:text-foreground"
+      className={`flex-1 inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+        active ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
       }`}
     >
       {icon}
@@ -81,6 +75,7 @@ function TabButton({ active, onClick, icon, label }: { active: boolean; onClick:
     </button>
   );
 }
+
 
 function SwapPanel() {
   const { address, isConnected, chainId } = useAccount();
