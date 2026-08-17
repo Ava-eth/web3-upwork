@@ -17,6 +17,9 @@ import {
 } from "@/lib/settlement";
 import { faucetClaim, faucetStatus } from "@/lib/faucet.functions";
 import { creditSwap, getSwapHistory } from "@/lib/swap.functions";
+import { TokenLogo } from "@/components/token-logo";
+import { CHAIN_LOGOS, fetchTokenPrices, fetchUniswapLogos, logoFor } from "@/lib/token-prices";
+import logoAsset from "@/assets/workchain-logo.png.asset.json";
 
 export const Route = createFileRoute("/get-work")({
   head: () => ({
@@ -42,7 +45,7 @@ function GetWorkPage() {
 
   return (
     <ResponsiveLayout>
-      <div className="mx-auto w-full max-w-[480px] px-4 py-10 sm:py-14">
+      <div className="mx-auto flex w-full max-w-[480px] flex-col justify-center px-4 py-10 sm:py-14 min-h-[calc(100vh-8rem)]">
         <div className="rounded-3xl border border-border bg-card shadow-[0_8px_30px_-12px_rgba(0,0,0,0.18)] overflow-hidden">
           <div className="border-b border-border px-5 pt-5 pb-4 text-center">
             <h1 className="font-display font-black text-xl tracking-tight">Get WORK</h1>
@@ -116,18 +119,46 @@ function SwapPanel() {
     [],
   );
 
+  // Live market data: CoinGecko for prices, the Uniswap token list for logos.
+  const symbols = useMemo(() => Array.from(new Set(flatTokens.map((f) => f.token.symbol))), [flatTokens]);
+  const { data: prices } = useQuery({
+    queryKey: ["token-prices", symbols],
+    queryFn: () => fetchTokenPrices(symbols),
+    staleTime: 60_000,
+    refetchInterval: 60_000,
+  });
+  const { data: logos } = useQuery({
+    queryKey: ["uniswap-logos"],
+    queryFn: fetchUniswapLogos,
+    staleTime: 24 * 60 * 60_000,
+  });
+
+  const priceOf = (symbol: string) => prices?.[symbol] ?? 1;
+
   const balanceOf = (cid: number, symbol: string): bigint | undefined => {
     const idx = flatTokens.findIndex((f) => f.chain.id === cid && f.token.symbol === symbol);
     const res = balances?.[idx];
     return res && res.status === "success" ? (res.result as bigint) : undefined;
   };
 
+  const balanceNum = (cid: number, symbol: string, decimals: number) => {
+    const raw = balanceOf(cid, symbol);
+    return raw ? Number(raw) / 10 ** decimals : 0;
+  };
+
   const selectedBalance = balanceOf(chain.id, token.symbol);
   const selectedBalanceNum = selectedBalance ? Number(selectedBalance) / 10 ** token.decimals : 0;
 
   const amountNum = Number(amount || 0);
-  const quote = quoteWork(Number.isFinite(amountNum) ? amountNum : 0);
+  const amountUsd = (Number.isFinite(amountNum) ? amountNum : 0) * priceOf(token.symbol);
+  const quote = quoteWork(amountUsd);
   const insufficient = amountNum > selectedBalanceNum;
+
+  const totalPortfolioUsd = flatTokens.reduce(
+    (sum, f) => sum + balanceNum(f.chain.id, f.token.symbol, f.token.decimals) * priceOf(f.token.symbol),
+    0,
+  );
+
 
   const receipt = useWaitForTransactionReceipt({ hash: pendingHash, chainId: chain.id });
 
@@ -195,39 +226,45 @@ function SwapPanel() {
     <div>
       <div className="rounded-2xl bg-muted/50 p-4">
         <div className="flex items-center justify-between gap-2">
-          <select
-            value={selectedChainId}
-            onChange={(e) => {
-              const id = Number(e.target.value);
-              setSelectedChainId(id);
-              const c = SETTLEMENT_CHAINS.find((x) => x.id === id)!;
-              if (!c.tokens.some((t) => t.symbol === tokenSymbol)) setTokenSymbol(c.tokens[0]!.symbol);
-            }}
-            className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold outline-none"
-          >
-            {SETTLEMENT_CHAINS.map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
-            ))}
-          </select>
-          <select
-            value={token.symbol}
-            onChange={(e) => setTokenSymbol(e.target.value)}
-            className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-bold outline-none"
-          >
-            {chain.tokens.map((t) => (
-              <option key={t.symbol} value={t.symbol}>{t.symbol}</option>
-            ))}
-          </select>
+          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card pl-2 pr-1 py-1">
+            <TokenLogo src={CHAIN_LOGOS[chain.id]} symbol={chain.short} className="h-5 w-5" />
+            <select
+              value={selectedChainId}
+              onChange={(e) => {
+                const id = Number(e.target.value);
+                setSelectedChainId(id);
+                const c = SETTLEMENT_CHAINS.find((x) => x.id === id)!;
+                if (!c.tokens.some((t) => t.symbol === tokenSymbol)) setTokenSymbol(c.tokens[0]!.symbol);
+              }}
+              className="bg-transparent pr-1 text-xs font-semibold text-foreground outline-none"
+            >
+              {SETTLEMENT_CHAINS.map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
+          </div>
+          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card pl-2 pr-1 py-1">
+            <TokenLogo src={logoFor(logos, chain.id, token.address)} symbol={token.symbol} className="h-5 w-5" />
+            <select
+              value={token.symbol}
+              onChange={(e) => setTokenSymbol(e.target.value)}
+              className="bg-transparent pr-1 text-xs font-bold text-foreground outline-none"
+            >
+              {chain.tokens.map((t) => (
+                <option key={t.symbol} value={t.symbol}>{t.symbol}</option>
+              ))}
+            </select>
+          </div>
         </div>
         <input
           value={amount}
           onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
           inputMode="decimal"
           placeholder="0.0"
-          className="mt-3 w-full bg-transparent text-3xl font-display font-black outline-none placeholder:text-muted-foreground/50"
+          className="mt-3 w-full bg-transparent text-3xl font-display font-bold text-foreground outline-none placeholder:text-muted-foreground/60"
         />
-        <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
-          <span>≈ ${(amountNum || 0).toFixed(2)}</span>
+        <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
+          <span>≈ ${amountUsd.toFixed(2)}</span>
           <button
             type="button"
             className="font-semibold hover:text-foreground transition"
@@ -246,14 +283,17 @@ function SwapPanel() {
 
       <div className="rounded-2xl bg-muted/50 p-4">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] text-muted-foreground">You receive</span>
-          <span className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-bold">WORK</span>
+          <span className="text-xs text-muted-foreground">You receive</span>
+          <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-bold">
+            <TokenLogo src={logoAsset.url} symbol="WORK" className="h-5 w-5" /> WORK
+          </span>
         </div>
-        <div className="mt-3 text-3xl font-display font-black">{quote.work.toFixed(2)}</div>
+        <div className="mt-3 text-3xl font-display font-bold text-foreground">{quote.work.toFixed(2)}</div>
       </div>
 
-      <dl className="mt-4 space-y-1.5 text-[11px] text-muted-foreground">
-        <Row label="Rate" value={`1 ${token.symbol} = ${(1 / WORK_PRICE_USD).toFixed(2)} WORK`} />
+      <dl className="mt-4 space-y-1.5 text-xs text-muted-foreground">
+        <Row label={`${token.symbol} price`} value={prices ? `$${priceOf(token.symbol).toFixed(4)}` : "loading…"} />
+        <Row label="Rate" value={`1 ${token.symbol} = ${(priceOf(token.symbol) / WORK_PRICE_USD).toFixed(2)} WORK`} />
         <Row label={`Protocol fee (${SWAP_FEE_BPS / 100}%)`} value={`$${quote.fee.toFixed(2)}`} />
         <Row label="Net settled" value={`$${quote.net.toFixed(2)}`} />
       </dl>
@@ -267,19 +307,43 @@ function SwapPanel() {
         {swap.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
         {!(amountNum > 0) ? "Enter an amount" : insufficient ? `Insufficient ${token.symbol}` : "Swap"}
       </button>
-      {receipt.isLoading && <p className="mt-2 text-center text-[11px] text-muted-foreground">Waiting for confirmation…</p>}
+      {receipt.isLoading && <p className="mt-2 text-center text-xs text-muted-foreground">Waiting for confirmation…</p>}
 
-      <details className="mt-5 rounded-2xl border border-border bg-muted/30 px-4 py-3 text-sm">
-        <summary className="cursor-pointer text-xs font-semibold">Your settlement balances</summary>
-        <ul className="mt-3 space-y-1.5 text-xs">
-          {flatTokens.map(({ chain: c, token: t }) => (
-            <li key={`${c.id}-${t.symbol}`} className="flex items-center justify-between">
-              <span className="text-muted-foreground">{c.name} · {t.symbol}</span>
-              <span className="font-mono">{formatUnitsFixed(balanceOf(c.id, t.symbol), t.decimals)}</span>
-            </li>
-          ))}
+      <details className="mt-5 rounded-2xl border border-border bg-muted/30 px-4 py-3" open>
+        <summary className="flex cursor-pointer items-center justify-between text-xs font-semibold text-foreground">
+          <span>Your settlement balances</span>
+          <span className="font-mono">${totalPortfolioUsd.toFixed(2)}</span>
+        </summary>
+        <ul className="mt-3 space-y-2 text-xs">
+          {flatTokens.map(({ chain: c, token: t }) => {
+            const bal = balanceNum(c.id, t.symbol, t.decimals);
+            return (
+              <li key={`${c.id}-${t.symbol}`} className="flex items-center justify-between gap-3">
+                <span className="flex items-center gap-2 min-w-0">
+                  <span className="relative shrink-0">
+                    <TokenLogo src={logoFor(logos, c.id, t.address)} symbol={t.symbol} className="h-6 w-6" />
+                    <TokenLogo
+                      src={CHAIN_LOGOS[c.id]}
+                      symbol={c.short}
+                      className="absolute -bottom-1 -right-1 h-3.5 w-3.5 ring-2 ring-card"
+                    />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block font-semibold text-foreground">{t.symbol}</span>
+                    <span className="block text-muted-foreground">{c.name}</span>
+                  </span>
+                </span>
+                <span className="text-right">
+                  <span className="block font-mono text-foreground">{bal.toFixed(2)}</span>
+                  <span className="block text-muted-foreground">${(bal * priceOf(t.symbol)).toFixed(2)}</span>
+                </span>
+              </li>
+            );
+          })}
         </ul>
+        <p className="mt-3 text-[11px] text-muted-foreground">Prices via CoinGecko · logos via the Uniswap token list</p>
       </details>
+
 
       <details className="mt-2 rounded-2xl border border-border bg-muted/30 px-4 py-3 text-sm">
         <summary className="cursor-pointer text-xs font-semibold">Recent swaps</summary>
