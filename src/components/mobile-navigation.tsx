@@ -107,7 +107,12 @@ export function MobileNavigation() {
         <div className="flex items-center justify-around h-16">
           <BottomNavLink to="/" icon={<Home className="w-5 h-5" />} label="Home" isActive={isActive("/")} />
           <BottomNavLink to="/jobs" icon={<Briefcase className="w-5 h-5" />} label="Jobs" isActive={isActive("/jobs")} />
-          <BottomNavLink to="/post-job" icon={<FileText className="w-5 h-5" />} label="Post" isActive={isActive("/post-job")} />
+          {role.isFreelancer ? (
+            <BottomNavLink to="/dashboard/proposals" icon={<FileText className="w-5 h-5" />} label="Bids" isActive={isActive("/dashboard/proposals")} />
+          ) : (
+            <BottomNavLink to="/post-job" icon={<FileText className="w-5 h-5" />} label="Post" isActive={isActive("/post-job")} />
+          )}
+
           <BottomNavLink to="/dashboard" icon={<User className="w-5 h-5" />} label="Me" isActive={isActive("/dashboard")} />
         </div>
       </nav>
