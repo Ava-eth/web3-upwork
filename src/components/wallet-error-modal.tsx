@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { AlertTriangle, X } from "lucide-react";
 import { SupportFallback } from "@/components/support-fallback";
 import { useConnect, useDisconnect, useAccount } from "wagmi";
+import { useQuery } from "@tanstack/react-query";
+import { ChevronDown, LogOut, User } from "lucide-react";
+import { getProfile, shortAddress } from "@/lib/marketplace";
 
 /**
  * Global "wallet unavailable" modal - shown when wallet connection fails.
@@ -237,17 +240,10 @@ export function UserConnectButton() {
 
   if (isConnected && address) {
     return (
-      <div className="flex items-center gap-2">
-        <span className="rounded-md bg-muted px-3 py-2 text-xs font-mono">
-          {address.slice(0, 6)}…{address.slice(-4)}
-        </span>
-        <button
-          onClick={() => disconnectAsync().catch(() => {})}
-          className="rounded-md border border-border px-3 py-2 text-sm font-bold hover:bg-muted transition"
-        >
-          Disconnect
-        </button>
-      </div>
+      <WalletAccountPill
+        address={address}
+        onDisconnect={() => disconnectAsync().catch(() => {})}
+      />
     );
   }
 
@@ -270,3 +266,54 @@ export function UserConnectButton() {
 }
 
 
+
+/** Unified account control: username (or short address) + disconnect in one pill. */
+function WalletAccountPill({ address, onDisconnect }: { address: string; onDisconnect: () => void }) {
+  const [open, setOpen] = useState(false);
+  const { data: profile } = useQuery({
+    queryKey: ["profile", address],
+    queryFn: () => getProfile(address),
+    enabled: !!address,
+  });
+  const name = profile?.display_name?.trim();
+  const label = name && name.length > 0 ? name : shortAddress(address);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setOpen(false);
+    window.addEventListener("click", close);
+    return () => window.removeEventListener("click", close);
+  }, [open]);
+
+  return (
+    <div className="relative" onClick={(e) => e.stopPropagation()}>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="inline-flex max-w-[11rem] items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-sm font-semibold shadow-sm transition hover:-translate-y-px hover:shadow-md"
+      >
+        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted">
+          <User className="h-3 w-3" />
+        </span>
+        <span className={`truncate ${name ? "" : "font-mono text-xs"}`}>{label}</span>
+        <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <div className="absolute right-0 z-50 mt-2 w-56 overflow-hidden rounded-2xl border border-border bg-popover shadow-lg">
+          <div className="px-3 py-2.5 border-b border-border">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Signed in as</div>
+            <div className="mt-0.5 truncate text-sm font-semibold">{label}</div>
+            {name && <div className="truncate font-mono text-[11px] text-muted-foreground">{shortAddress(address)}</div>}
+          </div>
+          <button
+            type="button"
+            onClick={() => { setOpen(false); onDisconnect(); }}
+            className="flex w-full items-center gap-2 px-3 py-2.5 text-sm font-semibold text-left transition hover:bg-muted"
+          >
+            <LogOut className="h-4 w-4" /> Disconnect
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

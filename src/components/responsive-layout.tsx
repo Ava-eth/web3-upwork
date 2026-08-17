@@ -29,7 +29,7 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
     <div className="min-h-screen bg-background flex flex-col">
       <AccountTypeGate />
       {/* Desktop Navigation */}
-      <header className="hidden lg:block sticky top-0 z-40 bg-background/85 backdrop-blur border-b border-border">
+      <header className="hidden xl:block sticky top-0 z-40 bg-background/85 backdrop-blur border-b border-border">
         <div className="mx-auto max-w-7xl px-6">
           <div className="flex items-center justify-between h-16 gap-8">
             <Link to="/" className="flex items-center gap-2 shrink-0">
@@ -44,7 +44,7 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
               >
                 <button
                   type="button"
-                  className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 hover:bg-muted transition"
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 hover:bg-muted transition"
                   aria-expanded={productsOpen}
                 >
                   Products
@@ -76,19 +76,19 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
                 </div>
               </div>
 
-              <Link to="/network" className="rounded-xl px-3 py-2 hover:bg-muted transition" activeProps={{ className: "text-primary" }}>
+              <Link to="/network" className="whitespace-nowrap rounded-xl px-3 py-2 hover:bg-muted transition" activeProps={{ className: "text-primary" }}>
                 Docs
               </Link>
               <Link
                 to="/get-work"
-                className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 hover:bg-muted transition"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 hover:bg-muted transition"
                 activeProps={{ className: "text-primary" }}
               >
                 <CoinsIcon className="h-4 w-4" /> Get WORK
               </Link>
               <Link
                 to="/dashboard/premium"
-                className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 hover:bg-muted transition"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 hover:bg-muted transition"
                 activeProps={{ className: "text-primary" }}
               >
                 <Crown className="h-4 w-4" /> Go Pro
@@ -103,7 +103,7 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
             <div className="flex items-center gap-3">
               <Link
                 to="/dashboard"
-                className="inline-flex items-center rounded-xl bg-foreground text-background px-4 py-2 text-sm font-bold shadow-sm hover:shadow-md hover:-translate-y-px transition"
+                className="inline-flex items-center rounded-xl bg-foreground text-background whitespace-nowrap px-4 py-2 text-sm font-bold shadow-sm hover:shadow-md hover:-translate-y-px transition"
               >
                 Launch app
               </Link>
