@@ -51,16 +51,16 @@ export async function claimFaucet(wallet: string, ip: string) {
 
   const { data: profile } = await supabaseAdmin
     .from("profiles")
-    .select("wallet_address, work_balance")
-    .eq("wallet_address", address)
+    .select("address, work_balance")
+    .eq("address", address)
     .maybeSingle();
 
   const nextBalance = Number(profile?.work_balance ?? 0) + FAUCET_AMOUNT_WORK;
 
   if (profile) {
-    await supabaseAdmin.from("profiles").update({ work_balance: nextBalance }).eq("wallet_address", address);
+    await supabaseAdmin.from("profiles").update({ work_balance: nextBalance }).eq("address", address);
   } else {
-    await supabaseAdmin.from("profiles").insert({ wallet_address: address, work_balance: nextBalance });
+    await supabaseAdmin.from("profiles").insert({ address, work_balance: nextBalance });
   }
 
   await supabaseAdmin
