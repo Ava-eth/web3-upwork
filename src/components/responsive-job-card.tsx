@@ -112,7 +112,7 @@ export function ResponsiveJobCard({ job }: ResponsiveJobCardProps) {
         </div>
 
         {/* Mobile-only quick stats */}
-        <div className="flex sm:hidden items-center gap-4 mt-3 pt-3 border-t border-border text-xs text-muted-foreground">
+        <div className="flex sm:hidden items-center gap-4 mt-5 pt-5 border-t border-border text-xs text-muted-foreground">
           {job.location_type && (
             <span className="flex items-center gap-1">
               <MapPin className="w-3 h-3" />
