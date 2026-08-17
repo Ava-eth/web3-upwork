@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useRouterState, useHydrated } from "@tanstack/react-router";
-import { Menu, X, Home, Briefcase, FileText, User, Settings, LayoutDashboard, Layers, Coins } from "lucide-react";
+import { Menu, X, Home, Briefcase, FileText, User, Settings, LayoutDashboard, Layers, Coins, Blocks, Trophy, Crown } from "lucide-react";
 import { UserConnectButton } from "./wallet-error-modal";
 import { useAccount } from "wagmi";
 import { isAdminAddress } from "@/lib/admin-config";
