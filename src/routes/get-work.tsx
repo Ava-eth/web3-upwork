@@ -324,73 +324,60 @@ function FaucetPanel() {
   });
 
   return (
-    <div className="grid lg:grid-cols-[1fr_320px] gap-6">
-      <Card>
+    <div>
+      <div className="rounded-2xl bg-muted/50 p-4">
         <div className="flex items-center gap-2">
-          <Droplets className="h-5 w-5 text-primary" />
-          <h2 className="font-display font-bold text-lg">Sepolia WorkChain faucet</h2>
+          <Droplets className="h-4 w-4 text-primary" />
+          <h2 className="font-display font-bold text-sm">Sepolia WorkChain faucet</h2>
         </div>
-        <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-          Claim <strong>1 testnet WORK</strong> per day. Limited to one claim per wallet and per network address every
-          24 hours so the testnet supply stays usable for everyone.
+        <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
+          Claim <strong>1 testnet WORK</strong> per day — one claim per wallet and per network address every 24 hours.
         </p>
+      </div>
 
-        {!isConnected ? (
-          <div className="mt-6 flex justify-center"><UserConnectButton /></div>
-        ) : (
-          <div className="mt-6">
-            <div className="rounded-2xl border border-border bg-muted/30 p-4 text-sm">
-              {isLoading ? (
-                <span className="text-muted-foreground">Checking eligibility…</span>
-              ) : status?.eligible ? (
-                <span className="inline-flex items-center gap-2 font-semibold text-primary">
-                  <ShieldCheck className="h-4 w-4" /> Eligible — 1 WORK available
-                </span>
-              ) : (
-                <span className="text-muted-foreground">
-                  {status?.reason}. Next claim{" "}
-                  {status?.nextClaimAt ? new Date(status.nextClaimAt).toLocaleString() : "in 24 hours"}.
-                </span>
-              )}
-            </div>
-            <button
-              type="button"
-              disabled={!status?.eligible || claim.isPending}
-              onClick={() => claim.mutate()}
-              className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground px-5 py-3 text-sm font-bold shadow-sm hover:shadow-md hover:-translate-y-px transition disabled:opacity-50 disabled:translate-y-0"
-            >
-              {claim.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              Claim 1 testnet WORK
-            </button>
+      {!isConnected ? (
+        <div className="mt-4 flex justify-center"><UserConnectButton /></div>
+      ) : (
+        <>
+          <div className="mt-3 rounded-2xl border border-border p-4 text-xs">
+            {isLoading ? (
+              <span className="text-muted-foreground">Checking eligibility…</span>
+            ) : status?.eligible ? (
+              <span className="inline-flex items-center gap-2 font-semibold text-primary">
+                <ShieldCheck className="h-4 w-4" /> Eligible — 1 WORK available
+              </span>
+            ) : (
+              <span className="text-muted-foreground">
+                {status?.reason}. Next claim{" "}
+                {status?.nextClaimAt ? new Date(status.nextClaimAt).toLocaleString() : "in 24 hours"}.
+              </span>
+            )}
           </div>
-        )}
-      </Card>
+          <button
+            type="button"
+            disabled={!status?.eligible || claim.isPending}
+            onClick={() => claim.mutate()}
+            className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-primary text-primary-foreground px-5 py-3.5 text-sm font-bold shadow-sm hover:shadow-md transition disabled:opacity-50"
+          >
+            {claim.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+            Claim 1 testnet WORK
+          </button>
+        </>
+      )}
 
-      <Card>
-        <h3 className="font-bold text-sm">Faucet rules</h3>
-        <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+      <details className="mt-5 rounded-2xl border border-border bg-muted/30 px-4 py-3">
+        <summary className="cursor-pointer text-xs font-semibold">Faucet rules</summary>
+        <ul className="mt-3 space-y-1.5 text-xs text-muted-foreground">
           <li>1 WORK per wallet per 24 hours</li>
           <li>1 claim per network address per 24 hours</li>
           <li>Testnet WORK carries no market value</li>
           <li>Abuse resets eligibility for the wallet</li>
         </ul>
-      </Card>
+      </details>
     </div>
   );
 }
 
-function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <div className={`rounded-2xl border border-border bg-card p-6 shadow-sm ${className}`}>{children}</div>;
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="block">
-      <span className="text-xs font-semibold text-muted-foreground">{label}</span>
-      <div className="mt-1.5">{children}</div>
-    </label>
-  );
-}
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
