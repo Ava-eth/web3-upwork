@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Wallet, Coins, Shield, BadgeCheck, FileText, Clock } from "lucide-react";
+import { ArrowRight, Wallet, Coins, Shield, BadgeCheck, FileText, Clock, Zap, Globe, Scale, Server, Database, Layers } from "lucide-react";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
