@@ -17,6 +17,8 @@ import {
 } from "@/lib/settlement";
 import { faucetClaim, faucetStatus } from "@/lib/faucet.functions";
 import { creditSwap, getSwapHistory } from "@/lib/swap.functions";
+import { TokenLogo } from "@/components/token-logo";
+import { CHAIN_LOGOS, fetchTokenPrices, fetchUniswapLogos, logoFor } from "@/lib/token-prices";
 
 export const Route = createFileRoute("/get-work")({
   head: () => ({
