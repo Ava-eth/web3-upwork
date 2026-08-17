@@ -86,10 +86,10 @@ export function ResponsiveJobCard({ job }: ResponsiveJobCardProps) {
         </div>
 
         {/* Footer */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-border">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-5 border-t border-border">
           {/* Budget */}
           <div>
-            <div className="text-xl sm:text-2xl font-black text-primary">
+            <div className="text-xl sm:text-2xl font-black text-foreground">
               {job.is_salary_public ? (
                 formatSalaryRange(job.salary_range_min, job.salary_range_max, true)
               ) : (
