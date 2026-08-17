@@ -100,9 +100,9 @@ function JobsPage() {
 
   return (
     <ResponsiveLayout>
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 py-6 sm:py-12">
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 py-8 sm:py-14">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div>
             <h1 className="font-display font-black text-3xl sm:text-4xl md:text-5xl tracking-tight">
               Open jobs
@@ -130,7 +130,7 @@ function JobsPage() {
         </div>
 
         {/* Filters + Jobs Grid */}
-        <div className="flex gap-6">
+        <div className="flex gap-8 xl:gap-10">
           {/* Filters Sidebar - Hidden on mobile, shown in overlay */}
           <div className="hidden lg:block lg:w-80 shrink-0">
             <div className="sticky top-20">
@@ -141,12 +141,12 @@ function JobsPage() {
           {/* Jobs List */}
           <div className="flex-1 min-w-0">
             {/* Mobile Filter Button */}
-            <div className="lg:hidden mb-4">
+            <div className="lg:hidden mb-6">
               <JobFilters onFilterChange={setFilters} />
             </div>
 
             {/* Job Cards */}
-            <div className="space-y-4">
+            <div className="space-y-5 sm:space-y-6">
               {isLoading && (
                 <div className="text-center py-12">
                   <div className="inline-block w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mb-4" />
