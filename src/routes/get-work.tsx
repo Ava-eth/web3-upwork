@@ -118,18 +118,46 @@ function SwapPanel() {
     [],
   );
 
+  // Live market data: CoinGecko for prices, the Uniswap token list for logos.
+  const symbols = useMemo(() => Array.from(new Set(flatTokens.map((f) => f.token.symbol))), [flatTokens]);
+  const { data: prices } = useQuery({
+    queryKey: ["token-prices", symbols],
+    queryFn: () => fetchTokenPrices(symbols),
+    staleTime: 60_000,
+    refetchInterval: 60_000,
+  });
+  const { data: logos } = useQuery({
+    queryKey: ["uniswap-logos"],
+    queryFn: fetchUniswapLogos,
+    staleTime: 24 * 60 * 60_000,
+  });
+
+  const priceOf = (symbol: string) => prices?.[symbol] ?? 1;
+
   const balanceOf = (cid: number, symbol: string): bigint | undefined => {
     const idx = flatTokens.findIndex((f) => f.chain.id === cid && f.token.symbol === symbol);
     const res = balances?.[idx];
     return res && res.status === "success" ? (res.result as bigint) : undefined;
   };
 
+  const balanceNum = (cid: number, symbol: string, decimals: number) => {
+    const raw = balanceOf(cid, symbol);
+    return raw ? Number(raw) / 10 ** decimals : 0;
+  };
+
   const selectedBalance = balanceOf(chain.id, token.symbol);
   const selectedBalanceNum = selectedBalance ? Number(selectedBalance) / 10 ** token.decimals : 0;
 
   const amountNum = Number(amount || 0);
-  const quote = quoteWork(Number.isFinite(amountNum) ? amountNum : 0);
+  const amountUsd = (Number.isFinite(amountNum) ? amountNum : 0) * priceOf(token.symbol);
+  const quote = quoteWork(amountUsd);
   const insufficient = amountNum > selectedBalanceNum;
+
+  const totalPortfolioUsd = flatTokens.reduce(
+    (sum, f) => sum + balanceNum(f.chain.id, f.token.symbol, f.token.decimals) * priceOf(f.token.symbol),
+    0,
+  );
+
 
   const receipt = useWaitForTransactionReceipt({ hash: pendingHash, chainId: chain.id });
 
