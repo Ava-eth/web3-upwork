@@ -4,14 +4,17 @@ import { Menu, X, Home, Briefcase, FileText, User, Settings, LayoutDashboard, La
 import { UserConnectButton } from "./wallet-error-modal";
 import { useAccount } from "wagmi";
 import { isAdminAddress } from "@/lib/admin-config";
+import { useAccountRole } from "@/hooks/use-account-role";
 import logoAsset from "@/assets/workchain-logo.png.asset.json";
 
 export function MobileNavigation() {
   const [isOpen, setIsOpen] = useState(false);
   const { address } = useAccount();
+  const role = useAccountRole();
   const router = useRouterState();
   const hydrated = useHydrated();
   const isAdmin = address ? isAdminAddress(address) : false;
+
 
   const toggleMenu = () => setIsOpen(!isOpen);
   const closeMenu = () => setIsOpen(false);
@@ -74,7 +77,12 @@ export function MobileNavigation() {
             <NavLink to="/get-work" icon={<Coins className="w-5 h-5" />} label="Get WORK" isActive={isActive("/get-work")} onClick={closeMenu} />
             <NavLink to="/dashboard/premium" icon={<Crown className="w-5 h-5" />} label="Go Pro" isActive={isActive("/dashboard/premium")} onClick={closeMenu} />
             <NavLink to="/jobs" icon={<Briefcase className="w-5 h-5" />} label="Marketplace" isActive={isActive("/jobs")} onClick={closeMenu} />
-            <NavLink to="/post-job" icon={<FileText className="w-5 h-5" />} label="Post a Job" isActive={isActive("/post-job")} onClick={closeMenu} />
+            {role.isFreelancer ? (
+              <NavLink to="/dashboard/proposals" icon={<FileText className="w-5 h-5" />} label="My proposals" isActive={isActive("/dashboard/proposals")} onClick={closeMenu} />
+            ) : (
+              <NavLink to="/post-job" icon={<FileText className="w-5 h-5" />} label="Post a Job" isActive={isActive("/post-job")} onClick={closeMenu} />
+            )}
+
             <NavLink to="/dashboard" icon={<LayoutDashboard className="w-5 h-5" />} label="Launch app" isActive={isActive("/dashboard")} onClick={closeMenu} />
 
 
@@ -99,7 +107,12 @@ export function MobileNavigation() {
         <div className="flex items-center justify-around h-16">
           <BottomNavLink to="/" icon={<Home className="w-5 h-5" />} label="Home" isActive={isActive("/")} />
           <BottomNavLink to="/jobs" icon={<Briefcase className="w-5 h-5" />} label="Jobs" isActive={isActive("/jobs")} />
-          <BottomNavLink to="/post-job" icon={<FileText className="w-5 h-5" />} label="Post" isActive={isActive("/post-job")} />
+          {role.isFreelancer ? (
+            <BottomNavLink to="/dashboard/proposals" icon={<FileText className="w-5 h-5" />} label="Bids" isActive={isActive("/dashboard/proposals")} />
+          ) : (
+            <BottomNavLink to="/post-job" icon={<FileText className="w-5 h-5" />} label="Post" isActive={isActive("/post-job")} />
+          )}
+
           <BottomNavLink to="/dashboard" icon={<User className="w-5 h-5" />} label="Me" isActive={isActive("/dashboard")} />
         </div>
       </nav>

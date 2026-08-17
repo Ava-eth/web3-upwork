@@ -14,6 +14,9 @@ import {
   normalizeAddress,
 } from "@/lib/marketplace";
 import { openWalletError } from "@/components/wallet-error-modal";
+import { RoleNotice } from "@/components/role-notice";
+import { useAccountRole } from "@/hooks/use-account-role";
+
 
 export const Route = createFileRoute("/jobs/$jobId")({
   component: JobDetailPage,
@@ -52,6 +55,8 @@ export const Route = createFileRoute("/jobs/$jobId")({
 function JobDetailPage() {
   const { jobId } = Route.useParams();
   const { address, isConnected } = useAccount();
+  const role = useAccountRole();
+
   const qc = useQueryClient();
 
   const { data: job, isLoading } = useQuery({
@@ -209,7 +214,23 @@ function JobDetailPage() {
           </div>
         </div>
 
-        {!isOwner && (
+        {!isOwner && isConnected && !role.isLoading && !role.canApply && (
+          <div className="mt-10">
+            <RoleNotice
+              title={role.isClient ? "Client accounts can't bid on jobs" : "Choose an account type first"}
+              body={
+                role.isClient
+                  ? "You're acting as a hiring account. Add a freelancer account if you also want to take on work — your wallet and reputation carry over."
+                  : "Pick a freelancer account to apply for work on WORK CHAIN."
+              }
+              actionLabel={role.isClient ? "Add a freelancer account" : "Open dashboard"}
+              actionTo={role.isClient ? "/dashboard/premium" : "/dashboard"}
+            />
+          </div>
+        )}
+
+        {!isOwner && (!isConnected || role.canApply) && (
+
           <form onSubmit={onSubmit} className="mt-10 rounded-2xl border border-border bg-card p-6">
             <h3 className="font-bold text-xl">Submit a proposal</h3>
             {alreadyBid && (

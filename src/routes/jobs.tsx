@@ -7,6 +7,8 @@ import { ResponsiveJobCard } from "@/components/responsive-job-card";
 import { JobFilters, type FilterState } from "@/components/job-filters";
 import { listJobs } from "@/lib/marketplace";
 import type { ExtendedJob } from "@/lib/extended-types";
+import { useAccountRole } from "@/hooks/use-account-role";
+
 
 export const Route = createFileRoute("/jobs")({
   head: () => ({
@@ -22,7 +24,9 @@ export const Route = createFileRoute("/jobs")({
 });
 
 function JobsPage() {
+  const role = useAccountRole();
   const [filters, setFilters] = useState<FilterState>({
+
     search: '',
     categories: [],
     jobTypes: [],
@@ -107,12 +111,22 @@ function JobsPage() {
               {filtered.length} of {jobs.length} opportunities
             </p>
           </div>
-          <Link
-            to="/post-job"
-            className="inline-flex items-center justify-center gap-2 rounded-md bg-foreground text-background px-4 py-2.5 text-sm font-bold hover:opacity-90 transition"
-          >
-            <Plus className="h-4 w-4" /> Post a job
-          </Link>
+          {role.isFreelancer ? (
+            <Link
+              to="/dashboard/proposals"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-bold shadow-sm transition hover:-translate-y-px hover:shadow-md"
+            >
+              My proposals
+            </Link>
+          ) : (
+            <Link
+              to="/post-job"
+              className="inline-flex items-center justify-center gap-2 rounded-md bg-foreground text-background px-4 py-2.5 text-sm font-bold hover:opacity-90 transition"
+            >
+              <Plus className="h-4 w-4" /> Post a job
+            </Link>
+          )}
+
         </div>
 
         {/* Filters + Jobs Grid */}
@@ -143,12 +157,15 @@ function JobsPage() {
               {!isLoading && filtered.length === 0 && (
                 <div className="rounded-xl border border-dashed border-border p-8 sm:p-12 text-center">
                   <p className="text-muted-foreground mb-4">No jobs match your filters.</p>
-                  <Link 
-                    to="/post-job" 
-                    className="inline-block text-primary font-semibold hover:underline"
-                  >
-                    Be the first to post one →
-                  </Link>
+                  {!role.isFreelancer && (
+                    <Link
+                      to="/post-job"
+                      className="inline-block text-primary font-semibold hover:underline"
+                    >
+                      Be the first to post one →
+                    </Link>
+                  )}
+
                 </div>
               )}
               
