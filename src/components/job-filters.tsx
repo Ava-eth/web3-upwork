@@ -81,7 +81,7 @@ export function JobFilters({ onFilterChange }: JobFiltersProps) {
       <div className="lg:hidden mb-4">
         <button
           onClick={() => setIsOpen(!isOpen)}
-          className="w-full flex items-center justify-between px-4 py-3 bg-card border border-border rounded-lg"
+          className="w-full flex items-center justify-between px-4 py-3 bg-card border border-border rounded-xl"
         >
           <span className="flex items-center gap-2 font-medium">
             <Filter className="w-5 h-5" />
@@ -114,9 +114,9 @@ export function JobFilters({ onFilterChange }: JobFiltersProps) {
         )}
 
         {/* Filter Content */}
-        <div className="h-full lg:h-auto w-80 max-w-[90vw] bg-card border-r lg:border lg:rounded-lg border-border overflow-y-auto">
+        <div className="h-full lg:h-auto w-80 max-w-[90vw] bg-card border-r lg:border lg:rounded-2xl border-border overflow-y-auto">
           {/* Header */}
-          <div className="sticky top-0 bg-card border-b border-border p-4 flex items-center justify-between">
+          <div className="sticky top-0 bg-card border-b border-border p-5 flex items-center justify-between">
             <h2 className="font-bold text-lg flex items-center gap-2">
               <Filter className="w-5 h-5" />
               Filters
@@ -140,7 +140,7 @@ export function JobFilters({ onFilterChange }: JobFiltersProps) {
           </div>
 
           {/* Search */}
-          <div className="p-4 border-b border-border">
+          <div className="p-5 border-b border-border">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <input
@@ -154,7 +154,7 @@ export function JobFilters({ onFilterChange }: JobFiltersProps) {
           </div>
 
           {/* Quick Filters */}
-          <div className="p-4 border-b border-border space-y-2">
+          <div className="p-5 border-b border-border space-y-2">
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
@@ -176,12 +176,12 @@ export function JobFilters({ onFilterChange }: JobFiltersProps) {
           </div>
 
           {/* Job Categories */}
-          <div className="p-4 border-b border-border">
-            <h3 className="font-semibold mb-3 flex items-center gap-2">
+          <div className="p-5 border-b border-border">
+            <h3 className="font-semibold mb-4 flex items-center gap-2">
               <Briefcase className="w-4 h-4" />
               Categories
             </h3>
-            <div className="space-y-2 max-h-64 overflow-y-auto">
+            <div className="space-y-2.5 max-h-64 overflow-y-auto">
               {Object.entries(JOB_CATEGORIES).map(([key, cat]) => (
                 <label key={key} className="flex items-start gap-2 cursor-pointer">
                   <input
@@ -204,8 +204,8 @@ export function JobFilters({ onFilterChange }: JobFiltersProps) {
           </div>
 
           {/* Job Types */}
-          <div className="p-4 border-b border-border">
-            <h3 className="font-semibold mb-3 flex items-center gap-2">
+          <div className="p-5 border-b border-border">
+            <h3 className="font-semibold mb-4 flex items-center gap-2">
               <TrendingUp className="w-4 h-4" />
               Job Type
             </h3>
@@ -225,8 +225,8 @@ export function JobFilters({ onFilterChange }: JobFiltersProps) {
           </div>
 
           {/* Budget Range */}
-          <div className="p-4 border-b border-border">
-            <h3 className="font-semibold mb-3 flex items-center gap-2">
+          <div className="p-5 border-b border-border">
+            <h3 className="font-semibold mb-4 flex items-center gap-2">
               <DollarSign className="w-4 h-4" />
               Budget Range (USDC)
             </h3>
@@ -249,8 +249,8 @@ export function JobFilters({ onFilterChange }: JobFiltersProps) {
           </div>
 
           {/* Location */}
-          <div className="p-4">
-            <h3 className="font-semibold mb-3 flex items-center gap-2">
+          <div className="p-5">
+            <h3 className="font-semibold mb-4 flex items-center gap-2">
               <MapPin className="w-4 h-4" />
               Location
             </h3>
