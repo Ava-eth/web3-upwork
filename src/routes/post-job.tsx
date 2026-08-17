@@ -5,6 +5,9 @@ import { useAccount } from "wagmi";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { createJob } from "@/lib/marketplace";
 import { openWalletError, UserConnectButton } from "@/components/wallet-error-modal";
+import { RoleNotice } from "@/components/role-notice";
+import { useAccountRole } from "@/hooks/use-account-role";
+
 
 export const Route = createFileRoute("/post-job")({
   head: () => ({
