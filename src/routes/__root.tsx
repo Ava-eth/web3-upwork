@@ -134,8 +134,10 @@ function RootComponent() {
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
         <WalletErrorModal />
+        <Toaster position="top-right" richColors />
       </WalletProvider>
 
     </QueryClientProvider>
   );
 }
+
