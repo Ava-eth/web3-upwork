@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Wallet, Coins, Shield, BadgeCheck } from "lucide-react";
+import { ArrowRight, Wallet, Coins, Shield, BadgeCheck, FileText, Clock } from "lucide-react";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -159,26 +159,73 @@ function Categories() {
 
 function HowItWorks() {
   const steps = [
-    { icon: Wallet, title: "Own your identity", desc: "Your WorkChain identity is a persistent record, not a wallet address. Rotate wallets without losing reputation." },
-    { icon: Coins, title: "Stake & participate", desc: "Acquire WORK, stake for reputation tiers, and use the network you help secure." },
-    { icon: Shield, title: "Work with proof", desc: "Escrow-backed engagements, signed attestations, and neutral appeal review create portable proof of work." },
+    {
+      icon: FileText,
+      state: "Created → Funded",
+      title: "Client posts and funds",
+      desc: "Scope and milestone criteria are stated up front, then payment is locked in escrow on the client's own settlement chain — Ethereum, Base, BNB Chain, Avalanche or Solana.",
+    },
+    {
+      icon: Coins,
+      state: "Applied",
+      title: "Freelancer bonds and applies",
+      desc: "Applying stakes a WORK bond. Unlike Connects that vanish to a platform, half of every bond is redistributed to WORK stakers.",
+    },
+    {
+      icon: Wallet,
+      state: "In Progress → Submitted",
+      title: "Work under a persistent identity",
+      desc: "The client selects a freelancer, work proceeds, and completion is asserted with a signed \"work submitted\" attestation tied to the job or milestone ID.",
+    },
+    {
+      icon: BadgeCheck,
+      state: "Approved → Released",
+      title: "Mutual attestation releases funds",
+      desc: "The client signs the release attestation. WorkChain messages the settlement-chain escrow to pay out — zero platform tax on native settlement, one disclosed fee externally.",
+    },
+    {
+      icon: Clock,
+      state: "Timed Out",
+      title: "Non-response is bounded",
+      desc: "A response window is enforced by the escrow contract itself, not the UI: 3–7 days per milestone, up to 14 for full-completion, then auto-release or auto-appeal.",
+    },
+    {
+      icon: Shield,
+      state: "Appeal → Resolved",
+      title: "Neutral adjudication",
+      desc: "Rejection or cancellation after selection freezes escrow and opens an appeal. A staked reviewer pool examines the evidence trail and the outcome is recorded on-chain for both parties.",
+    },
   ];
   return (
     <section className="border-t border-border bg-muted/30">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-20">
         <h2 className="font-display font-black text-2xl sm:text-3xl md:text-5xl tracking-tight">How it works</h2>
-        <div className="mt-8 sm:mt-12 grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+        <p className="mt-3 max-w-2xl text-muted-foreground leading-relaxed">
+          The escrow lifecycle exactly as specified: coordination, identity and dispute resolution live on WorkChain, while funds stay on the settlement chain you already use.
+        </p>
+        <div className="mt-8 sm:mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           {steps.map((s, i) => (
-            <div key={s.title} className="rounded-xl border border-border bg-background p-6">
-              <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary text-primary-foreground">
-                <s.icon className="h-5 w-5" />
+            <div
+              key={s.title}
+              className="rounded-2xl border border-border bg-background p-6 transition hover:-translate-y-0.5 hover:shadow-md"
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+                  <s.icon className="h-5 w-5" />
+                </div>
+                <span className="text-xs font-bold text-muted-foreground">STEP {i + 1}</span>
               </div>
-              <div className="mt-6 text-xs font-bold text-muted-foreground">STEP {i + 1}</div>
-              <h3 className="mt-1 font-bold text-xl">{s.title}</h3>
+              <div className="mt-6 inline-flex rounded-full border border-border px-2.5 py-1 font-mono text-[11px] font-semibold text-muted-foreground">
+                {s.state}
+              </div>
+              <h3 className="mt-3 font-bold text-xl">{s.title}</h3>
               <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{s.desc}</p>
             </div>
           ))}
         </div>
+        <p className="mt-6 text-xs text-muted-foreground">
+          Reputation earned across this lifecycle is wallet-linked and portable — identity is a persistent record, not a wallet address, so wallets can rotate without losing standing.
+        </p>
       </div>
     </section>
   );
