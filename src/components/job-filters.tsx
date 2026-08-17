@@ -147,7 +147,7 @@ export function JobFilters({ onFilterChange }: JobFiltersProps) {
                 type="text"
                 value={filters.search}
                 onChange={(e) => updateFilters({ search: e.target.value })}
-                placeholder="Search jobs..."
+                placeholder="Search jobs, talent, clients..."
                 className="w-full pl-10 pr-3 py-2 border border-border rounded-md text-sm"
               />
             </div>
