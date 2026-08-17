@@ -17,9 +17,9 @@ export function ResponsiveJobCard({ job }: ResponsiveJobCardProps) {
       params={{ jobId: job.id }}
       className="block group"
     >
-      <article className="bg-card border border-border rounded-lg p-4 sm:p-6 hover:border-primary/60 transition-all hover:shadow-lg">
+      <article className="bg-card border border-border rounded-2xl p-5 sm:p-7 transition-all hover:border-foreground/30 hover:-translate-y-0.5 hover:shadow-[0_10px_30px_-18px_rgba(0,0,0,0.45)]">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 mb-3">
+        <div className="flex items-start justify-between gap-4 mb-4">
           <div className="flex-1 min-w-0">
             <h3 className="font-bold text-lg sm:text-xl truncate group-hover:text-primary transition">
               {job.title}
@@ -47,15 +47,15 @@ export function ResponsiveJobCard({ job }: ResponsiveJobCardProps) {
           </div>
           
           {/* Badges */}
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col items-end gap-1.5">
             {job.company_verified && (
-              <span className="flex items-center gap-1 text-xs bg-green-500/10 text-green-600 px-2 py-1 rounded-full">
+              <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide border border-border bg-muted text-foreground px-2.5 py-1 rounded-full">
                 <Shield className="w-3 h-3" />
                 <span className="hidden sm:inline">Verified</span>
               </span>
             )}
             {job.escrow_enabled && (
-              <span className="flex items-center gap-1 text-xs bg-blue-500/10 text-blue-600 px-2 py-1 rounded-full">
+              <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide border border-border bg-muted text-foreground px-2.5 py-1 rounded-full">
                 <Star className="w-3 h-3" />
                 <span className="hidden sm:inline">Escrow</span>
               </span>
@@ -64,12 +64,12 @@ export function ResponsiveJobCard({ job }: ResponsiveJobCardProps) {
         </div>
 
         {/* Description */}
-        <p className="text-sm text-muted-foreground line-clamp-2 sm:line-clamp-3 mb-3">
+        <p className="text-sm text-muted-foreground line-clamp-2 sm:line-clamp-3 mb-5 leading-relaxed">
           {job.description}
         </p>
 
         {/* Tags - Responsive */}
-        <div className="flex flex-wrap gap-1.5 sm:gap-2 mb-4">
+        <div className="flex flex-wrap gap-2 mb-6">
           {job.tags.slice(0, 4).map((tag) => (
             <span
               key={tag}
@@ -86,10 +86,10 @@ export function ResponsiveJobCard({ job }: ResponsiveJobCardProps) {
         </div>
 
         {/* Footer */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-border">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-5 border-t border-border">
           {/* Budget */}
           <div>
-            <div className="text-xl sm:text-2xl font-black text-primary">
+            <div className="text-xl sm:text-2xl font-black text-foreground">
               {job.is_salary_public ? (
                 formatSalaryRange(job.salary_range_min, job.salary_range_max, true)
               ) : (
@@ -112,7 +112,7 @@ export function ResponsiveJobCard({ job }: ResponsiveJobCardProps) {
         </div>
 
         {/* Mobile-only quick stats */}
-        <div className="flex sm:hidden items-center gap-4 mt-3 pt-3 border-t border-border text-xs text-muted-foreground">
+        <div className="flex sm:hidden items-center gap-4 mt-5 pt-5 border-t border-border text-xs text-muted-foreground">
           {job.location_type && (
             <span className="flex items-center gap-1">
               <MapPin className="w-3 h-3" />
