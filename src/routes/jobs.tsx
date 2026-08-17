@@ -40,10 +40,26 @@ function JobsPage() {
     escrowOnly: false
   });
 
+  const [tab, setTab] = useState<Tab>("jobs");
+  const term = filters.search.trim();
+
   const { data: jobs = [], isLoading } = useQuery({
     queryKey: ["jobs"],
     queryFn: listJobs,
   });
+
+  const { data: talent = [], isLoading: talentLoading } = useQuery({
+    queryKey: ["search-talent", term],
+    queryFn: () => searchTalent(term),
+    enabled: tab === "talent",
+  });
+
+  const { data: clients = [], isLoading: clientsLoading } = useQuery({
+    queryKey: ["search-clients", term],
+    queryFn: () => searchClients(term),
+    enabled: tab === "clients",
+  });
+
 
   const filtered = useMemo(() => {
     let result = jobs as unknown as ExtendedJob[];
