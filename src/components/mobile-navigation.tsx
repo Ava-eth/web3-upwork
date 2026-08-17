@@ -65,13 +65,18 @@ export function MobileNavigation() {
 
           <div className="flex-1 overflow-y-auto py-4">
             <NavLink to="/" icon={<Home className="w-5 h-5" />} label="Home" isActive={isActive("/")} onClick={closeMenu} />
+            <div className="px-4 py-2 mt-3 mb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Products</div>
             <NavLink to="/network" icon={<Layers className="w-5 h-5" />} label="Network" isActive={isActive("/network")} onClick={closeMenu} />
+            <NavLink to="/chain" icon={<Blocks className="w-5 h-5" />} label="WorkChain L2" isActive={isActive("/chain")} onClick={closeMenu} />
             <NavLink to="/work-token" icon={<Coins className="w-5 h-5" />} label="WORK Token" isActive={isActive("/work-token")} onClick={closeMenu} />
+            <NavLink to="/chainhub" icon={<Trophy className="w-5 h-5" />} label="ChainHub" isActive={isActive("/chainhub")} onClick={closeMenu} />
+            <div className="px-4 py-2 mt-3 mb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">App</div>
+            <NavLink to="/get-work" icon={<Coins className="w-5 h-5" />} label="Get WORK" isActive={isActive("/get-work")} onClick={closeMenu} />
+            <NavLink to="/dashboard/premium" icon={<Crown className="w-5 h-5" />} label="Go Pro" isActive={isActive("/dashboard/premium")} onClick={closeMenu} />
             <NavLink to="/jobs" icon={<Briefcase className="w-5 h-5" />} label="Marketplace" isActive={isActive("/jobs")} onClick={closeMenu} />
             <NavLink to="/post-job" icon={<FileText className="w-5 h-5" />} label="Post a Job" isActive={isActive("/post-job")} onClick={closeMenu} />
-            {hydrated && address && (
-              <NavLink to="/dashboard" icon={<LayoutDashboard className="w-5 h-5" />} label="Dashboard" isActive={isActive("/dashboard")} onClick={closeMenu} />
-            )}
+            <NavLink to="/dashboard" icon={<LayoutDashboard className="w-5 h-5" />} label="Launch app" isActive={isActive("/dashboard")} onClick={closeMenu} />
+
 
             {hydrated && isAdmin && (
               <>
