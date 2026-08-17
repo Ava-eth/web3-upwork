@@ -149,6 +149,7 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
               <ul className="space-y-2.5 text-sm text-muted-foreground">
                 <li><Link to="/network" className="hover:text-foreground transition">Architecture</Link></li>
                 <li><Link to="/work-token" className="hover:text-foreground transition">WORK Token</Link></li>
+                <li><Link to="/get-work" className="hover:text-foreground transition">Get WORK</Link></li>
                 <li><Link to="/chainhub" className="hover:text-foreground transition">ChainHub</Link></li>
               </ul>
             </div>
