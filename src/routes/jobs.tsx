@@ -107,12 +107,22 @@ function JobsPage() {
               {filtered.length} of {jobs.length} opportunities
             </p>
           </div>
-          <Link
-            to="/post-job"
-            className="inline-flex items-center justify-center gap-2 rounded-md bg-foreground text-background px-4 py-2.5 text-sm font-bold hover:opacity-90 transition"
-          >
-            <Plus className="h-4 w-4" /> Post a job
-          </Link>
+          {role.isFreelancer ? (
+            <Link
+              to="/dashboard/proposals"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-bold shadow-sm transition hover:-translate-y-px hover:shadow-md"
+            >
+              My proposals
+            </Link>
+          ) : (
+            <Link
+              to="/post-job"
+              className="inline-flex items-center justify-center gap-2 rounded-md bg-foreground text-background px-4 py-2.5 text-sm font-bold hover:opacity-90 transition"
+            >
+              <Plus className="h-4 w-4" /> Post a job
+            </Link>
+          )}
+
         </div>
 
         {/* Filters + Jobs Grid */}
