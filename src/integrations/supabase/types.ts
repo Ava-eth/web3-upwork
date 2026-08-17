@@ -1662,6 +1662,39 @@ export type Database = {
         }
         Relationships: []
       }
+      work_swaps: {
+        Row: {
+          amount_in: number
+          chain_id: number
+          created_at: string
+          id: string
+          token_symbol: string
+          tx_hash: string
+          wallet_address: string
+          work_out: number
+        }
+        Insert: {
+          amount_in: number
+          chain_id: number
+          created_at?: string
+          id?: string
+          token_symbol: string
+          tx_hash: string
+          wallet_address: string
+          work_out: number
+        }
+        Update: {
+          amount_in?: number
+          chain_id?: number
+          created_at?: string
+          id?: string
+          token_symbol?: string
+          tx_hash?: string
+          wallet_address?: string
+          work_out?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
