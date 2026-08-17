@@ -1,10 +1,10 @@
-import { ReactNode } from "react";
+import { ReactNode, useState } from "react";
 import { MobileNavigation } from "./mobile-navigation";
 import { Link, useHydrated } from "@tanstack/react-router";
 import { UserConnectButton } from "./wallet-error-modal";
 import { useAccount } from "wagmi";
 import { isAdminAddress } from "@/lib/admin-config";
-import { Twitter, Github, MessagesSquare } from "lucide-react";
+import { Twitter, Github, MessagesSquare, ChevronDown, Layers, Blocks, Coins, Trophy, Crown, Coins as CoinsIcon } from "lucide-react";
 import logoAsset from "@/assets/workchain-logo.png.asset.json";
 import { AccountTypeGate } from "./account-type-gate";
 
@@ -12,10 +12,18 @@ interface ResponsiveLayoutProps {
   children: ReactNode;
 }
 
+const PRODUCTS = [
+  { to: "/network", label: "Network", desc: "Architecture, validators, sovereignty model", icon: Layers },
+  { to: "/chain", label: "WorkChain L2", desc: "Explorer, bridge and chain status", icon: Blocks },
+  { to: "/work-token", label: "WORK Token", desc: "Supply, utility and gas economics", icon: Coins },
+  { to: "/chainhub", label: "ChainHub", desc: "Quests and contribution campaigns", icon: Trophy },
+];
+
 export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
   const { address } = useAccount();
   const hydrated = useHydrated();
   const isAdmin = address ? isAdminAddress(address) : false;
+  const [productsOpen, setProductsOpen] = useState(false);
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -28,38 +36,83 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
               <img src={logoAsset.url} alt="WorkChain" className="h-8 w-auto" />
             </Link>
 
-            <nav className="flex items-center gap-7 text-sm font-semibold">
-              <Link to="/network" className="hover:text-primary transition" activeProps={{ className: "text-primary" }}>
-                Network
+            <nav className="flex items-center gap-6 text-sm font-semibold">
+              <div
+                className="relative"
+                onMouseEnter={() => setProductsOpen(true)}
+                onMouseLeave={() => setProductsOpen(false)}
+              >
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 hover:bg-muted transition"
+                  aria-expanded={productsOpen}
+                >
+                  Products
+                  <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${productsOpen ? "rotate-180" : ""}`} />
+                </button>
+                <div
+                  className={`absolute left-0 top-full w-[26rem] pt-2 transition-all duration-200 ${
+                    productsOpen ? "opacity-100 translate-y-0 pointer-events-auto" : "opacity-0 -translate-y-1 pointer-events-none"
+                  }`}
+                >
+                  <div className="rounded-2xl border border-border bg-card p-2 shadow-lg">
+                    {PRODUCTS.map((p) => (
+                      <Link
+                        key={p.to}
+                        to={p.to}
+                        onClick={() => setProductsOpen(false)}
+                        className="flex items-start gap-3 rounded-xl p-3 hover:bg-muted transition"
+                      >
+                        <span className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg bg-muted">
+                          <p.icon className="h-4 w-4" />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block">{p.label}</span>
+                          <span className="block text-xs font-normal text-muted-foreground">{p.desc}</span>
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <Link to="/network" className="rounded-xl px-3 py-2 hover:bg-muted transition" activeProps={{ className: "text-primary" }}>
+                Docs
               </Link>
-              <Link to="/chain" className="hover:text-primary transition" activeProps={{ className: "text-primary" }}>
-                L2
+              <Link
+                to="/get-work"
+                className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 hover:bg-muted transition"
+                activeProps={{ className: "text-primary" }}
+              >
+                <CoinsIcon className="h-4 w-4" /> Get WORK
               </Link>
-              <Link to="/work-token" className="hover:text-primary transition" activeProps={{ className: "text-primary" }}>
-                WORK Token
+              <Link
+                to="/dashboard/premium"
+                className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 hover:bg-muted transition"
+                activeProps={{ className: "text-primary" }}
+              >
+                <Crown className="h-4 w-4" /> Go Pro
               </Link>
-              <Link to="/jobs" className="hover:text-primary transition" activeProps={{ className: "text-primary" }}>
-                Marketplace
-              </Link>
-              <Link to="/chainhub" className="hover:text-primary transition" activeProps={{ className: "text-primary" }}>
-                ChainHub
-              </Link>
-              {hydrated && address && (
-                <Link to="/dashboard" className="hover:text-primary transition" activeProps={{ className: "text-primary" }}>
-                  Dashboard
-                </Link>
-              )}
               {hydrated && isAdmin && (
-                <Link to="/admin" className="text-primary hover:opacity-80 transition">
+                <Link to="/admin" className="rounded-xl px-3 py-2 text-primary hover:bg-muted transition">
                   Admin
                 </Link>
               )}
             </nav>
 
-            <UserConnectButton />
+            <div className="flex items-center gap-3">
+              <Link
+                to="/dashboard"
+                className="inline-flex items-center rounded-xl bg-foreground text-background px-4 py-2 text-sm font-bold shadow-sm hover:shadow-md hover:-translate-y-px transition"
+              >
+                Launch app
+              </Link>
+              <UserConnectButton />
+            </div>
           </div>
         </div>
       </header>
+
 
       {/* Mobile Navigation */}
       <MobileNavigation />
