@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useAccount } from "wagmi";
 import {
   LayoutDashboard, User, Briefcase, FileText, Star, BadgeCheck,
-  Building2, Crown, ChevronDown, Check, Trophy, Gavel, Coins, EyeOff,
+  Building2, Crown, ChevronDown, Check, Trophy, Gavel, Coins, EyeOff, Wallet,
 } from "lucide-react";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { UserConnectButton } from "@/components/wallet-error-modal";
@@ -109,6 +109,7 @@ function DashboardSidebar({
     { to: "/dashboard/appeals", label: "Appeals", icon: <Gavel className="h-4 w-4" />, show: true },
     { to: "/dashboard/reputation", label: "Reputation & reviews", icon: <Trophy className="h-4 w-4" />, show: true },
     { to: "/dashboard/chainhub", label: "ChainHub activity", icon: <Star className="h-4 w-4" />, show: true },
+    { to: "/dashboard/wallet", label: "In-app wallet", icon: <Wallet className="h-4 w-4" />, show: true },
     { to: "/dashboard/staking", label: "WORK staking", icon: <Coins className="h-4 w-4" />, show: true },
     { to: "/dashboard/premium", label: "Premium", icon: <Crown className="h-4 w-4" />, show: true },
   ];
