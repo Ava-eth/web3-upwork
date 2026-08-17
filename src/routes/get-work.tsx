@@ -45,7 +45,7 @@ function GetWorkPage() {
 
   return (
     <ResponsiveLayout>
-      <div className="mx-auto w-full max-w-[480px] px-4 py-10 sm:py-14">
+      <div className="mx-auto flex w-full max-w-[480px] flex-col justify-center px-4 py-10 sm:py-14 min-h-[calc(100vh-8rem)]">
         <div className="rounded-3xl border border-border bg-card shadow-[0_8px_30px_-12px_rgba(0,0,0,0.18)] overflow-hidden">
           <div className="border-b border-border px-5 pt-5 pb-4 text-center">
             <h1 className="font-display font-black text-xl tracking-tight">Get WORK</h1>
