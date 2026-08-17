@@ -14,7 +14,8 @@ export type JobCategory =
   | 'security'
   | 'legal'
   | 'finance'
-  | 'data';
+  | 'data'
+  | 'ai';
 
 export interface JobTitle {
   id: string;
@@ -801,6 +802,11 @@ export const JOB_CATEGORIES: Record<JobCategory, {
     label: 'Data & Analytics',
     description: 'Data analysis, ML, on-chain analytics',
     icon: '📈'
+  },
+  ai: {
+    label: 'AI & Automation',
+    description: 'Agents, automation, prompt and ML engineering',
+    icon: '🤖'
   }
 };
 
