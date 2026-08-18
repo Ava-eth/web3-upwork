@@ -84,7 +84,7 @@ export function WalletErrorModal() {
 type WalletOption = {
   key: string;
   name: string;
-  emoji: string;
+  initials: string;
   match?: (c: { id: string; name: string; type: string }) => boolean;
 };
 
@@ -92,7 +92,7 @@ const WALLET_OPTIONS: WalletOption[] = [
   {
     key: "metamask",
     name: "MetaMask",
-    emoji: "🦊",
+    initials: "MM",
     match: (c) =>
       c.id === "metaMask" ||
       c.id === "io.metamask" ||
@@ -101,31 +101,31 @@ const WALLET_OPTIONS: WalletOption[] = [
   {
     key: "coinbase",
     name: "Coinbase Wallet",
-    emoji: "🔵",
+    initials: "CB",
     match: (c) => c.id === "coinbaseWallet" || /coinbase/i.test(c.name),
   },
   {
     key: "rainbow",
     name: "Rainbow",
-    emoji: "🌈",
+    initials: "RB",
     match: (c) => /rainbow/i.test(c.name),
   },
   {
     key: "trust",
     name: "Trust Wallet",
-    emoji: "🛡️",
+    initials: "TW",
     match: (c) => /trust/i.test(c.name),
   },
   {
     key: "walletconnect",
     name: "WalletConnect",
-    emoji: "🔗",
+    initials: "WC",
     match: (c) => c.id === "walletConnect" || /walletconnect/i.test(c.name),
   },
   {
     key: "injected",
     name: "Browser Wallet",
-    emoji: "🌐",
+    initials: "BW",
     match: (c) => c.id === "injected" || c.type === "injected",
   },
 ];
@@ -167,7 +167,7 @@ function WalletPickerModal({
                   onClick={() => onPick(w)}
                   className="w-full flex items-center gap-3 rounded-lg border border-border px-3 py-3 text-left hover:bg-muted transition"
                 >
-                  <span className="text-2xl leading-none">{w.emoji}</span>
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border text-[11px] font-semibold tracking-tight text-muted-foreground">{w.initials}</span>
                   <span className="font-medium">{w.name}</span>
                 </button>
               </li>
