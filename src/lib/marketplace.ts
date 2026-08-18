@@ -407,31 +407,6 @@ export async function upsertProfile(input: {
   return normalizeProfile(data);
 }
 
-export async function activatePremium(input: {
-  address: string;
-  tx_hash: string;
-  amount_usdc: number;
-}) {
-  const address = normalizeAddress(input.address);
-  const current = await getProfile(address);
-  const newBalance = Number(current?.escrow_balance_usdc ?? 0) + input.amount_usdc;
-  const { data, error } = await supabase
-    .from("profiles")
-    .upsert(
-      {
-        address,
-        is_premium: true,
-        escrow_balance_usdc: newBalance,
-        premium_tx_hash: input.tx_hash,
-      },
-      { onConflict: "address" },
-    )
-    .select()
-    .single();
-  if (error) throw error;
-  return normalizeProfile(data);
-}
-
 export async function listJobsForClient(address: string): Promise<Job[]> {
   const { data, error } = await supabase
     .from("jobs")
