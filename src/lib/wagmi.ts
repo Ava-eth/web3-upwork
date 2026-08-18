@@ -71,7 +71,7 @@ const connectors = connectorsForWallets(
       ],
     },
   ],
-  { appName, projectId: walletConnectEnabled ? projectId : "" },
+  { appName, projectId },
 );
 
 export const wagmiConfig = createConfig({
