@@ -10,7 +10,14 @@ import { getFreelancerTrustScore } from "@/lib/trust-score";
 import { getReviewsForUser, calculateAverageRating, getRatingDistribution } from "@/lib/reviews";
 import { getProfile } from "@/lib/marketplace";
 import { getReputation } from "@/lib/chainhub";
-import { recalculateReputation, tierLabel, type BadgeTier } from "@/lib/reputation";
+import {
+  recalculateReputation,
+  tierLabel,
+  computeReputationBreakdown,
+  REPUTATION_CAPS,
+  REPUTATION_MAX,
+  type BadgeTier,
+} from "@/lib/reputation";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/dashboard/reputation")({
@@ -60,6 +67,22 @@ function DashboardReputation() {
   const dist = getRatingDistribution(reviews);
   const tier = (profile?.badge_tier ?? "none") as BadgeTier;
   const score = profile?.reputation_score ?? 0;
+
+  const breakdown = computeReputationBreakdown({
+    jobs_completed: trust?.jobs_completed ?? 0,
+    jobs_contracted: trust?.jobs_completed ?? 0,
+    on_time_rate: Number(trust?.on_time_delivery_rate ?? 0),
+    average_rating: avg,
+    total_reviews: reviews.length,
+    verified: !!profile?.kyc_verified_at,
+    kyc_verified: !!profile?.kyc_verified_at,
+    work_staked: Number(profile?.work_staked ?? 0),
+    account_age_days: profile?.created_at
+      ? Math.max(0, (Date.now() - new Date(profile.created_at).getTime()) / 86_400_000)
+      : 0,
+    appeals_lost: trust?.appeals_lost ?? 0,
+    abandonment_count: trust?.contract_abandonment_count ?? 0,
+  });
 
   return (
     <div>
@@ -140,10 +163,24 @@ function DashboardReputation() {
             <h2 className="font-bold">Score breakdown</h2>
           </div>
           <div className="space-y-3 text-sm">
-            <BreakdownBar label="Contribution" value={Math.min((trust?.jobs_completed ?? 0) * 4, 40)} max={40} />
-            <BreakdownBar label="Quality" value={(avg / 5) * 25} max={25} />
-            <BreakdownBar label="Community" value={Math.min((chainRep?.xp ?? 0) / 50, 20)} max={20} />
-            <BreakdownBar label="Trust" value={profile?.kyc_verified_at ? 15 : 5} max={15} />
+            <BreakdownBar label="Job success" value={breakdown.job_success} max={REPUTATION_CAPS.job_success} />
+            <BreakdownBar label="Reviews" value={breakdown.review} max={REPUTATION_CAPS.review} />
+            <BreakdownBar label="Repeat clients" value={breakdown.repeat_client} max={REPUTATION_CAPS.repeat_client} />
+            <BreakdownBar label="Verification" value={breakdown.verification} max={REPUTATION_CAPS.verification} />
+            <BreakdownBar label="Stake" value={breakdown.stake} max={REPUTATION_CAPS.stake} />
+            <BreakdownBar label="Account age" value={breakdown.age} max={REPUTATION_CAPS.age} />
+            <div className="flex items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground">
+              <span>Confidence factor (volume)</span>
+              <span className="font-semibold text-foreground">{(breakdown.confidence * 100).toFixed(0)}%</span>
+            </div>
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span>Deductions (appeals · abandonment · abuse)</span>
+              <span className="font-semibold text-destructive">−{breakdown.deductions}</span>
+            </div>
+            <div className="flex items-center justify-between text-sm">
+              <span className="font-semibold">Score</span>
+              <span className="font-black">{breakdown.score} / {REPUTATION_MAX}</span>
+            </div>
           </div>
         </div>
 
@@ -153,10 +190,10 @@ function DashboardReputation() {
             <h2 className="font-bold">Badge tiers</h2>
           </div>
           <div className="space-y-2 text-sm">
-            <TierRow icon={<BadgeCheck className="h-4 w-4 text-purple-500" />} label="Top Rated Plus" threshold="≥ 85" active={tier === "top_rated_plus"} />
-            <TierRow icon={<Award className="h-4 w-4 text-emerald-500" />} label="Top Rated" threshold="≥ 65" active={tier === "top_rated"} />
-            <TierRow icon={<BadgeCheck className="h-4 w-4 text-amber-500" />} label="Rising Talent" threshold="≥ 40" active={tier === "rising_talent"} />
-            <TierRow icon={<Shield className="h-4 w-4 text-muted-foreground" />} label="Newcomer" threshold="< 40" active={tier === "none"} />
+            <TierRow icon={<BadgeCheck className="h-4 w-4 text-purple-500" />} label="Top Rated Plus" threshold="≥ 850" active={tier === "top_rated_plus"} />
+            <TierRow icon={<Award className="h-4 w-4 text-emerald-500" />} label="Top Rated" threshold="≥ 650" active={tier === "top_rated"} />
+            <TierRow icon={<BadgeCheck className="h-4 w-4 text-amber-500" />} label="Rising Talent" threshold="≥ 400" active={tier === "rising_talent"} />
+            <TierRow icon={<Shield className="h-4 w-4 text-muted-foreground" />} label="Newcomer" threshold="< 400" active={tier === "none"} />
           </div>
         </div>
       </div>
