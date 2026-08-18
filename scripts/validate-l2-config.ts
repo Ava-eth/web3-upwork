@@ -12,11 +12,15 @@
 import { createPublicClient, http, isAddress } from "viem";
 import { mainnet, sepolia } from "viem/chains";
 
+const EXPECTED_CHAIN_ID = 8853;
+const EXPECTED_TESTNET_L1 = 11155111;
+const EXPECTED_GAS_SYMBOL = "WORK";
+
 const env = {
   name: process.env["VITE_WORKCHAIN_NAME"] ?? "WorkChain",
-  chainId: Number(process.env["VITE_WORKCHAIN_CHAIN_ID"] ?? 8853),
+  chainId: Number(process.env["VITE_WORKCHAIN_CHAIN_ID"] ?? EXPECTED_CHAIN_ID),
   rpcUrl: process.env["VITE_WORKCHAIN_RPC_URL"] ?? "",
-  l1ChainId: Number(process.env["VITE_WORKCHAIN_L1_CHAIN_ID"] ?? 1),
+  l1ChainId: Number(process.env["VITE_WORKCHAIN_L1_CHAIN_ID"] ?? EXPECTED_TESTNET_L1),
   l1RpcUrl: process.env["VITE_L1_RPC_URL"] ?? "",
   bridgeAddress: process.env["VITE_WORKCHAIN_BRIDGE_ADDRESS"] ?? "",
 };
