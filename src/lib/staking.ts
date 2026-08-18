@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { isPremiumStake } from "@/lib/premium";
 
 export const UNBONDING_DAYS = 7;
 export const MIN_STAKE = 100;
@@ -79,7 +80,8 @@ async function writeProfileBalances(
 ) {
   const { error } = await supabase
     .from("profiles")
-    .update(values)
+    // Premium is derived from stake, so it is re-evaluated on every balance write.
+    .update({ ...values, is_premium: isPremiumStake(values.work_staked) })
     .eq("address", address.toLowerCase());
   if (error) throw error;
 }
