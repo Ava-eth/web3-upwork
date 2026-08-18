@@ -87,13 +87,6 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
               >
                 <CoinsIcon className="h-4 w-4" /> Get WORK
               </Link>
-              <Link
-                to="/dashboard/premium"
-                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 hover:bg-muted transition"
-                activeProps={{ className: "text-primary" }}
-              >
-                <Crown className="h-4 w-4" /> Go Pro
-              </Link>
               {hydrated && isAdmin && (
                 <Link to="/admin" className="rounded-xl px-3 py-2 text-primary hover:bg-muted transition">
                   Admin

@@ -128,7 +128,7 @@ export function MobileNavigation() {
             ) : (
               <NavLink to="/post-job" icon={<FileText className="h-[18px] w-[18px]" />} label="Post a job" isActive={isActive("/post-job")} onClick={closeMenu} />
             )}
-            <NavLink to="/dashboard/premium" icon={<Crown className="h-[18px] w-[18px]" />} label="Go Pro" isActive={isActive("/dashboard/premium")} onClick={closeMenu} />
+            <NavLink to="/dashboard/staking" icon={<Coins className="h-[18px] w-[18px]" />} label="Stake WORK" isActive={isActive("/dashboard/staking")} onClick={closeMenu} />
 
             {hydrated && isAdmin && (
               <>

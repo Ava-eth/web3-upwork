@@ -10,7 +10,7 @@ import {
   getProfile,
 } from "@/lib/marketplace";
 
-const PREMIUM_THRESHOLD = 1000; // USDC required for premium (anonymous account)
+import { PREMIUM_STAKE_WORK } from "@/lib/premium";
 
 export function AccountTypeGate() {
   const { address, isConnected } = useAccount();
@@ -31,7 +31,7 @@ export function AccountTypeGate() {
   });
 
   const isPremium = !!profile?.is_premium;
-  const escrowBalance = Number(profile?.escrow_balance_usdc ?? 0);
+  const staked = Number((profile as { work_staked?: number } | null | undefined)?.work_staked ?? 0);
 
   const pick = useMutation({
     mutationFn: (type: AccountType) => addAccountType(address!, type),
@@ -39,7 +39,7 @@ export function AccountTypeGate() {
       qc.invalidateQueries({ queryKey: ["account-types", address] });
       setDismissed(true);
       if (type === "client") navigate({ to: "/dashboard/workspace" });
-      else if (type === "anonymous") navigate({ to: "/dashboard/premium" });
+      else if (type === "anonymous") navigate({ to: "/dashboard/staking" });
       else navigate({ to: "/dashboard/profile" });
     },
   });
@@ -51,7 +51,7 @@ export function AccountTypeGate() {
 
   if (!isConnected || !address || isLoading || dismissed || types.length > 0) return null;
 
-  const canPickAnonymous = isPremium || escrowBalance >= PREMIUM_THRESHOLD;
+  const canPickAnonymous = isPremium || staked >= PREMIUM_STAKE_WORK;
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
@@ -60,7 +60,7 @@ export function AccountTypeGate() {
           <div>
             <h2 className="font-display font-black text-2xl tracking-tight">Choose your account type</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Pick how you want to use WORK CHAIN. You can only hold one account type unless you upgrade to premium.
+              Pick how you want to use WORK CHAIN. You can only hold one account type unless you unlock premium by staking WORK.
             </p>
           </div>
           <button
@@ -92,8 +92,8 @@ export function AccountTypeGate() {
           <OptionCard
             icon={<EyeOff className="h-6 w-6" />}
             title="Anonymous"
-            description="Hire without any KYC. Requires premium — you must fund an escrow balance before posting jobs."
-            cta={canPickAnonymous ? "Continue anonymously" : `Deposit ≥ $${PREMIUM_THRESHOLD.toLocaleString()} USDC`}
+            description="Hire without any KYC. Requires premium — unlocked by staking WORK — and jobs must be escrow-funded before they open."
+            cta={canPickAnonymous ? "Continue anonymously" : `Stake ${PREMIUM_STAKE_WORK.toLocaleString()} WORK`}
             onClick={() => pick.mutate("anonymous")}
             disabled={!canPickAnonymous || pick.isPending}
             badge="Premium"

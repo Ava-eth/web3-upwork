@@ -28,10 +28,10 @@ export function PremiumLock({ unlocked, label, description, children, compact }:
           {description && <div className="text-xs text-muted-foreground mt-1">{description}</div>}
         </div>
         <Link
-          to="/dashboard/premium"
+          to="/dashboard/staking"
           className="inline-flex items-center gap-2 rounded-md bg-foreground text-background px-3 py-1.5 text-xs font-bold hover:opacity-90 transition"
         >
-          <Crown className="h-3.5 w-3.5" /> Upgrade to view
+          <Crown className="h-3.5 w-3.5" /> Stake WORK to unlock
         </Link>
       </div>
     </div>

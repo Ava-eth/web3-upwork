@@ -237,7 +237,7 @@ function JobDetailPage() {
                   : "Pick a freelancer account to apply for work on WORK CHAIN."
               }
               actionLabel={role.isClient ? "Add a freelancer account" : "Open dashboard"}
-              actionTo={role.isClient ? "/dashboard/premium" : "/dashboard"}
+              actionTo={role.isClient ? "/dashboard/staking" : "/dashboard"}
             />
           </div>
         )}

@@ -114,7 +114,6 @@ function DashboardSidebar({
     { to: "/dashboard/chainhub", label: "ChainHub activity", icon: <Star className="h-4 w-4" />, show: true },
     { to: "/dashboard/wallet", label: "In-app wallet", icon: <Wallet className="h-4 w-4" />, show: true },
     { to: "/dashboard/staking", label: "WORK staking", icon: <Coins className="h-4 w-4" />, show: true },
-    { to: "/dashboard/premium", label: "Premium", icon: <Crown className="h-4 w-4" />, show: true },
   ];
 
   return (
@@ -134,7 +133,7 @@ function DashboardSidebar({
             ctx={ctx}
             types={types}
             onChange={onCtxChange}
-            onManage={() => navigate({ to: "/dashboard/premium" })}
+            onManage={() => navigate({ to: "/dashboard/staking" })}
             loading={isLoadingTypes}
           />
         </div>

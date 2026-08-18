@@ -5,11 +5,18 @@ export const USDC_BASE_ADDRESS = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" as
 export const USDC_DECIMALS = 6;
 export const PREMIUM_CHAIN = base;
 
-// Deposit threshold for premium account (in USDC).
-export const PREMIUM_THRESHOLD_USDC = 1000;
+/**
+ * Premium is not purchased — it unlocks at the 3,000 WORK staking tier
+ * (master document §7.8). Stake, and premium turns on; unstake below the
+ * threshold and it turns off again.
+ */
+export const PREMIUM_STAKE_WORK = 3000;
 
-// Treasury address that receives the premium deposit.
-// Configure via VITE_PREMIUM_TREASURY; falls back to a burn address until set.
+export function isPremiumStake(staked: number | null | undefined): boolean {
+  return Number(staked ?? 0) >= PREMIUM_STAKE_WORK;
+}
+
+// Protocol treasury address used for escrow settlement transfers.
 export const PREMIUM_TREASURY: `0x${string}` =
   (import.meta.env.VITE_PREMIUM_TREASURY as `0x${string}` | undefined) ??
   "0x000000000000000000000000000000000000dEaD";
