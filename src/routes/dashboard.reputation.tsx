@@ -214,7 +214,7 @@ function DashboardReputation() {
               </div>
               {r.title && <div className="mt-2 font-semibold text-sm">{r.title}</div>}
               <p className="mt-2 text-sm text-foreground/90 whitespace-pre-wrap">{r.comment}</p>
-              {r.would_work_again && <div className="mt-3 text-xs text-green-600 font-medium">✓ Would work with again</div>}
+              {r.would_work_again && <div className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground"><Check className="h-3 w-3" />Would work with again</div>}
             </div>
           ))}
         </div>
