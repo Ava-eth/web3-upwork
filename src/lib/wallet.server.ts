@@ -2,7 +2,7 @@ import { isAddress } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { WALLET_GAS_WORK, isSupportedDeposit, quoteWork } from "@/lib/wallet-config";
-import { computeApplyCost } from "@/lib/apply-fees";
+import { computeApplyCost, POSTING_FEE_WORK, ESTIMATED_GAS_WORK } from "@/lib/apply-fees";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -381,6 +381,71 @@ export async function getApplyCost(wallet: string, jobId?: string) {
       staked: Number(profile?.work_staked ?? 0),
     }),
     funded,
+    balance: Number(profile?.work_balance ?? 0),
+  };
+}
+
+/**
+ * §7.9 — free-mode job posting fee. Premium accounts post without the flat
+ * listing fee; everyone pays metered gas.
+ */
+export async function chargePostingFee(wallet: string) {
+  const owner = normalise(wallet);
+  const { data: profile } = await supabaseAdmin
+    .from("profiles")
+    .select("work_balance, is_premium")
+    .eq("address", owner)
+    .maybeSingle();
+
+  const isPremium = !!profile?.is_premium;
+  const fee = isPremium ? 0 : POSTING_FEE_WORK;
+  const total = fee + ESTIMATED_GAS_WORK;
+
+  if (Number(profile?.work_balance ?? 0) < total)
+    throw new Error(
+      `You need ${total.toFixed(2)} WORK to publish this listing. Top up your in-app wallet.`,
+    );
+
+  await setWork(owner, -total);
+  await supabaseAdmin.from("custodial_transactions").insert([
+    {
+      owner_address: owner,
+      kind: "posting_fee",
+      work_delta: -fee,
+      note: isPremium ? "Premium listing — no posting fee" : "Job listing fee",
+    },
+    { owner_address: owner, kind: "gas", work_delta: -ESTIMATED_GAS_WORK, note: "Metered network gas" },
+  ]);
+
+  return { fee, gas: ESTIMATED_GAS_WORK, total, isPremium };
+}
+
+export async function refundPostingFee(wallet: string, amount: number) {
+  const owner = normalise(wallet);
+  if (amount <= 0) return;
+  await setWork(owner, amount);
+  await supabaseAdmin.from("custodial_transactions").insert({
+    owner_address: owner,
+    kind: "refund",
+    work_delta: amount,
+    note: "Listing failed — posting fee returned",
+  });
+}
+
+export async function getPostingCost(wallet: string) {
+  const owner = normalise(wallet);
+  const { data: profile } = await supabaseAdmin
+    .from("profiles")
+    .select("work_balance, is_premium")
+    .eq("address", owner)
+    .maybeSingle();
+  const isPremium = !!profile?.is_premium;
+  const fee = isPremium ? 0 : POSTING_FEE_WORK;
+  return {
+    fee,
+    gas: ESTIMATED_GAS_WORK,
+    total: fee + ESTIMATED_GAS_WORK,
+    isPremium,
     balance: Number(profile?.work_balance ?? 0),
   };
 }

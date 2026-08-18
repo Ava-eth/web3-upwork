@@ -43,3 +43,25 @@ export const applyCost = createServerFn({ method: "POST" })
     const { getApplyCost } = await import("@/lib/wallet.server");
     return getApplyCost(data.wallet, data.jobId);
   });
+
+export const chargeJobPostingFee = createServerFn({ method: "POST" })
+  .inputValidator((data: { wallet: string }) => data)
+  .handler(async ({ data }) => {
+    const { chargePostingFee } = await import("@/lib/wallet.server");
+    return chargePostingFee(data.wallet);
+  });
+
+export const refundJobPostingFee = createServerFn({ method: "POST" })
+  .inputValidator((data: { wallet: string; amount: number }) => data)
+  .handler(async ({ data }) => {
+    const { refundPostingFee } = await import("@/lib/wallet.server");
+    await refundPostingFee(data.wallet, data.amount);
+    return { ok: true };
+  });
+
+export const postingCost = createServerFn({ method: "POST" })
+  .inputValidator((data: { wallet: string }) => data)
+  .handler(async ({ data }) => {
+    const { getPostingCost } = await import("@/lib/wallet.server");
+    return getPostingCost(data.wallet);
+  });

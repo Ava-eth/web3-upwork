@@ -307,6 +307,9 @@ export async function createJob(input: {
   currency: string;
   organization_id: string | null;
   tags: string[];
+  bond_usd?: number;
+  response_window_days?: number;
+  timeout_action?: "auto_release" | "auto_appeal";
 }) {
   const { data, error} = await supabase
     .from("jobs")
