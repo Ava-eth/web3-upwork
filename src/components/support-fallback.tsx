@@ -82,7 +82,7 @@ export function SupportFallback({ walletAttempted }: { walletAttempted?: string 
         />
         <div className="text-xs text-muted-foreground min-h-4">
           {status === "saving" && "Saving..."}
-          {status === "saved" && "✓ Message saved"}
+          {status === "saved" && "Message saved"}
           {status === "error" && "Couldn't save — check your connection."}
         </div>
         <button

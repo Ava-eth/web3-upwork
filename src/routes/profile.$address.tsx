@@ -201,7 +201,7 @@ function ProfilePage() {
                       <div className="p-4">
                         <div className="flex items-start justify-between gap-2">
                           <h3 className="font-semibold text-sm">{item.title}</h3>
-                          {item.is_verified && <span className="text-[10px] text-green-600 font-bold">✓ VERIFIED</span>}
+                          {item.is_verified && <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground"><Check className="h-3 w-3" />Verified</span>}
                         </div>
                         {item.description && <p className="mt-2 text-xs text-muted-foreground line-clamp-2">{item.description}</p>}
                         {item.skills_used.length > 0 && (
@@ -243,7 +243,7 @@ function ProfilePage() {
                         </div>
                         {r.title && <h4 className="mt-2 font-semibold text-sm">{r.title}</h4>}
                         <p className="mt-2 text-sm text-foreground/85">{r.comment}</p>
-                        {r.would_work_again && <div className="mt-2 text-xs text-green-600 font-medium">✓ Would work again</div>}
+                        {r.would_work_again && <div className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground"><Check className="h-3 w-3" />Would work again</div>}
                       </div>
                     ))}
                   </div>
