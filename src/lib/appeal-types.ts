@@ -377,7 +377,6 @@ export interface ReputationBadge {
   type: 'elite' | 'expert' | 'pro' | 'established' | 'new' | 'warning' | 'banned';
   label: string;
   color: string;
-  icon: string;
   description: string;
 }
 
@@ -482,7 +481,6 @@ export function getReputationBadge(
       type: 'banned',
       label: 'Banned',
       color: 'red',
-      icon: '🚫',
       description: 'Account banned for violations'
     };
   }
@@ -492,7 +490,6 @@ export function getReputationBadge(
       type: 'warning',
       label: 'Low Reputation',
       color: 'orange',
-      icon: '⚠️',
       description: 'Be cautious when working with this user'
     };
   }
@@ -502,7 +499,6 @@ export function getReputationBadge(
       type: 'elite',
       label: 'Elite',
       color: 'purple',
-      icon: '👑',
       description: '50+ contracts with 95%+ success rate'
     };
   }
@@ -512,7 +508,6 @@ export function getReputationBadge(
       type: 'expert',
       label: 'Expert',
       color: 'blue',
-      icon: '⭐',
       description: '25+ contracts with 90%+ success rate'
     };
   }
@@ -522,7 +517,6 @@ export function getReputationBadge(
       type: 'pro',
       label: 'Pro',
       color: 'green',
-      icon: '✓',
       description: '10+ contracts with 85%+ success rate'
     };
   }
@@ -532,7 +526,6 @@ export function getReputationBadge(
       type: 'established',
       label: 'Established',
       color: 'gray',
-      icon: '✓',
       description: 'Completed multiple contracts'
     };
   }
@@ -541,7 +534,6 @@ export function getReputationBadge(
     type: 'new',
     label: 'New',
     color: 'gray',
-    icon: '🆕',
     description: 'New to the platform'
   };
 }

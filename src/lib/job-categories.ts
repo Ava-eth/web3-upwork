@@ -741,72 +741,58 @@ export const JOB_TITLES: JobTitle[] = [
 export const JOB_CATEGORIES: Record<JobCategory, {
   label: string;
   description: string;
-  icon: string;
 }> = {
   engineering: {
     label: 'Engineering',
-    description: 'Smart contracts, dApps, infrastructure',
-    icon: '💻'
+    description: 'Smart contracts, dApps, infrastructure'
   },
   leadership: {
     label: 'Leadership & Executive',
-    description: 'C-level, department heads, strategic roles',
-    icon: '👔'
+    description: 'C-level, department heads, strategic roles'
   },
   product: {
     label: 'Product & Project Management',
-    description: 'Product managers, project coordinators',
-    icon: '📊'
+    description: 'Product managers, project coordinators'
   },
   design: {
     label: 'Design & Creative',
-    description: 'UI/UX, branding, NFTs',
-    icon: '🎨'
+    description: 'UI/UX, branding, NFTs'
   },
   marketing: {
     label: 'Marketing & Growth',
-    description: 'Content, social media, KOL management',
-    icon: '📣'
+    description: 'Content, social media, KOL management'
   },
   community: {
     label: 'Community & DevRel',
-    description: 'Community managers, moderators, ambassadors',
-    icon: '👥'
+    description: 'Community managers, moderators, ambassadors'
   },
   operations: {
     label: 'Operations & Admin',
-    description: 'Operations, DAO coordination, HR',
-    icon: '⚙️'
+    description: 'Operations, DAO coordination, HR'
   },
   research: {
     label: 'Research & Economics',
-    description: 'Research, tokenomics, economics',
-    icon: '🔬'
+    description: 'Research, tokenomics, economics'
   },
   security: {
     label: 'Security & Auditing',
-    description: 'Smart contract audits, security engineering',
-    icon: '🔒'
+    description: 'Smart contract audits, security engineering'
   },
   legal: {
     label: 'Legal & Compliance',
-    description: 'Legal counsel, compliance',
-    icon: '⚖️'
+    description: 'Legal counsel, compliance'
   },
   finance: {
     label: 'Finance & Accounting',
-    description: 'CFO, financial analysis, accounting',
-    icon: '💰'
+    description: 'CFO, financial analysis, accounting'
   },
   data: {
     label: 'Data & Analytics',
-    description: 'Data analysis, ML, on-chain analytics',
-    icon: '📈'
+    description: 'Data analysis, ML, on-chain analytics'
   },
   ai: {
     label: 'AI & Automation',
-    description: 'Agents, automation, prompt and ML engineering',
-    icon: '🤖'
+    description: 'Agents, automation, prompt and ML engineering'
   }
 };
 
