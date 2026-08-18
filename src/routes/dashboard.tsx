@@ -106,7 +106,9 @@ function DashboardSidebar({
     { to: "/dashboard/proposals", label: "My proposals", icon: <FileText className="h-4 w-4" />, show: ctx === "freelancer" },
     { to: "/dashboard/jobs", label: "Posted jobs", icon: <Briefcase className="h-4 w-4" />, show: ctx === "client" || ctx === "anonymous" },
     { to: "/dashboard/workspace", label: "Workspace", icon: <Building2 className="h-4 w-4" />, show: ctx === "client" },
+    { to: "/dashboard/inbox", label: "Inbox", icon: <MessageSquare className="h-4 w-4" />, show: true },
     { to: "/dashboard/appeals", label: "Appeals", icon: <Gavel className="h-4 w-4" />, show: true },
+
     { to: "/dashboard/reputation", label: "Reputation & reviews", icon: <Trophy className="h-4 w-4" />, show: true },
     { to: "/dashboard/chainhub", label: "ChainHub activity", icon: <Star className="h-4 w-4" />, show: true },
     { to: "/dashboard/wallet", label: "In-app wallet", icon: <Wallet className="h-4 w-4" />, show: true },
