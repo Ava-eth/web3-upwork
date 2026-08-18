@@ -241,7 +241,7 @@ export function UserConnectButton() {
     }
   };
 
-  if (isConnected && address) {
+  if (mounted && isConnected && address) {
     return (
       <WalletAccountPill
         address={address}
