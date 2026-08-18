@@ -33,6 +33,7 @@ import { Route as DashboardProposalsRouteImport } from './routes/dashboard.propo
 import { Route as DashboardProfileRouteImport } from './routes/dashboard.profile'
 import { Route as DashboardPremiumRouteImport } from './routes/dashboard.premium'
 import { Route as DashboardJobsRouteImport } from './routes/dashboard.jobs'
+import { Route as DashboardInboxRouteImport } from './routes/dashboard.inbox'
 import { Route as DashboardChainhubRouteImport } from './routes/dashboard.chainhub'
 import { Route as DashboardAppealsRouteImport } from './routes/dashboard.appeals'
 import { Route as ChainhubCreateRouteImport } from './routes/chainhub.create'
@@ -161,6 +162,11 @@ const DashboardJobsRoute = DashboardJobsRouteImport.update({
   path: '/jobs',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardInboxRoute = DashboardInboxRouteImport.update({
+  id: '/inbox',
+  path: '/inbox',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardChainhubRoute = DashboardChainhubRouteImport.update({
   id: '/chainhub',
   path: '/chainhub',
@@ -217,6 +223,7 @@ export interface FileRoutesByFullPath {
   '/chainhub/create': typeof ChainhubCreateRoute
   '/dashboard/appeals': typeof DashboardAppealsRoute
   '/dashboard/chainhub': typeof DashboardChainhubRoute
+  '/dashboard/inbox': typeof DashboardInboxRoute
   '/dashboard/jobs': typeof DashboardJobsRoute
   '/dashboard/premium': typeof DashboardPremiumRoute
   '/dashboard/profile': typeof DashboardProfileRoute
@@ -248,6 +255,7 @@ export interface FileRoutesByTo {
   '/chainhub/create': typeof ChainhubCreateRoute
   '/dashboard/appeals': typeof DashboardAppealsRoute
   '/dashboard/chainhub': typeof DashboardChainhubRoute
+  '/dashboard/inbox': typeof DashboardInboxRoute
   '/dashboard/jobs': typeof DashboardJobsRoute
   '/dashboard/premium': typeof DashboardPremiumRoute
   '/dashboard/profile': typeof DashboardProfileRoute
@@ -282,6 +290,7 @@ export interface FileRoutesById {
   '/chainhub/create': typeof ChainhubCreateRoute
   '/dashboard/appeals': typeof DashboardAppealsRoute
   '/dashboard/chainhub': typeof DashboardChainhubRoute
+  '/dashboard/inbox': typeof DashboardInboxRoute
   '/dashboard/jobs': typeof DashboardJobsRoute
   '/dashboard/premium': typeof DashboardPremiumRoute
   '/dashboard/profile': typeof DashboardProfileRoute
@@ -317,6 +326,7 @@ export interface FileRouteTypes {
     | '/chainhub/create'
     | '/dashboard/appeals'
     | '/dashboard/chainhub'
+    | '/dashboard/inbox'
     | '/dashboard/jobs'
     | '/dashboard/premium'
     | '/dashboard/profile'
@@ -348,6 +358,7 @@ export interface FileRouteTypes {
     | '/chainhub/create'
     | '/dashboard/appeals'
     | '/dashboard/chainhub'
+    | '/dashboard/inbox'
     | '/dashboard/jobs'
     | '/dashboard/premium'
     | '/dashboard/profile'
@@ -381,6 +392,7 @@ export interface FileRouteTypes {
     | '/chainhub/create'
     | '/dashboard/appeals'
     | '/dashboard/chainhub'
+    | '/dashboard/inbox'
     | '/dashboard/jobs'
     | '/dashboard/premium'
     | '/dashboard/profile'
@@ -581,6 +593,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardJobsRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/inbox': {
+      id: '/dashboard/inbox'
+      path: '/inbox'
+      fullPath: '/dashboard/inbox'
+      preLoaderRoute: typeof DashboardInboxRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/chainhub': {
       id: '/dashboard/chainhub'
       path: '/chainhub'
@@ -666,6 +685,7 @@ const ChainhubRouteWithChildren = ChainhubRoute._addFileChildren(
 interface DashboardRouteChildren {
   DashboardAppealsRoute: typeof DashboardAppealsRoute
   DashboardChainhubRoute: typeof DashboardChainhubRoute
+  DashboardInboxRoute: typeof DashboardInboxRoute
   DashboardJobsRoute: typeof DashboardJobsRoute
   DashboardPremiumRoute: typeof DashboardPremiumRoute
   DashboardProfileRoute: typeof DashboardProfileRoute
@@ -680,6 +700,7 @@ interface DashboardRouteChildren {
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardAppealsRoute: DashboardAppealsRoute,
   DashboardChainhubRoute: DashboardChainhubRoute,
+  DashboardInboxRoute: DashboardInboxRoute,
   DashboardJobsRoute: DashboardJobsRoute,
   DashboardPremiumRoute: DashboardPremiumRoute,
   DashboardProfileRoute: DashboardProfileRoute,
