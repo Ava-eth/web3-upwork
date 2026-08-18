@@ -7,6 +7,10 @@ import { createJob } from "@/lib/marketplace";
 import { openWalletError, UserConnectButton } from "@/components/wallet-error-modal";
 import { RoleNotice } from "@/components/role-notice";
 import { useAccountRole } from "@/hooks/use-account-role";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { chargeJobPostingFee, refundJobPostingFee, postingCost } from "@/lib/wallet.functions";
+import { BOND_USD_MIN, BOND_USD_MAX, DEFAULT_BOND_USD, clampBondUsd } from "@/lib/apply-fees";
 
 
 export const Route = createFileRoute("/post-job")({
@@ -45,9 +49,30 @@ function PostJobPage() {
   const [duration, setDuration] = useState("");
   const [currency, setCurrency] = useState("USDC");
   const [organizationId, setOrganizationId] = useState("");
+  const [bondUsd, setBondUsd] = useState(String(DEFAULT_BOND_USD));
+  const [responseWindow, setResponseWindow] = useState("14");
+  const [timeoutAction, setTimeoutAction] = useState<"auto_release" | "auto_appeal">("auto_release");
+
+  const runPostingCost = useServerFn(postingCost);
+  const runChargeFee = useServerFn(chargeJobPostingFee);
+  const runRefundFee = useServerFn(refundJobPostingFee);
+
+  const { data: listingCost } = useQuery({
+    queryKey: ["posting-cost", address],
+    queryFn: () => runPostingCost({ data: { wallet: address! } }),
+    enabled: !!address,
+  });
 
   const create = useMutation({
-    mutationFn: createJob,
+    mutationFn: async (payload: Parameters<typeof createJob>[0]) => {
+      const charged = await runChargeFee({ data: { wallet: payload.client_address } });
+      try {
+        return await createJob(payload);
+      } catch (e) {
+        await runRefundFee({ data: { wallet: payload.client_address, amount: charged.total } });
+        throw e;
+      }
+    },
     onSuccess: (job) => {
       qc.invalidateQueries({ queryKey: ["jobs"] });
       navigate({ to: "/jobs/$jobId", params: { jobId: job.id } });
@@ -93,6 +118,9 @@ function PostJobPage() {
       duration_weeks: duration ? Number(duration) : null,
       currency,
       organization_id: organizationId || null,
+      bond_usd: clampBondUsd(Number(bondUsd)),
+      response_window_days: Math.max(3, Math.min(30, Number(responseWindow) || 14)),
+      timeout_action: timeoutAction,
       tags: tags
         .split(",")
         .map((t) => t.trim())
@@ -315,6 +343,83 @@ function PostJobPage() {
                 </>
               )}
             </div>
+          </div>
+
+          {/* Protocol settings */}
+          <div className="space-y-6 pt-6 border-t border-border">
+            <div>
+              <h2 className="font-bold text-lg">Application bond & response window</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                You set the bond every applicant pays. Bonds are non-refundable by protocol rule —
+                half is burned, half is redistributed to stakers.
+              </p>
+            </div>
+
+            <div className="grid sm:grid-cols-3 gap-4">
+              <div>
+                <label className="text-sm font-semibold">Application bond (USD)</label>
+                <input
+                  type="number"
+                  min={BOND_USD_MIN}
+                  max={BOND_USD_MAX}
+                  step="0.01"
+                  value={bondUsd}
+                  onChange={(e) => setBondUsd(e.target.value)}
+                  className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+                />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  ${BOND_USD_MIN.toFixed(2)} – ${BOND_USD_MAX.toFixed(2)}, charged in WORK at the oracle rate.
+                </p>
+              </div>
+
+              <div>
+                <label className="text-sm font-semibold">Response window (days)</label>
+                <input
+                  type="number"
+                  min={3}
+                  max={30}
+                  step="1"
+                  value={responseWindow}
+                  onChange={(e) => setResponseWindow(e.target.value)}
+                  className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+                />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Time you get to approve or reject a submitted delivery.
+                </p>
+              </div>
+
+              <div>
+                <label className="text-sm font-semibold">If the window expires</label>
+                <select
+                  value={timeoutAction}
+                  onChange={(e) => setTimeoutAction(e.target.value as "auto_release" | "auto_appeal")}
+                  className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+                >
+                  <option value="auto_release">Auto-release payment</option>
+                  <option value="auto_appeal">Open an appeal</option>
+                </select>
+              </div>
+            </div>
+
+            {listingCost && (
+              <div className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-xs">
+                <div className="text-sm font-bold">
+                  Listing cost: {listingCost.total.toFixed(2)} WORK
+                </div>
+                <div className="mt-1 text-muted-foreground">
+                  {listingCost.isPremium
+                    ? "Premium account — no listing fee, metered gas only."
+                    : `Free-mode listing fee ${listingCost.fee.toFixed(2)} WORK`}{" "}
+                  + gas {listingCost.gas.toFixed(2)} WORK. In-app balance{" "}
+                  <span className="font-semibold text-foreground">{listingCost.balance.toFixed(2)} WORK</span>.
+                </div>
+              </div>
+            )}
+
+            <p className="rounded-xl border border-dashed border-border px-4 py-3 text-xs text-muted-foreground">
+              Applications only open once you fund escrow — that is a contract requirement, not a UI
+              convention. You can fund the job from its page right after publishing.
+            </p>
           </div>
 
           {/* Skills */}

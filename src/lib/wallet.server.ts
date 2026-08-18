@@ -2,7 +2,7 @@ import { isAddress } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { WALLET_GAS_WORK, isSupportedDeposit, quoteWork } from "@/lib/wallet-config";
-import { computeApplyCost } from "@/lib/apply-fees";
+import { computeApplyCost, POSTING_FEE_WORK, ESTIMATED_GAS_WORK } from "@/lib/apply-fees";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -272,6 +272,16 @@ export async function applyToJobWithFee(input: {
   const isFreelancer = (types ?? []).some((t: any) => t.account_type === "freelancer");
   if (!isFreelancer) throw new Error("Only freelancer accounts can apply to jobs.");
 
+  const { data: job } = await supabaseAdmin
+    .from("jobs")
+    .select("escrow_state, bond_usd, client_address")
+    .eq("id", input.jobId)
+    .maybeSingle();
+  if (!job) throw new Error("This job no longer exists.");
+  // §4.2 — a job cannot take applications until it is funded.
+  if (job.escrow_state !== "funded")
+    throw new Error("This job is not funded yet. Applications open once the client locks escrow.");
+
   const { data: existing } = await supabaseAdmin
     .from("proposals")
     .select("id")
@@ -287,6 +297,7 @@ export async function applyToJobWithFee(input: {
     .maybeSingle();
 
   const cost = computeApplyCost({
+    bondUsd: Number(job.bond_usd ?? 0.5),
     isPremium: !!profile?.is_premium,
     staked: Number(profile?.work_staked ?? 0),
   });
@@ -306,7 +317,11 @@ export async function applyToJobWithFee(input: {
       message: input.message.trim(),
       bid_usdc: input.bidUsdc,
       fee_work: cost.fee,
-      fee_refundable: cost.refundable,
+      fee_refundable: false,
+      bond_usd: cost.bondUsd,
+      bond_burned_work: cost.burned,
+      bond_staker_work: cost.toStakers,
+      bond_rebate_work: cost.rebate,
     })
     .select()
     .single();
@@ -320,26 +335,117 @@ export async function applyToJobWithFee(input: {
       owner_address: owner,
       kind: "application",
       work_delta: -cost.fee,
-      note: `Application bond (${cost.label})`,
+      note: `Application bond $${cost.bondUsd.toFixed(2)} — ${cost.burned.toFixed(2)} WORK burned, ${cost.toStakers.toFixed(2)} WORK to stakers (${cost.label})`,
     },
-    { owner_address: owner, kind: "gas", work_delta: -cost.gas, note: "Network gas" },
+    { owner_address: owner, kind: "gas", work_delta: -cost.gas, note: "Metered network gas" },
   ]);
+
+  // §7.8 WORK Refund — credit back the staker share of the burned half.
+  if (cost.rebate > 0) {
+    await setWork(owner, cost.rebate);
+    await supabaseAdmin.from("custodial_transactions").insert({
+      owner_address: owner,
+      kind: "refund",
+      work_delta: cost.rebate,
+      note: "WORK Refund — staker share of the burned bond",
+    });
+  }
 
   return { proposal, cost };
 }
 
-export async function getApplyCost(wallet: string) {
+export async function getApplyCost(wallet: string, jobId?: string) {
   const owner = normalise(wallet);
   const { data: profile } = await supabaseAdmin
     .from("profiles")
     .select("work_balance, work_staked, is_premium")
     .eq("address", owner)
     .maybeSingle();
+
+  let bondUsd: number | undefined;
+  let funded = true;
+  if (jobId) {
+    const { data: job } = await supabaseAdmin
+      .from("jobs")
+      .select("bond_usd, escrow_state")
+      .eq("id", jobId)
+      .maybeSingle();
+    bondUsd = job ? Number(job.bond_usd ?? 0.5) : undefined;
+    funded = job?.escrow_state === "funded";
+  }
+
   return {
     ...computeApplyCost({
+      bondUsd,
       isPremium: !!profile?.is_premium,
       staked: Number(profile?.work_staked ?? 0),
     }),
+    funded,
+    balance: Number(profile?.work_balance ?? 0),
+  };
+}
+
+/**
+ * §7.9 — free-mode job posting fee. Premium accounts post without the flat
+ * listing fee; everyone pays metered gas.
+ */
+export async function chargePostingFee(wallet: string) {
+  const owner = normalise(wallet);
+  const { data: profile } = await supabaseAdmin
+    .from("profiles")
+    .select("work_balance, is_premium")
+    .eq("address", owner)
+    .maybeSingle();
+
+  const isPremium = !!profile?.is_premium;
+  const fee = isPremium ? 0 : POSTING_FEE_WORK;
+  const total = fee + ESTIMATED_GAS_WORK;
+
+  if (Number(profile?.work_balance ?? 0) < total)
+    throw new Error(
+      `You need ${total.toFixed(2)} WORK to publish this listing. Top up your in-app wallet.`,
+    );
+
+  await setWork(owner, -total);
+  await supabaseAdmin.from("custodial_transactions").insert([
+    {
+      owner_address: owner,
+      kind: "posting_fee",
+      work_delta: -fee,
+      note: isPremium ? "Premium listing — no posting fee" : "Job listing fee",
+    },
+    { owner_address: owner, kind: "gas", work_delta: -ESTIMATED_GAS_WORK, note: "Metered network gas" },
+  ]);
+
+  return { fee, gas: ESTIMATED_GAS_WORK, total, isPremium };
+}
+
+export async function refundPostingFee(wallet: string, amount: number) {
+  const owner = normalise(wallet);
+  if (amount <= 0) return;
+  await setWork(owner, amount);
+  await supabaseAdmin.from("custodial_transactions").insert({
+    owner_address: owner,
+    kind: "refund",
+    work_delta: amount,
+    note: "Listing failed — posting fee returned",
+  });
+}
+
+export async function getPostingCost(wallet: string) {
+  const owner = normalise(wallet);
+  const { data: profile } = await supabaseAdmin
+    .from("profiles")
+    .select("work_balance, is_premium")
+    .eq("address", owner)
+    .maybeSingle();
+  const isPremium = !!profile?.is_premium;
+  const fee = isPremium ? 0 : POSTING_FEE_WORK;
+  return {
+    fee,
+    gas: ESTIMATED_GAS_WORK,
+    total: fee + ESTIMATED_GAS_WORK,
+    isPremium,
     balance: Number(profile?.work_balance ?? 0),
   };
 }

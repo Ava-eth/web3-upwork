@@ -1,7 +1,8 @@
-import { mainnet, base, polygon, arbitrum, optimism } from "wagmi/chains";
+import { mainnet, base, bsc, avalanche } from "wagmi/chains";
+import { PLANNING_PRICE } from "@/lib/chain-parameters";
 
-/** Price of 1 WORK in USD used for settlement quoting until the AMM is live. */
-export const WORK_PRICE_USD = 0.1;
+/** §7.3 planning price of 1 WORK in USD, used for quoting until the AMM is live. */
+export const WORK_PRICE_USD = PLANNING_PRICE;
 
 /** Protocol fee applied on swap-in, in basis points. */
 export const SWAP_FEE_BPS = 50;
@@ -21,14 +22,6 @@ export type SettlementChain = {
 
 export const SETTLEMENT_CHAINS: SettlementChain[] = [
   {
-    id: base.id,
-    name: "Base",
-    short: "BASE",
-    tokens: [
-      { symbol: "USDC", address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", decimals: 6 },
-    ],
-  },
-  {
     id: mainnet.id,
     name: "Ethereum",
     short: "ETH",
@@ -38,33 +31,38 @@ export const SETTLEMENT_CHAINS: SettlementChain[] = [
     ],
   },
   {
-    id: polygon.id,
-    name: "Polygon",
-    short: "POL",
+    id: base.id,
+    name: "Base",
+    short: "BASE",
     tokens: [
-      { symbol: "USDC", address: "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359", decimals: 6 },
-      { symbol: "USDT", address: "0xc2132D05D31c914a87C6611C10748AEb04B58e8F", decimals: 6 },
+      { symbol: "USDC", address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", decimals: 6 },
     ],
   },
   {
-    id: arbitrum.id,
-    name: "Arbitrum",
-    short: "ARB",
+    id: bsc.id,
+    name: "BNB Chain",
+    short: "BNB",
     tokens: [
-      { symbol: "USDC", address: "0xaf88d065e77c8cC2239327C5EDb3A432268e5831", decimals: 6 },
-      { symbol: "USDT", address: "0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9", decimals: 6 },
+      { symbol: "USDC", address: "0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d", decimals: 18 },
+      { symbol: "USDT", address: "0x55d398326f99059fF775485246999027B3197955", decimals: 18 },
     ],
   },
   {
-    id: optimism.id,
-    name: "Optimism",
-    short: "OP",
+    id: avalanche.id,
+    name: "Avalanche",
+    short: "AVAX",
     tokens: [
-      { symbol: "USDC", address: "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85", decimals: 6 },
-      { symbol: "USDT", address: "0x94b008aA00579c1307B0EF2c499aD98a8ce58e58", decimals: 6 },
+      { symbol: "USDC", address: "0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E", decimals: 6 },
+      { symbol: "USDT", address: "0x9702230A8Ea53601f5cD2dc00fDBc13d4dF4A8c7", decimals: 6 },
     ],
   },
 ];
+
+/**
+ * Solana is a settlement chain in the document but is non-EVM, so it is not
+ * part of the wagmi/viem chain list. Deposits are routed separately.
+ */
+export const NON_EVM_SETTLEMENT = [{ name: "Solana", short: "SOL", tokens: ["USDC", "USDT"] }];
 
 export const SETTLEMENT_TREASURY: `0x${string}` =
   (import.meta.env.VITE_SETTLEMENT_TREASURY as `0x${string}` | undefined) ??

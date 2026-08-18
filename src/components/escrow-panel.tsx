@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useAccount, useWriteContract } from "wagmi";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Lock, Check, Send, Undo2, Gavel, ShieldCheck } from "lucide-react";
+import { Lock, Check, Send, Undo2, Gavel, ShieldCheck, Clock, XCircle } from "lucide-react";
 import {
   ESCROW_STATE_LABEL,
   ESCROW_STATE_ORDER,
@@ -12,6 +12,10 @@ import {
   approveWork,
   requestRevision,
   releasePayment,
+  resumeAfterRejection,
+  resolveResponseTimeout,
+  cancelEscrow,
+  isResponseOverdue,
   listEscrowEvents,
   type EscrowState,
 } from "@/lib/escrow";
@@ -35,6 +39,9 @@ type JobLike = {
   submission_notes?: string | null;
   submission_url?: string | null;
   rejection_reason?: string | null;
+  response_deadline_at?: string | null;
+  timeout_action?: string | null;
+  cancel_reason?: string | null;
 };
 
 type ProposalLike = { id: string; freelancer_address: string; bid_usdc: number | string };
@@ -56,6 +63,7 @@ export function EscrowPanel({ job, proposals }: { job: JobLike; proposals: Propo
   const [notes, setNotes] = useState("");
   const [url, setUrl] = useState("");
   const [reason, setReason] = useState("");
+  const [cancelReason, setCancelReason] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const { data: events = [] } = useQuery({
@@ -76,6 +84,7 @@ export function EscrowPanel({ job, proposals }: { job: JobLike; proposals: Propo
       setNotes("");
       setUrl("");
       setReason("");
+      setCancelReason("");
       refresh();
     },
     onError: (e: Error) => setError(e.message),
@@ -88,6 +97,9 @@ export function EscrowPanel({ job, proposals }: { job: JobLike; proposals: Propo
     }
     return true;
   };
+
+  const overdue = isResponseOverdue(job);
+  const timeoutAction = (job.timeout_action ?? "auto_release") as "auto_release" | "auto_appeal";
 
   const onFund = () => {
     if (!requireWallet()) return;
@@ -178,6 +190,30 @@ export function EscrowPanel({ job, proposals }: { job: JobLike; proposals: Propo
             </a>
           )}
         </div>
+      )}
+
+      {state === "submitted" && job.response_deadline_at && (
+        <p
+          className={cn(
+            "mt-4 flex items-center gap-2 rounded-md border p-3 text-sm",
+            overdue
+              ? "border-amber-500/30 bg-amber-500/5 text-amber-600"
+              : "border-border text-muted-foreground",
+          )}
+        >
+          <Clock className="h-4 w-4" />
+          {overdue
+            ? `Client response window expired on ${new Date(job.response_deadline_at).toLocaleDateString()} — ${
+                timeoutAction === "auto_release" ? "the escrow can auto-release" : "an appeal can be opened automatically"
+              }.`
+            : `Client has until ${new Date(job.response_deadline_at).toLocaleDateString()} to approve or reject this delivery.`}
+        </p>
+      )}
+
+      {job.cancel_reason && (
+        <p className="mt-4 rounded-md border border-border p-3 text-sm text-muted-foreground">
+          Cancellation reason: {job.cancel_reason}
+        </p>
       )}
 
       {/* Actions */}
@@ -315,6 +351,86 @@ export function EscrowPanel({ job, proposals }: { job: JobLike; proposals: Propo
               }}
             >
               <ShieldCheck className="h-4 w-4" /> Release ${(funded || budget).toLocaleString()}
+            </button>
+          </Action>
+        )}
+
+        {isWorker && state === "rejected" && (
+          <Action
+            title="Revision requested"
+            hint="Pick the contract back up, address the feedback and resubmit."
+          >
+            <button
+              className={btn}
+              disabled={run.isPending}
+              onClick={() => {
+                if (!requireWallet()) return;
+                run.mutate(() => resumeAfterRejection({ jobId: job.id, actor: address! }));
+              }}
+            >
+              <Undo2 className="h-4 w-4" /> Resume work
+            </button>
+          </Action>
+        )}
+
+        {isWorker && state === "submitted" && overdue && (
+          <Action
+            title="Response window expired"
+            hint={
+              timeoutAction === "auto_release"
+                ? "The client did not respond in time. Trigger the configured auto-release."
+                : "The client did not respond in time. Trigger the configured auto-appeal."
+            }
+          >
+            <button
+              className={btn}
+              disabled={run.isPending}
+              onClick={() => {
+                if (!requireWallet()) return;
+                run.mutate(() =>
+                  resolveResponseTimeout({ jobId: job.id, actor: address!, action: timeoutAction }),
+                );
+              }}
+            >
+              <Clock className="h-4 w-4" />
+              {timeoutAction === "auto_release" ? "Auto-approve delivery" : "Open automatic appeal"}
+            </button>
+          </Action>
+        )}
+
+        {isClient && (state === "created" || state === "funded" || state === "in_progress") && (
+          <Action
+            title="Cancel contract"
+            hint={
+              job.assigned_freelancer
+                ? "A freelancer is already selected — cancelling opens an appeal instead of an automatic refund."
+                : "Cancellation always requires a reason and is recorded in escrow history."
+            }
+          >
+            <input
+              value={cancelReason}
+              onChange={(e) => setCancelReason(e.target.value)}
+              placeholder="Why are you cancelling?"
+              className={input}
+            />
+            <button
+              className={btnGhost}
+              disabled={run.isPending || !cancelReason.trim()}
+              onClick={() => {
+                if (!requireWallet()) return;
+                run.mutate(() =>
+                  cancelEscrow({
+                    jobId: job.id,
+                    actor: address!,
+                    from: state,
+                    reason: cancelReason.trim(),
+                    hasFreelancer: !!job.assigned_freelancer,
+                  }),
+                );
+              }}
+            >
+              <XCircle className="h-4 w-4" />
+              {job.assigned_freelancer ? "Cancel and open appeal" : "Cancel job"}
             </button>
           </Action>
         )}

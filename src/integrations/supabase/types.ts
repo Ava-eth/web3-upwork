@@ -770,7 +770,9 @@ export type Database = {
         Row: {
           approved_at: string | null
           assigned_freelancer: string | null
+          bond_usd: number
           budget_usdc: number | null
+          cancel_reason: string | null
           client_address: string
           contract_type: string | null
           created_at: string
@@ -790,14 +792,18 @@ export type Database = {
           job_type: string | null
           location: string | null
           organization_id: string | null
+          posting_fee_work: number
           rejection_reason: string | null
           release_tx_hash: string | null
           released_at: string | null
+          response_deadline_at: string | null
+          response_window_days: number
           started_at: string | null
           status: string
           submission_notes: string | null
           submission_url: string | null
           tags: string[]
+          timeout_action: string
           title: string
           updated_at: string
           views: number | null
@@ -806,7 +812,9 @@ export type Database = {
         Insert: {
           approved_at?: string | null
           assigned_freelancer?: string | null
+          bond_usd?: number
           budget_usdc?: number | null
+          cancel_reason?: string | null
           client_address: string
           contract_type?: string | null
           created_at?: string
@@ -826,14 +834,18 @@ export type Database = {
           job_type?: string | null
           location?: string | null
           organization_id?: string | null
+          posting_fee_work?: number
           rejection_reason?: string | null
           release_tx_hash?: string | null
           released_at?: string | null
+          response_deadline_at?: string | null
+          response_window_days?: number
           started_at?: string | null
           status?: string
           submission_notes?: string | null
           submission_url?: string | null
           tags?: string[]
+          timeout_action?: string
           title: string
           updated_at?: string
           views?: number | null
@@ -842,7 +854,9 @@ export type Database = {
         Update: {
           approved_at?: string | null
           assigned_freelancer?: string | null
+          bond_usd?: number
           budget_usdc?: number | null
+          cancel_reason?: string | null
           client_address?: string
           contract_type?: string | null
           created_at?: string
@@ -862,14 +876,18 @@ export type Database = {
           job_type?: string | null
           location?: string | null
           organization_id?: string | null
+          posting_fee_work?: number
           rejection_reason?: string | null
           release_tx_hash?: string | null
           released_at?: string | null
+          response_deadline_at?: string | null
+          response_window_days?: number
           started_at?: string | null
           status?: string
           submission_notes?: string | null
           submission_url?: string | null
           tags?: string[]
+          timeout_action?: string
           title?: string
           updated_at?: string
           views?: number | null
@@ -1376,6 +1394,10 @@ export type Database = {
       proposals: {
         Row: {
           bid_usdc: number
+          bond_burned_work: number
+          bond_rebate_work: number
+          bond_staker_work: number
+          bond_usd: number
           created_at: string
           fee_refundable: boolean
           fee_work: number
@@ -1388,6 +1410,10 @@ export type Database = {
         }
         Insert: {
           bid_usdc?: number
+          bond_burned_work?: number
+          bond_rebate_work?: number
+          bond_staker_work?: number
+          bond_usd?: number
           created_at?: string
           fee_refundable?: boolean
           fee_work?: number
@@ -1400,6 +1426,10 @@ export type Database = {
         }
         Update: {
           bid_usdc?: number
+          bond_burned_work?: number
+          bond_rebate_work?: number
+          bond_staker_work?: number
+          bond_usd?: number
           created_at?: string
           fee_refundable?: boolean
           fee_work?: number

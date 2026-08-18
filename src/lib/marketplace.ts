@@ -183,6 +183,12 @@ export type Job = {
   tags: string[];
   status: string;
   views: number;
+  escrow_state?: string | null;
+  assigned_freelancer?: string | null;
+  bond_usd?: number | null;
+  response_deadline_at?: string | null;
+  timeout_action?: string | null;
+  cancel_reason?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -307,6 +313,9 @@ export async function createJob(input: {
   currency: string;
   organization_id: string | null;
   tags: string[];
+  bond_usd?: number;
+  response_window_days?: number;
+  timeout_action?: "auto_release" | "auto_appeal";
 }) {
   const { data, error} = await supabase
     .from("jobs")

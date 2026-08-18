@@ -78,8 +78,8 @@ function JobDetailPage() {
   const runApplyCost = useServerFn(applyCost);
 
   const { data: cost } = useQuery({
-    queryKey: ["apply-cost", address],
-    queryFn: () => runApplyCost({ data: { wallet: address! } }),
+    queryKey: ["apply-cost", address, jobId],
+    queryFn: () => runApplyCost({ data: { wallet: address!, jobId } }),
     enabled: !!address && role.canApply,
   });
 
@@ -91,7 +91,7 @@ function JobDetailPage() {
       setBid("");
       setError(null);
       qc.invalidateQueries({ queryKey: ["proposals", jobId] });
-      qc.invalidateQueries({ queryKey: ["apply-cost", address] });
+      qc.invalidateQueries({ queryKey: ["apply-cost", address, jobId] });
       qc.invalidateQueries({ queryKey: ["custodial-wallet", address] });
     },
     onError: (e: Error) => setError(e.message),
@@ -242,7 +242,14 @@ function JobDetailPage() {
           </div>
         )}
 
-        {!isOwner && (!isConnected || role.canApply) && (
+        {!isOwner && job.escrow_state !== "funded" && (
+          <div className="mt-10 rounded-2xl border border-dashed border-border p-6 text-sm text-muted-foreground">
+            Applications are closed until the client funds escrow. On WorkChain a job cannot receive
+            proposals before the money is locked — that is a contract requirement, not a UI convention.
+          </div>
+        )}
+
+        {!isOwner && job.escrow_state === "funded" && (!isConnected || role.canApply) && (
 
           <form onSubmit={onSubmit} className="mt-10 rounded-2xl border border-border bg-card p-6">
             <h3 className="font-bold text-xl">Submit a proposal</h3>
@@ -279,11 +286,17 @@ function JobDetailPage() {
                 <div className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-xs">
                   <div className="font-bold text-sm">
                     Application cost: {cost.total.toFixed(2)} WORK
-                    {cost.refundable && <span className="ml-2 font-semibold text-muted-foreground">refundable bond</span>}
+                    <span className="ml-2 font-semibold text-muted-foreground">non-refundable bond</span>
                   </div>
                   <div className="mt-1 text-muted-foreground">
-                    {cost.label} — bond {cost.fee.toFixed(2)} WORK + gas {cost.gas.toFixed(2)} WORK. {cost.note}
+                    {cost.label} — client-set bond ${cost.bondUsd.toFixed(2)} ({cost.fee.toFixed(2)} WORK) + metered gas{" "}
+                    {cost.gas.toFixed(2)} WORK.
                   </div>
+                  <div className="mt-1 text-muted-foreground">
+                    Split: {cost.burned.toFixed(2)} WORK burned · {cost.toStakers.toFixed(2)} WORK to stakers
+                    {cost.rebate > 0 && ` · ${cost.rebate.toFixed(2)} WORK credited back (WORK Refund)`}.
+                  </div>
+                  <div className="mt-1 text-muted-foreground">{cost.note}</div>
                   <div className="mt-1 text-muted-foreground">
                     In-app balance: <span className="font-semibold text-foreground">{cost.balance.toFixed(2)} WORK</span>{" "}
                     <Link to="/dashboard/wallet" className="font-semibold text-primary hover:underline">Top up</Link>
