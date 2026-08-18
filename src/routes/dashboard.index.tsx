@@ -67,6 +67,14 @@ function DashboardOverview() {
         <RecalculateButton address={address} />
       </div>
 
+      <GettingStarted
+        hasProfile={!!profile?.display_name?.trim()}
+        hasSkills={(profile?.skills?.length ?? 0) > 0}
+        hasActivity={jobs.length > 0 || proposals.length > 0}
+        isPremium={!!profile?.is_premium}
+      />
+
+
       <div className="mt-10 grid md:grid-cols-2 gap-6">
         <Panel title="Recent proposals" href="/dashboard/proposals">
           {proposals.slice(0, 4).map((p) => (
