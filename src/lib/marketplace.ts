@@ -183,6 +183,12 @@ export type Job = {
   tags: string[];
   status: string;
   views: number;
+  escrow_state?: string | null;
+  assigned_freelancer?: string | null;
+  bond_usd?: number | null;
+  response_deadline_at?: string | null;
+  timeout_action?: string | null;
+  cancel_reason?: string | null;
   created_at: string;
   updated_at: string;
 };
