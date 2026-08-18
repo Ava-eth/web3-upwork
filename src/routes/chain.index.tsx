@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Copy, Plus, Server, Fuel, Timer, Activity, FileText, AlertTriangle } from "lucide-react";
 import { L2, getChainStatus, addChainToWallet, isUsingDefaultRpc } from "@/lib/l2-chain";
 import { ChainStatusPill } from "@/components/chain-status-pill";
+import { EXECUTION_PARAMS, STACK_PARAMS, type ChainParam } from "@/lib/chain-parameters";
 
 export const Route = createFileRoute("/chain/")({
   head: () => ({
