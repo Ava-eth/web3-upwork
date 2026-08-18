@@ -12,11 +12,15 @@
 import { createPublicClient, http, isAddress } from "viem";
 import { mainnet, sepolia } from "viem/chains";
 
+const EXPECTED_CHAIN_ID = 8853;
+const EXPECTED_TESTNET_L1 = 11155111;
+const EXPECTED_GAS_SYMBOL = "WORK";
+
 const env = {
   name: process.env["VITE_WORKCHAIN_NAME"] ?? "WorkChain",
-  chainId: Number(process.env["VITE_WORKCHAIN_CHAIN_ID"] ?? 8853),
+  chainId: Number(process.env["VITE_WORKCHAIN_CHAIN_ID"] ?? EXPECTED_CHAIN_ID),
   rpcUrl: process.env["VITE_WORKCHAIN_RPC_URL"] ?? "",
-  l1ChainId: Number(process.env["VITE_WORKCHAIN_L1_CHAIN_ID"] ?? 1),
+  l1ChainId: Number(process.env["VITE_WORKCHAIN_L1_CHAIN_ID"] ?? EXPECTED_TESTNET_L1),
   l1RpcUrl: process.env["VITE_L1_RPC_URL"] ?? "",
   bridgeAddress: process.env["VITE_WORKCHAIN_BRIDGE_ADDRESS"] ?? "",
 };
@@ -46,6 +50,21 @@ async function main() {
 
   const l2Client = createPublicClient({ transport: http(env.rpcUrl, { timeout: 10_000, retryCount: 1 }) });
 
+  if (env.chainId !== EXPECTED_CHAIN_ID) {
+    log("err", `VITE_WORKCHAIN_CHAIN_ID is ${env.chainId}, but WorkChain is chain ${EXPECTED_CHAIN_ID} (docs/CHAIN-PARAMETERS.md §1).`);
+    process.exit(1);
+  }
+  log("ok", `Configured chain ID is WorkChain's ${EXPECTED_CHAIN_ID}`);
+
+  if (env.l1ChainId === EXPECTED_TESTNET_L1) {
+    log("ok", "Settlement layer is Ethereum Sepolia (testnet)");
+  } else if (env.l1ChainId === 1) {
+    log("warn", "Settlement layer is Ethereum mainnet. Confirm this is intentional — testnet should be 11155111.");
+  } else {
+    log("err", `Unsupported settlement layer ${env.l1ChainId}. WorkChain settles to Ethereum L1: 11155111 (testnet) or 1 (mainnet).`);
+    process.exit(1);
+  }
+
   try {
     const [chainId, block] = await Promise.all([l2Client.getChainId(), l2Client.getBlock({ blockTag: "latest" })]);
 
@@ -60,6 +79,26 @@ async function main() {
   } catch (e: any) {
     log("err", `Could not reach L2 RPC. ${e?.shortMessage ?? e?.message ?? e}`);
     process.exit(1);
+  }
+
+  // WORK is the native gas token (PDF §2.2) — this must be a custom-gas-token deploy.
+  // The L1Block predeploy exposes the gas-paying token metadata on custom-gas-token chains.
+  try {
+    const symbol = await l2Client.readContract({
+      address: "0x4200000000000000000000000000000000000015",
+      abi: [{ type: "function", name: "gasPayingTokenSymbol", stateMutability: "view", inputs: [], outputs: [{ type: "string" }] }] as const,
+      functionName: "gasPayingTokenSymbol",
+    });
+    if (symbol !== EXPECTED_GAS_SYMBOL) {
+      log("err", `Native gas token is "${symbol}", expected "${EXPECTED_GAS_SYMBOL}". WORK must be the gas token (PDF §2.2).`);
+      process.exit(1);
+    }
+    log("ok", `Native gas token is ${EXPECTED_GAS_SYMBOL}`);
+  } catch {
+    log(
+      "warn",
+      "Could not read gasPayingTokenSymbol from the L1Block predeploy. If this chain was deployed without useCustomGasToken, gas is ETH — which contradicts PDF §2.2.",
+    );
   }
 
   if (!env.bridgeAddress) {

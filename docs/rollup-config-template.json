@@ -1,0 +1,65 @@
+{
+  "_comment": "op-deployer intent template for WorkChain Sepolia. Replace every 0x0000... address with a real key from your deployment accounts (docs/CHAIN-PARAMETERS.md §5). WORK must be deployed as an ERC-20 on Sepolia BEFORE genesis and its address set in customGasTokenAddress.",
+  "configType": "standard-overrides",
+  "l1ChainID": 11155111,
+  "l1ContractsLocator": "tag://op-contracts/v1.8.0-rc.4",
+  "l2ContractsLocator": "tag://op-contracts/v1.8.0-rc.4",
+  "superchainRoles": {
+    "proxyAdminOwner": "0x0000000000000000000000000000000000000000",
+    "protocolVersionsOwner": "0x0000000000000000000000000000000000000000",
+    "guardian": "0x0000000000000000000000000000000000000000"
+  },
+  "chains": [
+    {
+      "id": "0x0000000000000000000000000000000000000000000000000000000000002295",
+      "_idComment": "0x2295 = 8853 decimal, the WorkChain L2 chain ID",
+      "baseFeeVaultRecipient": "0x0000000000000000000000000000000000000000",
+      "l1FeeVaultRecipient": "0x0000000000000000000000000000000000000000",
+      "sequencerFeeVaultRecipient": "0x0000000000000000000000000000000000000000",
+      "eip1559DenominatorCanyon": 250,
+      "eip1559Denominator": 250,
+      "eip1559Elasticity": 6,
+      "roles": {
+        "l1ProxyAdminOwner": "0x0000000000000000000000000000000000000000",
+        "l2ProxyAdminOwner": "0x0000000000000000000000000000000000000000",
+        "systemConfigOwner": "0x0000000000000000000000000000000000000000",
+        "unsafeBlockSigner": "0x0000000000000000000000000000000000000000",
+        "batcher": "0x0000000000000000000000000000000000000000",
+        "proposer": "0x0000000000000000000000000000000000000000",
+        "challenger": "0x0000000000000000000000000000000000000000"
+      },
+      "deployOverrides": {
+        "l2BlockTime": 2,
+        "l2GenesisBlockGasLimit": "0x1c9c380",
+        "sequencerWindowSize": 3600,
+        "channelTimeout": 300,
+        "maxSequencerDrift": 600,
+        "finalizationPeriodSeconds": 43200,
+        "_finalizationComment": "12h on testnet. Use 604800 (7 days) for mainnet.",
+        "useCustomGasToken": true,
+        "customGasTokenAddress": "0x0000000000000000000000000000000000000000",
+        "_customGasTokenComment": "Address of the WORK ERC-20 on Sepolia L1. Required: WORK is the native gas token (PDF §2.2).",
+        "useAltDA": false,
+        "daCommitmentType": "KeccakCommitment"
+      }
+    }
+  ],
+  "_offchain": {
+    "batcher": {
+      "dataAvailability": "blobs",
+      "calldataFallback": true,
+      "maxChannelDuration": 1500,
+      "targetSubmissionIntervalSeconds": 300
+    },
+    "proposer": {
+      "proposalIntervalL2Blocks": 1800
+    },
+    "explorer": "blockscout",
+    "rpc": {
+      "public": "https://rpc.workchain.network",
+      "websocket": "wss://ws.workchain.network",
+      "sequencer": "private, never exposed",
+      "redundancy": "Alchemy or equivalent (PDF §2.1)"
+    }
+  }
+}

@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Copy, Plus, Server, Fuel, Timer, Activity, FileText, AlertTriangle } from "lucide-react";
 import { L2, getChainStatus, addChainToWallet, isUsingDefaultRpc } from "@/lib/l2-chain";
 import { ChainStatusPill } from "@/components/chain-status-pill";
+import { EXECUTION_PARAMS, STACK_PARAMS, type ChainParam } from "@/lib/chain-parameters";
 
 export const Route = createFileRoute("/chain/")({
   head: () => ({
@@ -117,9 +118,52 @@ function ChainNetworkPage() {
           ))}
         </ul>
       </section>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <ParamTable
+          title="Rollup architecture"
+          subtitle="Fixed by the WorkChain protocol specification."
+          params={STACK_PARAMS}
+        />
+        <ParamTable
+          title="Consensus & execution"
+          subtitle="Engineering defaults chosen for WorkChain Sepolia; tuned before mainnet."
+          params={EXECUTION_PARAMS}
+        />
+      </div>
     </div>
   );
 }
+
+function ParamTable({ title, subtitle, params }: { title: string; subtitle: string; params: ChainParam[] }) {
+  return (
+    <section className="rounded-2xl border border-border bg-card">
+      <div className="border-b border-border px-5 py-4">
+        <h2 className="font-bold">{title}</h2>
+        <p className="text-xs text-muted-foreground">{subtitle}</p>
+      </div>
+      <ul className="divide-y divide-border">
+        {params.map((p) => (
+          <li key={p.label} className="flex items-start justify-between gap-4 px-5 py-3">
+            <span className="text-sm text-muted-foreground shrink-0">{p.label}</span>
+            <span className="flex items-center gap-2 min-w-0 justify-end text-right">
+              <span className="text-sm">{p.value}</span>
+              <span
+                className={`shrink-0 rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${
+                  p.source === "pdf" ? "border-foreground/30 bg-foreground/5" : "border-border text-muted-foreground"
+                }`}
+                title={p.source === "pdf" ? "Fixed by the protocol specification" : "Open engineering decision"}
+              >
+                {p.source === "pdf" ? "spec" : "tunable"}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 
 function Metric({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
