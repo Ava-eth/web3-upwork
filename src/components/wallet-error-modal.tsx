@@ -186,6 +186,9 @@ export function UserConnectButton() {
   const { isConnected, address } = useAccount();
   const [busy, setBusy] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  // Avoid SSR/client mismatch: wallet state only exists after hydration.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   const openPicker = () => {
     if (busy) return;
