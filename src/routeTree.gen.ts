@@ -15,6 +15,7 @@ import { Route as PostJobRouteImport } from './routes/post-job'
 import { Route as NetworkRouteImport } from './routes/network'
 import { Route as JobsRouteImport } from './routes/jobs'
 import { Route as GetWorkRouteImport } from './routes/get-work'
+import { Route as DocsRouteImport } from './routes/docs'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as ChainhubRouteImport } from './routes/chainhub'
 import { Route as ChainRouteImport } from './routes/chain'
@@ -68,6 +69,11 @@ const JobsRoute = JobsRouteImport.update({
 const GetWorkRoute = GetWorkRouteImport.update({
   id: '/get-work',
   path: '/get-work',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DocsRoute = DocsRouteImport.update({
+  id: '/docs',
+  path: '/docs',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardRoute = DashboardRouteImport.update({
@@ -197,6 +203,7 @@ export interface FileRoutesByFullPath {
   '/chain': typeof ChainRouteWithChildren
   '/chainhub': typeof ChainhubRouteWithChildren
   '/dashboard': typeof DashboardRouteWithChildren
+  '/docs': typeof DocsRoute
   '/get-work': typeof GetWorkRoute
   '/jobs': typeof JobsRouteWithChildren
   '/network': typeof NetworkRoute
@@ -227,6 +234,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/chainhub': typeof ChainhubRouteWithChildren
+  '/docs': typeof DocsRoute
   '/get-work': typeof GetWorkRoute
   '/jobs': typeof JobsRouteWithChildren
   '/network': typeof NetworkRoute
@@ -260,6 +268,7 @@ export interface FileRoutesById {
   '/chain': typeof ChainRouteWithChildren
   '/chainhub': typeof ChainhubRouteWithChildren
   '/dashboard': typeof DashboardRouteWithChildren
+  '/docs': typeof DocsRoute
   '/get-work': typeof GetWorkRoute
   '/jobs': typeof JobsRouteWithChildren
   '/network': typeof NetworkRoute
@@ -294,6 +303,7 @@ export interface FileRouteTypes {
     | '/chain'
     | '/chainhub'
     | '/dashboard'
+    | '/docs'
     | '/get-work'
     | '/jobs'
     | '/network'
@@ -324,6 +334,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/chainhub'
+    | '/docs'
     | '/get-work'
     | '/jobs'
     | '/network'
@@ -356,6 +367,7 @@ export interface FileRouteTypes {
     | '/chain'
     | '/chainhub'
     | '/dashboard'
+    | '/docs'
     | '/get-work'
     | '/jobs'
     | '/network'
@@ -389,6 +401,7 @@ export interface RootRouteChildren {
   ChainRoute: typeof ChainRouteWithChildren
   ChainhubRoute: typeof ChainhubRouteWithChildren
   DashboardRoute: typeof DashboardRouteWithChildren
+  DocsRoute: typeof DocsRoute
   GetWorkRoute: typeof GetWorkRoute
   JobsRoute: typeof JobsRouteWithChildren
   NetworkRoute: typeof NetworkRoute
@@ -440,6 +453,13 @@ declare module '@tanstack/react-router' {
       path: '/get-work'
       fullPath: '/get-work'
       preLoaderRoute: typeof GetWorkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/docs': {
+      id: '/docs'
+      path: '/docs'
+      fullPath: '/docs'
+      preLoaderRoute: typeof DocsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard': {
@@ -691,6 +711,7 @@ const rootRouteChildren: RootRouteChildren = {
   ChainRoute: ChainRouteWithChildren,
   ChainhubRoute: ChainhubRouteWithChildren,
   DashboardRoute: DashboardRouteWithChildren,
+  DocsRoute: DocsRoute,
   GetWorkRoute: GetWorkRoute,
   JobsRoute: JobsRouteWithChildren,
   NetworkRoute: NetworkRoute,
