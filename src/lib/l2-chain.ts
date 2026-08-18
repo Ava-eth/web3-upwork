@@ -2,31 +2,50 @@ import { createPublicClient, http, defineChain, formatEther, formatGwei, type Ch
 
 /**
  * WorkChain L2 configuration.
- * Devnet values are read from Vite env so the same UI can point at a real
- * OP Stack devnet RPC once it is live. Defaults are WorkChain placeholders.
+ *
+ * Testnet settles to Ethereum Sepolia. WORK is the native gas token, so this is a
+ * custom-gas-token OP Stack deploy. Canonical parameter reference lives in
+ * docs/CHAIN-PARAMETERS.md; UI-facing constants live in src/lib/chain-parameters.ts.
  */
 const env = (typeof import.meta !== "undefined" ? import.meta.env : {}) as Record<string, string | undefined>;
 
+const L1_EXPLORERS: Record<number, string> = {
+  1: "https://etherscan.io",
+  11155111: "https://sepolia.etherscan.io",
+  8453: "https://basescan.org",
+};
+
+const l1ChainId = Number(env["VITE_WORKCHAIN_L1_CHAIN_ID"] ?? 11155111);
+
 export const L2 = {
-  name: env["VITE_WORKCHAIN_NAME"] ?? "WorkChain Devnet",
+  name: env["VITE_WORKCHAIN_NAME"] ?? "WorkChain Sepolia",
   shortName: "workchain",
   chainId: Number(env["VITE_WORKCHAIN_CHAIN_ID"] ?? 8853),
-  rpcUrl: env["VITE_WORKCHAIN_RPC_URL"] ?? "https://devnet-rpc.workchain.network",
+  rpcUrl: env["VITE_WORKCHAIN_RPC_URL"] ?? "https://rpc.workchain.network",
   wsUrl: env["VITE_WORKCHAIN_WS_URL"] ?? "",
-  explorerUrl: env["VITE_WORKCHAIN_EXPLORER_URL"] ?? "https://devnet-explorer.workchain.network",
+  explorerUrl: env["VITE_WORKCHAIN_EXPLORER_URL"] ?? "https://explorer.workchain.network",
+  /** WORK is the native gas token — PDF §2.2, deliberate and final. */
   currency: { name: "WORK", symbol: "WORK", decimals: 18 },
   l1: {
-    name: env["VITE_WORKCHAIN_L1_NAME"] ?? "Base",
-    chainId: Number(env["VITE_WORKCHAIN_L1_CHAIN_ID"] ?? 8453),
-    explorerUrl: "https://basescan.org",
+    name: env["VITE_WORKCHAIN_L1_NAME"] ?? "Ethereum Sepolia",
+    chainId: l1ChainId,
+    explorerUrl: L1_EXPLORERS[l1ChainId] ?? "https://etherscan.io",
   },
   bridgeAddress: (env["VITE_WORKCHAIN_BRIDGE_ADDRESS"] ?? "") as `0x${string}` | "",
-  withdrawalDelayDays: 7,
+  /** 12h on testnet, 7 days on mainnet. */
+  withdrawalDelayDays: l1ChainId === 1 ? 7 : 0.5,
+  /** Centralized at launch, standard for all L2s including Base and Optimism. */
+  sequencerModel: "Centralized (WorkChain team) — decentralization roadmap documented",
+  isTestnet: l1ChainId !== 1,
 } as const;
 
 export const isBridgeConfigured = !!L2.bridgeAddress && L2.bridgeAddress.startsWith("0x");
 
-export const isUsingDefaultRpc = L2.rpcUrl === "https://devnet-rpc.workchain.network" || !L2.rpcUrl;
+/** True while .env still holds the pre-deployment placeholder hostnames. */
+export const isUsingDefaultRpc =
+  !L2.rpcUrl ||
+  L2.rpcUrl === "https://rpc.workchain.network" ||
+  L2.rpcUrl === "https://devnet-rpc.workchain.network";
 
 export const workchain: Chain = defineChain({
   id: L2.chainId,
