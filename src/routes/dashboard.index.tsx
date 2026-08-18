@@ -60,7 +60,7 @@ function DashboardOverview() {
           }
           to="/dashboard/reputation"
         />
-        <StatCard icon={<Crown className="h-4 w-4" />} label="Escrow balance" value={`$${escrow.toLocaleString()}`} to="/dashboard/premium" />
+        <StatCard icon={<Crown className="h-4 w-4" />} label="Escrow balance" value={`$${escrow.toLocaleString()}`} to="/dashboard/staking" />
       </div>
 
       <div className="mt-4 flex items-center gap-3">

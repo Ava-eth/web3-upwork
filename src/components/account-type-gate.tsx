@@ -39,7 +39,7 @@ export function AccountTypeGate() {
       qc.invalidateQueries({ queryKey: ["account-types", address] });
       setDismissed(true);
       if (type === "client") navigate({ to: "/dashboard/workspace" });
-      else if (type === "anonymous") navigate({ to: "/dashboard/premium" });
+      else if (type === "anonymous") navigate({ to: "/dashboard/staking" });
       else navigate({ to: "/dashboard/profile" });
     },
   });
