@@ -38,8 +38,8 @@ export const applyToJob = createServerFn({ method: "POST" })
   });
 
 export const applyCost = createServerFn({ method: "POST" })
-  .inputValidator((data: { wallet: string }) => data)
+  .inputValidator((data: { wallet: string; jobId?: string }) => data)
   .handler(async ({ data }) => {
     const { getApplyCost } = await import("@/lib/wallet.server");
-    return getApplyCost(data.wallet);
+    return getApplyCost(data.wallet, data.jobId);
   });
