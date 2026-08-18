@@ -75,3 +75,10 @@ export const adminSendJobMessage = createServerFn({ method: "POST" })
     const { adminPostMessage } = await import("@/lib/appeals.server");
     return adminPostMessage(data);
   });
+
+export const listMyThreads = createServerFn({ method: "POST" })
+  .inputValidator((data: { viewer: string }) => data)
+  .handler(async ({ data }) => {
+    const { listThreadsForViewer } = await import("@/lib/appeals.server");
+    return { threads: await listThreadsForViewer(data.viewer) };
+  });

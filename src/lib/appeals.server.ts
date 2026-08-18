@@ -348,3 +348,74 @@ export async function adminPostMessage(input: { auth: AdminAuth; jobId: string; 
   if (error) throw new Error(error.message);
   return { ok: true };
 }
+
+export type InboxThread = {
+  job_id: string;
+  title: string;
+  role: "client" | "freelancer";
+  counterparty: string | null;
+  escrow_state: string | null;
+  appeal_open: boolean;
+  last_message: string | null;
+  last_message_at: string | null;
+  message_count: number;
+};
+
+/** Top-level inbox: every contract conversation the viewer is a party to. */
+export async function listThreadsForViewer(viewer: string): Promise<InboxThread[]> {
+  const v = norm(viewer);
+  const { data: jobs, error } = await supabaseAdmin
+    .from("jobs")
+    .select("id, title, client_address, assigned_freelancer, escrow_state")
+    .or(`client_address.eq.${v},assigned_freelancer.eq.${v}`)
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (error) throw new Error(error.message);
+  const rows = (jobs ?? []) as {
+    id: string;
+    title: string;
+    client_address: string;
+    assigned_freelancer: string | null;
+    escrow_state: string | null;
+  }[];
+  if (rows.length === 0) return [];
+
+  const ids = rows.map((r) => r.id);
+  const { data: msgs } = await supabaseAdmin
+    .from("job_messages")
+    .select("job_id, body, created_at")
+    .in("job_id", ids)
+    .order("created_at", { ascending: false });
+  const { data: appeals } = await supabaseAdmin
+    .from("appeals")
+    .select("job_id, status")
+    .in("job_id", ids);
+
+  const byJob = new Map<string, { body: string; created_at: string }[]>();
+  for (const m of (msgs ?? []) as { job_id: string; body: string; created_at: string }[]) {
+    const list = byJob.get(m.job_id) ?? [];
+    list.push(m);
+    byJob.set(m.job_id, list);
+  }
+  const openAppeals = new Set(
+    ((appeals ?? []) as { job_id: string; status: string }[])
+      .filter((a) => a.status !== "resolved" && a.status !== "dismissed")
+      .map((a) => a.job_id),
+  );
+
+  return rows.map((r) => {
+    const list = byJob.get(r.id) ?? [];
+    const role = norm(r.client_address) === v ? ("client" as const) : ("freelancer" as const);
+    return {
+      job_id: r.id,
+      title: r.title,
+      role,
+      counterparty: role === "client" ? r.assigned_freelancer : r.client_address,
+      escrow_state: r.escrow_state,
+      appeal_open: openAppeals.has(r.id),
+      last_message: list[0]?.body ?? null,
+      last_message_at: list[0]?.created_at ?? null,
+      message_count: list.length,
+    };
+  });
+}

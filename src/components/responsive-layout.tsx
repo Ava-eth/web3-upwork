@@ -76,9 +76,10 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
                 </div>
               </div>
 
-              <Link to="/network" className="whitespace-nowrap rounded-xl px-3 py-2 hover:bg-muted transition" activeProps={{ className: "text-primary" }}>
+              <Link to="/docs" className="whitespace-nowrap rounded-xl px-3 py-2 hover:bg-muted transition" activeProps={{ className: "text-primary" }}>
                 Docs
               </Link>
+
               <Link
                 to="/get-work"
                 className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 hover:bg-muted transition"

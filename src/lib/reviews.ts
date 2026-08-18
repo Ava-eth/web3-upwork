@@ -48,6 +48,21 @@ export async function getReviewForJob(jobId: string, reviewerAddress: string): P
   return data as Review | null;
 }
 
+/**
+ * A review is "verified" only when the job it refers to actually settled
+ * through escrow (funds released / job completed on-chain state machine).
+ */
+export async function isEscrowVerified(jobId: string): Promise<boolean> {
+  const { data } = await supabase
+    .from("jobs")
+    .select("escrow_state, funded_amount_usdc")
+    .eq("id", jobId)
+    .maybeSingle();
+  if (!data) return false;
+  const row = data as { escrow_state: string | null; funded_amount_usdc: number | null };
+  return row.escrow_state === "released" && Number(row.funded_amount_usdc ?? 0) > 0;
+}
+
 // Submit a review
 export async function submitReview(input: {
   job_id: string;
@@ -70,7 +85,7 @@ export async function submitReview(input: {
       ...input,
       reviewer_address: input.reviewer_address.toLowerCase(),
       reviewee_address: input.reviewee_address.toLowerCase(),
-      is_verified: true, // TODO: Check if job has escrow
+      is_verified: await isEscrowVerified(input.job_id),
       is_public: input.is_public ?? true,
     })
     .select()

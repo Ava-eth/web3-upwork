@@ -24,8 +24,15 @@ import { mainnet, polygon, arbitrum, optimism, base } from "wagmi/chains";
 import { workchain, L2 } from "./l2-chain";
 import { WALLETCONNECT_PROJECT_ID } from "./admin-config";
 
-const appName = "Revoke";
+const appName = "WorkChain";
 const projectId = WALLETCONNECT_PROJECT_ID;
+
+/**
+ * WalletConnect only works with a real 32-char cloud project id. When the
+ * placeholder is still in place we drop the connector entirely instead of
+ * firing failing requests at the WalletConnect relay on every page load.
+ */
+const walletConnectEnabled = /^[0-9a-f]{32}$/i.test(projectId);
 
 /**
  * Mobile deep-linking: each of these wallet connectors ships with a
@@ -42,7 +49,7 @@ const connectors = connectorsForWallets(
         trustWallet,
         rainbowWallet,
         coinbaseWallet,
-        walletConnectWallet,
+        ...(walletConnectEnabled ? [walletConnectWallet] : []),
       ],
     },
     {
