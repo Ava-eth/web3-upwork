@@ -140,7 +140,7 @@ function PostJobPage() {
                 title="Freelancer accounts can't post jobs"
                 body="You're signed in with a freelancer account, which is for finding and bidding on work. Add a client (or anonymous) account to hire on WORK CHAIN — your reputation and wallet stay the same."
                 actionLabel="Add a client account"
-                actionTo="/dashboard/premium"
+                actionTo="/dashboard/staking"
               />
             ) : (
               <RoleNotice
