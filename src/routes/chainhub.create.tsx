@@ -152,7 +152,7 @@ function CreateCampaign() {
                 <div className="flex items-center justify-between">
                   <div className="font-semibold text-sm">Task {i + 1}</div>
                   {tasks.length > 1 && (
-                    <button type="button" onClick={() => setTasks(tasks.filter((_, x) => x !== i))} className="text-muted-foreground hover:text-red-500">
+                    <button type="button" onClick={() => setTasks(tasks.filter((_, x) => x !== i))} className="text-muted-foreground hover:text-destructive">
                       <Trash2 className="h-4 w-4" />
                     </button>
                   )}

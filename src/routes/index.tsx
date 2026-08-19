@@ -75,7 +75,7 @@ function Hero() {
           <div className="rounded-2xl border border-border bg-card shadow-2xl p-6 space-y-4">
             <div className="flex items-center justify-between">
               <div className="text-xs font-semibold text-muted-foreground">NETWORK STATUS</div>
-              <div className="text-xs rounded-full bg-green-500/10 text-green-600 px-2 py-0.5 font-bold">TESTNET</div>
+              <div className="text-xs rounded-full bg-success/10 text-success px-2 py-0.5 font-bold">TESTNET</div>
             </div>
             <h3 className="text-xl font-bold">WorkChain L2 — OP Stack</h3>
             <p className="text-sm text-muted-foreground">Settlement stays on Ethereum, Base, BNB Chain, Avalanche, or Solana. Coordination, identity, reputation, and escrow logic live on WorkChain.</p>

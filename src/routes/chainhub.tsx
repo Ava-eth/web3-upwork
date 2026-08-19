@@ -352,7 +352,7 @@ function EmptyPanel({ icon: Icon, text }: { icon: typeof Rocket; text: string })
 function StatusPill({ status }: { status: string }) {
   const map: Record<string, { cls: string; icon: typeof Clock }> = {
     pending: { cls: "bg-muted text-muted-foreground", icon: Clock },
-    approved: { cls: "bg-green-500/10 text-green-600", icon: CheckCircle2 },
+    approved: { cls: "bg-success/10 text-success", icon: CheckCircle2 },
     rejected: { cls: "bg-destructive/10 text-destructive", icon: XCircle },
   };
   const { cls, icon: Icon } = map[status] ?? map.pending;

@@ -50,8 +50,8 @@ function DashboardChainhub() {
                 <div className="mt-1 text-xs text-muted-foreground">{new Date(s.created_at).toLocaleDateString()}</div>
               </div>
               <span className={`text-xs font-bold uppercase px-2 py-1 rounded ${
-                s.status === "approved" ? "bg-green-100 text-green-700"
-                : s.status === "rejected" ? "bg-red-100 text-red-700"
+                s.status === "approved" ? "bg-success/10 text-success"
+                : s.status === "rejected" ? "bg-destructive/10 text-destructive"
                 : "bg-muted text-muted-foreground"
               }`}>{s.status}</span>
             </div>
