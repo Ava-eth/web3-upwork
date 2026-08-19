@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import { useState } from "react";
+import { Star } from "lucide-react";
 
 type StarRatingProps = {
   rating: number;
@@ -11,6 +12,12 @@ type StarRatingProps = {
   className?: string;
 };
 
+const ICON_SIZES = {
+  sm: "h-3.5 w-3.5",
+  md: "h-4 w-4",
+  lg: "h-5 w-5",
+} as const;
+
 export function StarRating({
   rating,
   maxRating = 5,
@@ -21,49 +28,38 @@ export function StarRating({
   className,
 }: StarRatingProps) {
   const [hoverRating, setHoverRating] = useState(0);
-
-  const sizeClasses = {
-    sm: "text-sm",
-    md: "text-base",
-    lg: "text-xl",
-  };
-
   const displayRating = hoverRating || rating;
 
   return (
     <div className={cn("inline-flex items-center gap-1", className)}>
-      <div className={cn("flex items-center", sizeClasses[size])}>
+      <div className="flex items-center gap-0.5">
         {Array.from({ length: maxRating }, (_, i) => i + 1).map((star) => {
-          const isFilled = star <= displayRating;
-          const isPartial = star === Math.ceil(displayRating) && displayRating % 1 !== 0;
+          const isFilled = star <= Math.round(displayRating);
 
           return (
             <button
               key={star}
               type="button"
               disabled={!interactive}
+              aria-label={`${star} star${star > 1 ? "s" : ""}`}
               onClick={() => interactive && onChange?.(star)}
               onMouseEnter={() => interactive && setHoverRating(star)}
               onMouseLeave={() => interactive && setHoverRating(0)}
-              className={cn(
-                "relative",
-                interactive && "cursor-pointer hover:scale-110 transition-transform"
-              )}
+              className={cn("leading-none", interactive && "cursor-pointer")}
             >
-              <span
+              <Star
                 className={cn(
+                  ICON_SIZES[size],
                   "transition-colors",
-                  isFilled ? "text-yellow-400" : "text-gray-300"
+                  isFilled ? "fill-foreground text-foreground" : "text-muted-foreground/40"
                 )}
-              >
-                {isPartial ? "★" : isFilled ? "★" : "☆"}
-              </span>
+              />
             </button>
           );
         })}
       </div>
       {showLabel && (
-        <span className="text-sm font-medium text-muted-foreground ml-1">
+        <span className="ml-1 text-sm font-medium text-muted-foreground tabular-nums">
           {displayRating.toFixed(1)} / {maxRating}
         </span>
       )}
@@ -84,17 +80,17 @@ export function RatingBreakdown({ ratings, totalReviews, className }: RatingBrea
         const percentage = totalReviews > 0 ? (count / totalReviews) * 100 : 0;
         return (
           <div key={stars} className="flex items-center gap-3">
-            <div className="flex items-center gap-1 text-sm font-medium w-12">
+            <div className="flex w-12 items-center gap-1 text-sm font-medium tabular-nums">
               <span>{stars}</span>
-              <span className="text-yellow-400">★</span>
+              <Star className="h-3 w-3 fill-foreground text-foreground" />
             </div>
-            <div className="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
+            <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
               <div
-                className="h-full bg-yellow-400 rounded-full transition-all"
+                className="h-full rounded-full bg-foreground transition-all"
                 style={{ width: `${percentage}%` }}
               />
             </div>
-            <div className="text-sm text-muted-foreground w-12 text-right">{count}</div>
+            <div className="w-12 text-right text-sm text-muted-foreground tabular-nums">{count}</div>
           </div>
         );
       })}
