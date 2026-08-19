@@ -27,6 +27,7 @@ import { Route as ProfileAddressRouteImport } from './routes/profile.$address'
 import { Route as JobsJobIdRouteImport } from './routes/jobs.$jobId'
 import { Route as DashboardWorkspaceRouteImport } from './routes/dashboard.workspace'
 import { Route as DashboardWalletRouteImport } from './routes/dashboard.wallet'
+import { Route as DashboardVerificationRouteImport } from './routes/dashboard.verification'
 import { Route as DashboardStakingRouteImport } from './routes/dashboard.staking'
 import { Route as DashboardReputationRouteImport } from './routes/dashboard.reputation'
 import { Route as DashboardProposalsRouteImport } from './routes/dashboard.proposals'
@@ -131,6 +132,11 @@ const DashboardWalletRoute = DashboardWalletRouteImport.update({
   path: '/wallet',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardVerificationRoute = DashboardVerificationRouteImport.update({
+  id: '/verification',
+  path: '/verification',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardStakingRoute = DashboardStakingRouteImport.update({
   id: '/staking',
   path: '/staking',
@@ -223,6 +229,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/proposals': typeof DashboardProposalsRoute
   '/dashboard/reputation': typeof DashboardReputationRoute
   '/dashboard/staking': typeof DashboardStakingRoute
+  '/dashboard/verification': typeof DashboardVerificationRoute
   '/dashboard/wallet': typeof DashboardWalletRoute
   '/dashboard/workspace': typeof DashboardWorkspaceRoute
   '/jobs/$jobId': typeof JobsJobIdRoute
@@ -254,6 +261,7 @@ export interface FileRoutesByTo {
   '/dashboard/proposals': typeof DashboardProposalsRoute
   '/dashboard/reputation': typeof DashboardReputationRoute
   '/dashboard/staking': typeof DashboardStakingRoute
+  '/dashboard/verification': typeof DashboardVerificationRoute
   '/dashboard/wallet': typeof DashboardWalletRoute
   '/dashboard/workspace': typeof DashboardWorkspaceRoute
   '/jobs/$jobId': typeof JobsJobIdRoute
@@ -288,6 +296,7 @@ export interface FileRoutesById {
   '/dashboard/proposals': typeof DashboardProposalsRoute
   '/dashboard/reputation': typeof DashboardReputationRoute
   '/dashboard/staking': typeof DashboardStakingRoute
+  '/dashboard/verification': typeof DashboardVerificationRoute
   '/dashboard/wallet': typeof DashboardWalletRoute
   '/dashboard/workspace': typeof DashboardWorkspaceRoute
   '/jobs/$jobId': typeof JobsJobIdRoute
@@ -323,6 +332,7 @@ export interface FileRouteTypes {
     | '/dashboard/proposals'
     | '/dashboard/reputation'
     | '/dashboard/staking'
+    | '/dashboard/verification'
     | '/dashboard/wallet'
     | '/dashboard/workspace'
     | '/jobs/$jobId'
@@ -354,6 +364,7 @@ export interface FileRouteTypes {
     | '/dashboard/proposals'
     | '/dashboard/reputation'
     | '/dashboard/staking'
+    | '/dashboard/verification'
     | '/dashboard/wallet'
     | '/dashboard/workspace'
     | '/jobs/$jobId'
@@ -387,6 +398,7 @@ export interface FileRouteTypes {
     | '/dashboard/proposals'
     | '/dashboard/reputation'
     | '/dashboard/staking'
+    | '/dashboard/verification'
     | '/dashboard/wallet'
     | '/dashboard/workspace'
     | '/jobs/$jobId'
@@ -539,6 +551,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardWalletRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/verification': {
+      id: '/dashboard/verification'
+      path: '/verification'
+      fullPath: '/dashboard/verification'
+      preLoaderRoute: typeof DashboardVerificationRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/staking': {
       id: '/dashboard/staking'
       path: '/staking'
@@ -672,6 +691,7 @@ interface DashboardRouteChildren {
   DashboardProposalsRoute: typeof DashboardProposalsRoute
   DashboardReputationRoute: typeof DashboardReputationRoute
   DashboardStakingRoute: typeof DashboardStakingRoute
+  DashboardVerificationRoute: typeof DashboardVerificationRoute
   DashboardWalletRoute: typeof DashboardWalletRoute
   DashboardWorkspaceRoute: typeof DashboardWorkspaceRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
@@ -686,6 +706,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardProposalsRoute: DashboardProposalsRoute,
   DashboardReputationRoute: DashboardReputationRoute,
   DashboardStakingRoute: DashboardStakingRoute,
+  DashboardVerificationRoute: DashboardVerificationRoute,
   DashboardWalletRoute: DashboardWalletRoute,
   DashboardWorkspaceRoute: DashboardWorkspaceRoute,
   DashboardIndexRoute: DashboardIndexRoute,
