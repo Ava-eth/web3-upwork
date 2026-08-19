@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useAccount } from "wagmi";
-import { RefreshCw, Shield, Award, BadgeCheck, TrendingUp, History } from "lucide-react";
+import { RefreshCw, Shield, Award, BadgeCheck, TrendingUp, History, Check } from "lucide-react";
 import { StarRating, RatingBreakdown } from "@/components/star-rating";
 import { TrustScoreBadge, ReputationLevelBadge } from "@/components/trust-score-badge";
 import { ReputationBadge } from "@/components/reputation-badge";
@@ -190,7 +190,7 @@ function DashboardReputation() {
             <h2 className="font-bold">Badge tiers</h2>
           </div>
           <div className="space-y-2 text-sm">
-            <TierRow icon={<BadgeCheck className="h-4 w-4 text-purple-500" />} label="Top Rated Plus" threshold="≥ 850" active={tier === "top_rated_plus"} />
+            <TierRow icon={<BadgeCheck className="h-4 w-4 text-foreground" />} label="Top Rated Plus" threshold="≥ 850" active={tier === "top_rated_plus"} />
             <TierRow icon={<Award className="h-4 w-4 text-emerald-500" />} label="Top Rated" threshold="≥ 650" active={tier === "top_rated"} />
             <TierRow icon={<BadgeCheck className="h-4 w-4 text-amber-500" />} label="Rising Talent" threshold="≥ 400" active={tier === "rising_talent"} />
             <TierRow icon={<Shield className="h-4 w-4 text-muted-foreground" />} label="Newcomer" threshold="< 400" active={tier === "none"} />

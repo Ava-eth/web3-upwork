@@ -168,7 +168,7 @@ export function AdminDashboard() {
   if (!address || !isAdminAddress(address)) {
     return (
       <div className="p-6 text-center">
-        <AlertTriangle className="w-12 h-12 mx-auto text-red-500 mb-4" />
+        <AlertTriangle className="w-12 h-12 mx-auto text-destructive mb-4" />
         <h2 className="text-xl font-bold mb-2">Access Denied</h2>
         <p className="text-muted-foreground">You must be an admin to view this page.</p>
       </div>
@@ -323,10 +323,10 @@ interface StatCardProps {
 
 function StatCard({ title, value, icon, trend, trendUp, subtitle, color }: StatCardProps) {
   const colorClasses = {
-    blue: 'bg-blue-500/10 text-blue-600',
-    green: 'bg-green-500/10 text-green-600',
-    purple: 'bg-purple-500/10 text-purple-600',
-    orange: 'bg-orange-500/10 text-orange-600'
+    blue: 'bg-muted text-foreground',
+    green: 'bg-success/10 text-success',
+    purple: 'bg-muted text-foreground',
+    orange: 'bg-warning/15 text-warning'
   };
 
   return (
@@ -336,7 +336,7 @@ function StatCard({ title, value, icon, trend, trendUp, subtitle, color }: StatC
           {icon}
         </div>
         {trend && (
-          <span className={`text-xs font-semibold ${trendUp ? 'text-green-600' : 'text-red-600'}`}>
+          <span className={`text-xs font-semibold ${trendUp ? 'text-success' : 'text-destructive'}`}>
             {trend}
           </span>
         )}
@@ -382,10 +382,10 @@ interface ActivityRowProps {
 
 function ActivityRow({ type, user, action, time, color }: ActivityRowProps) {
   const colorClasses = {
-    green: 'bg-green-500/10 text-green-600',
-    blue: 'bg-blue-500/10 text-blue-600',
-    purple: 'bg-purple-500/10 text-purple-600',
-    orange: 'bg-orange-500/10 text-orange-600'
+    green: 'bg-success/10 text-success',
+    blue: 'bg-muted text-foreground',
+    purple: 'bg-muted text-foreground',
+    orange: 'bg-warning/15 text-warning'
   };
 
   return (

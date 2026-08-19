@@ -58,7 +58,7 @@ export function FileUploadField({
             <X className="h-3.5 w-3.5" /> Remove
           </button>
         )}
-        {done && <span className="inline-flex items-center gap-1 text-xs text-green-600"><Check className="h-3.5 w-3.5" /> Uploaded</span>}
+        {done && <span className="inline-flex items-center gap-1 text-xs text-success"><Check className="h-3.5 w-3.5" /> Uploaded</span>}
       </div>
 
       <input

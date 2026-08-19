@@ -126,7 +126,7 @@ function ProfilePage() {
               <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
                 {profile?.location && <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {profile.location}</span>}
                 {profile?.timezone && <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {profile.timezone}</span>}
-                {profile?.availability && <span className="inline-flex items-center gap-1"><Check className="h-3.5 w-3.5 text-green-600" /> {profile.availability.replace("_", " ")}</span>}
+                {profile?.availability && <span className="inline-flex items-center gap-1"><Check className="h-3.5 w-3.5 text-success" /> {profile.availability.replace("_", " ")}</span>}
                 {typeof profile?.hourly_rate_usdc === "number" && (
                   <span className="font-semibold text-foreground">${profile.hourly_rate_usdc}/hr USDC</span>
                 )}
@@ -276,8 +276,8 @@ function ProfilePage() {
                         <div className="flex justify-between items-start gap-2">
                           <div className="text-sm">${Number(p.bid_usdc).toLocaleString()} bid</div>
                           <div className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${
-                            p.status === "accepted" ? "bg-green-100 text-green-700" :
-                            p.status === "rejected" ? "bg-red-100 text-red-700" :
+                            p.status === "accepted" ? "bg-success/10 text-success" :
+                            p.status === "rejected" ? "bg-destructive/10 text-destructive" :
                             "bg-muted text-muted-foreground"
                           }`}>{p.status}</div>
                         </div>

@@ -58,7 +58,7 @@ export function WalletErrorModal() {
 
         <div className="p-6">
           <div className="flex items-start gap-3">
-            <div className="rounded-full bg-red-500/10 p-2 text-red-500">
+            <div className="rounded-full bg-destructive/10 p-2 text-destructive">
               <AlertTriangle className="h-5 w-5" />
             </div>
             <div className="flex-1">

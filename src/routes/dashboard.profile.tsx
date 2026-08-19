@@ -252,7 +252,7 @@ function DashboardProfile() {
           >
             {save.isPending ? "Saving…" : "Save profile"}
           </button>
-          {save.isSuccess && <span className="text-sm text-green-600">Saved.</span>}
+          {save.isSuccess && <span className="text-sm text-success">Saved.</span>}
           {save.isError && <span className="text-sm text-destructive">{(save.error as Error).message}</span>}
         </div>
       </form>
