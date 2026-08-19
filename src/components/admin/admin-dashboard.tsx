@@ -323,10 +323,10 @@ interface StatCardProps {
 
 function StatCard({ title, value, icon, trend, trendUp, subtitle, color }: StatCardProps) {
   const colorClasses = {
-    blue: 'bg-blue-500/10 text-foreground',
+    blue: 'bg-muted text-foreground',
     green: 'bg-success/10 text-success',
-    purple: 'bg-purple-500/10 text-foreground',
-    orange: 'bg-orange-500/10 text-warning'
+    purple: 'bg-muted text-foreground',
+    orange: 'bg-warning/15 text-warning'
   };
 
   return (
@@ -383,9 +383,9 @@ interface ActivityRowProps {
 function ActivityRow({ type, user, action, time, color }: ActivityRowProps) {
   const colorClasses = {
     green: 'bg-success/10 text-success',
-    blue: 'bg-blue-500/10 text-foreground',
-    purple: 'bg-purple-500/10 text-foreground',
-    orange: 'bg-orange-500/10 text-warning'
+    blue: 'bg-muted text-foreground',
+    purple: 'bg-muted text-foreground',
+    orange: 'bg-warning/15 text-warning'
   };
 
   return (
