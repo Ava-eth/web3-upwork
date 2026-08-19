@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useAccount } from "wagmi";
-import { RefreshCw, Shield, Award, BadgeCheck, TrendingUp, History } from "lucide-react";
+import { RefreshCw, Shield, Award, BadgeCheck, TrendingUp, History, Check } from "lucide-react";
 import { StarRating, RatingBreakdown } from "@/components/star-rating";
 import { TrustScoreBadge, ReputationLevelBadge } from "@/components/trust-score-badge";
 import { ReputationBadge } from "@/components/reputation-badge";
