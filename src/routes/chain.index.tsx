@@ -156,7 +156,7 @@ function ChainNetworkPage() {
         />
         <ParamTable
           title="Consensus & execution"
-          subtitle="Engineering defaults chosen for WorkChain Sepolia; tuned before mainnet."
+          subtitle="Engineering defaults chosen for Workchain Testnet; tuned before mainnet."
           params={EXECUTION_PARAMS}
         />
       </div>
