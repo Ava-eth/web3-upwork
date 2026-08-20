@@ -189,7 +189,8 @@ export async function addChainToWallet(): Promise<void> {
         chainName: L2.name,
         nativeCurrency: L2.currency,
         rpcUrls: [L2.rpcUrl],
-        blockExplorerUrls: [L2.explorerUrl],
+        // MetaMask rejects an empty array entry, so omit until Blockscout is live.
+        ...(isExplorerConfigured ? { blockExplorerUrls: [L2.explorerUrl] } : {}),
       },
     ],
   });
