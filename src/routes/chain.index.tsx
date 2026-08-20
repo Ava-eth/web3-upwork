@@ -86,6 +86,29 @@ function ChainNetworkPage() {
         </div>
       )}
 
+      {status?.online && chainIdMatches && (
+        <div className="rounded-xl border border-border bg-muted/40 p-4 text-sm">
+          <div className="flex items-center gap-2 font-bold">
+            <CheckCircle2 className="h-4 w-4" />
+            {L2.name} is live
+          </div>
+          <p className="mt-1 text-muted-foreground">
+            Connected to <code className="font-mono">{L2.rpcUrl}</code>, chain {L2.chainId}, producing blocks with{" "}
+            {L2.currency.symbol} as the native gas token. A public block explorer is not published yet.
+          </p>
+        </div>
+      )}
+
+      {status?.online && !chainIdMatches && (
+        <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm">
+          <div className="font-bold">Chain ID mismatch</div>
+          <p className="mt-1 text-muted-foreground">
+            The RPC reports chain {status?.chainId}, but the app is configured for {L2.chainId}. Update{" "}
+            <code className="font-mono">VITE_WORKCHAIN_CHAIN_ID</code> in <code className="font-mono">.env</code>.
+          </p>
+        </div>
+      )}
+
       {!status?.online && !isLoading && !isUsingDefaultRpc && (
         <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm">
           <div className="font-bold">RPC not responding</div>
@@ -94,6 +117,7 @@ function ChainNetworkPage() {
           </p>
         </div>
       )}
+
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Metric icon={<Activity className="h-4 w-4" />} label="Latest block" value={status?.blockNumber !== undefined ? `#${status.blockNumber.toString()}` : "—"} />
