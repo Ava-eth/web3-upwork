@@ -66,7 +66,7 @@ The master document does not specify these. OP Stack defaults unless noted.
 ```text
                  app / users
                       |
-        https://rpc.workchain.network        public read + write, rate limited
+        https://rpc.workchain.website        public read + write, rate limited
                       |
               proxy / load balancer
              /                      \
@@ -82,7 +82,7 @@ Endpoints to provision:
 
 | Endpoint | Purpose |
 |---|---|
-| `rpc.workchain.network` | public JSON-RPC (replica-backed) |
+| `rpc.workchain.website` | public JSON-RPC (replica-backed) |
 | `ws.workchain.network` | public websocket subscriptions |
 | `explorer.workchain.network` | Blockscout |
 | Alchemy/equivalent | redundancy per `[PDF §2.1]` |

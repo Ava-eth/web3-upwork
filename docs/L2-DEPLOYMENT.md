@@ -84,7 +84,7 @@ Create a file named `workchain-deploy-config.json`:
 ```json
 {
   "l1ChainID": 1,
-  "l2ChainID": 8853,
+  "l2ChainID": 1114,
   "l1BlockTime": 12,
   "l2BlockTime": 2,
   "maxSequencerDrift": 600,
@@ -190,7 +190,7 @@ You need four processes running continuously:
   --rollup.sequencerhttp=http://localhost:8545 \
   --nodiscover \
   --maxpeers=0 \
-  --networkid=8853
+  --networkid=1114
 ```
 
 ### 8b. op-node (consensus / rollup client)
@@ -243,7 +243,7 @@ You need four processes running continuously:
 Put an HTTPS reverse proxy in front of `op-geth` port `8545`. For example with Caddy:
 
 ```
-devnet-rpc.workchain.network {
+rpc.workchain.website {
     reverse_proxy localhost:8545
 }
 ```
@@ -255,10 +255,10 @@ Or use a Cloudflare tunnel if you do not have a domain yet.
 From any machine:
 
 ```bash
-cast chain-id --rpc-url https://devnet-rpc.workchain.network
-# should print 8853
+cast chain-id --rpc-url https://rpc.workchain.website
+# should print 1114
 
-cast block-number --rpc-url https://devnet-rpc.workchain.network
+cast block-number --rpc-url https://rpc.workchain.website
 # should print a number that increases every few seconds
 ```
 
@@ -270,10 +270,10 @@ Open `.env` in the WorkChain project and replace the placeholder values:
 
 ```bash
 VITE_WORKCHAIN_NAME="WorkChain"
-VITE_WORKCHAIN_CHAIN_ID="8853"
-VITE_WORKCHAIN_RPC_URL="https://devnet-rpc.workchain.network"
+VITE_WORKCHAIN_CHAIN_ID="1114"
+VITE_WORKCHAIN_RPC_URL="https://rpc.workchain.website"
 VITE_WORKCHAIN_WS_URL="wss://devnet-rpc.workchain.network"
-VITE_WORKCHAIN_EXPLORER_URL="https://devnet-explorer.workchain.network"
+VITE_WORKCHAIN_EXPLORER_URL=""
 VITE_WORKCHAIN_L1_NAME="Ethereum"
 VITE_WORKCHAIN_L1_CHAIN_ID="1"
 VITE_WORKCHAIN_BRIDGE_ADDRESS="0x...L1StandardBridge..."
