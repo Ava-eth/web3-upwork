@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Copy, Plus, Server, Fuel, Timer, Activity, FileText, AlertTriangle } from "lucide-react";
+import { Copy, Plus, Server, Fuel, Timer, Activity, FileText, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { L2, getChainStatus, addChainToWallet, isUsingDefaultRpc } from "@/lib/l2-chain";
 import { ChainStatusPill } from "@/components/chain-status-pill";
 import { EXECUTION_PARAMS, STACK_PARAMS, type ChainParam } from "@/lib/chain-parameters";
@@ -32,13 +32,18 @@ function ChainNetworkPage() {
     toast.success("Copied");
   };
 
+  const chainIdMatches = status?.chainId === undefined || status.chainId === L2.chainId;
+
   const params: { label: string; value: string }[] = [
     { label: "Network name", value: L2.name },
     { label: "Chain ID", value: String(L2.chainId) },
     { label: "RPC endpoint", value: L2.rpcUrl },
     { label: "WebSocket", value: L2.wsUrl || "—" },
-    { label: "Explorer", value: L2.explorerUrl },
-    { label: "Gas token", value: `${L2.currency.symbol} (${L2.currency.decimals} decimals)` },
+    { label: "Explorer", value: L2.explorerUrl || "Not published yet" },
+    {
+      label: "Gas token",
+      value: `${L2.currency.symbol} (${L2.currency.decimals} decimals) — native, no contract address`,
+    },
     { label: "Settlement layer", value: `${L2.l1.name} · chain ${L2.l1.chainId}` },
     { label: "Stack", value: "OP Stack rollup" },
   ];
@@ -81,6 +86,29 @@ function ChainNetworkPage() {
         </div>
       )}
 
+      {status?.online && chainIdMatches && (
+        <div className="rounded-xl border border-border bg-muted/40 p-4 text-sm">
+          <div className="flex items-center gap-2 font-bold">
+            <CheckCircle2 className="h-4 w-4" />
+            {L2.name} is live
+          </div>
+          <p className="mt-1 text-muted-foreground">
+            Connected to <code className="font-mono">{L2.rpcUrl}</code>, chain {L2.chainId}, producing blocks with{" "}
+            {L2.currency.symbol} as the native gas token. A public block explorer is not published yet.
+          </p>
+        </div>
+      )}
+
+      {status?.online && !chainIdMatches && (
+        <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm">
+          <div className="font-bold">Chain ID mismatch</div>
+          <p className="mt-1 text-muted-foreground">
+            The RPC reports chain {status?.chainId}, but the app is configured for {L2.chainId}. Update{" "}
+            <code className="font-mono">VITE_WORKCHAIN_CHAIN_ID</code> in <code className="font-mono">.env</code>.
+          </p>
+        </div>
+      )}
+
       {!status?.online && !isLoading && !isUsingDefaultRpc && (
         <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm">
           <div className="font-bold">RPC not responding</div>
@@ -89,6 +117,7 @@ function ChainNetworkPage() {
           </p>
         </div>
       )}
+
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Metric icon={<Activity className="h-4 w-4" />} label="Latest block" value={status?.blockNumber !== undefined ? `#${status.blockNumber.toString()}` : "—"} />
@@ -127,7 +156,7 @@ function ChainNetworkPage() {
         />
         <ParamTable
           title="Consensus & execution"
-          subtitle="Engineering defaults chosen for WorkChain Sepolia; tuned before mainnet."
+          subtitle="Engineering defaults chosen for Workchain Testnet; tuned before mainnet."
           params={EXECUTION_PARAMS}
         />
       </div>

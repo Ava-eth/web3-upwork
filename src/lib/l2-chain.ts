@@ -18,12 +18,13 @@ const L1_EXPLORERS: Record<number, string> = {
 const l1ChainId = Number(env["VITE_WORKCHAIN_L1_CHAIN_ID"] ?? 11155111);
 
 export const L2 = {
-  name: env["VITE_WORKCHAIN_NAME"] ?? "WorkChain Sepolia",
+  name: env["VITE_WORKCHAIN_NAME"] ?? "Workchain Testnet",
   shortName: "workchain",
-  chainId: Number(env["VITE_WORKCHAIN_CHAIN_ID"] ?? 8853),
-  rpcUrl: env["VITE_WORKCHAIN_RPC_URL"] ?? "https://rpc.workchain.network",
+  chainId: Number(env["VITE_WORKCHAIN_CHAIN_ID"] ?? 1114),
+  rpcUrl: env["VITE_WORKCHAIN_RPC_URL"] ?? "https://rpc.workchain.website",
   wsUrl: env["VITE_WORKCHAIN_WS_URL"] ?? "",
-  explorerUrl: env["VITE_WORKCHAIN_EXPLORER_URL"] ?? "https://explorer.workchain.network",
+  /** Blockscout is not published yet; empty means "no explorer". */
+  explorerUrl: env["VITE_WORKCHAIN_EXPLORER_URL"] ?? "",
   /** WORK is the native gas token — PDF §2.2, deliberate and final. */
   currency: { name: "WORK", symbol: "WORK", decimals: 18 },
   l1: {
@@ -41,6 +42,9 @@ export const L2 = {
 
 export const isBridgeConfigured = !!L2.bridgeAddress && L2.bridgeAddress.startsWith("0x");
 
+/** True once a public explorer URL is configured. */
+export const isExplorerConfigured = !!L2.explorerUrl;
+
 /** True while .env still holds the pre-deployment placeholder hostnames. */
 export const isUsingDefaultRpc =
   !L2.rpcUrl ||
@@ -52,7 +56,9 @@ export const workchain: Chain = defineChain({
   name: L2.name,
   nativeCurrency: { ...L2.currency },
   rpcUrls: { default: { http: [L2.rpcUrl] } },
-  blockExplorers: { default: { name: `${L2.name} Explorer`, url: L2.explorerUrl } },
+  ...(isExplorerConfigured
+    ? { blockExplorers: { default: { name: `${L2.name} Explorer`, url: L2.explorerUrl } } }
+    : {}),
   testnet: true,
 });
 
@@ -183,7 +189,8 @@ export async function addChainToWallet(): Promise<void> {
         chainName: L2.name,
         nativeCurrency: L2.currency,
         rpcUrls: [L2.rpcUrl],
-        blockExplorerUrls: [L2.explorerUrl],
+        // MetaMask rejects an empty array entry, so omit until Blockscout is live.
+        ...(isExplorerConfigured ? { blockExplorerUrls: [L2.explorerUrl] } : {}),
       },
     ],
   });

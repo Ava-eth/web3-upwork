@@ -12,12 +12,12 @@
 import { createPublicClient, http, isAddress } from "viem";
 import { mainnet, sepolia } from "viem/chains";
 
-const EXPECTED_CHAIN_ID = 8853;
+const EXPECTED_CHAIN_ID = 1114;
 const EXPECTED_TESTNET_L1 = 11155111;
 const EXPECTED_GAS_SYMBOL = "WORK";
 
 const env = {
-  name: process.env["VITE_WORKCHAIN_NAME"] ?? "WorkChain",
+  name: process.env["VITE_WORKCHAIN_NAME"] ?? "Workchain Testnet",
   chainId: Number(process.env["VITE_WORKCHAIN_CHAIN_ID"] ?? EXPECTED_CHAIN_ID),
   rpcUrl: process.env["VITE_WORKCHAIN_RPC_URL"] ?? "",
   l1ChainId: Number(process.env["VITE_WORKCHAIN_L1_CHAIN_ID"] ?? EXPECTED_TESTNET_L1),
@@ -51,7 +51,7 @@ async function main() {
   const l2Client = createPublicClient({ transport: http(env.rpcUrl, { timeout: 10_000, retryCount: 1 }) });
 
   if (env.chainId !== EXPECTED_CHAIN_ID) {
-    log("err", `VITE_WORKCHAIN_CHAIN_ID is ${env.chainId}, but WorkChain is chain ${EXPECTED_CHAIN_ID} (docs/CHAIN-PARAMETERS.md §1).`);
+    log("err", `VITE_WORKCHAIN_CHAIN_ID is ${env.chainId}, but WorkChain Testnet is chain ${EXPECTED_CHAIN_ID} (docs/CHAIN-PARAMETERS.md §1).`);
     process.exit(1);
   }
   log("ok", `Configured chain ID is WorkChain's ${EXPECTED_CHAIN_ID}`);
