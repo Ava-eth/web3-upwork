@@ -20,13 +20,15 @@ Every row is tagged:
 | Sequencer at launch | Centralized, operated by the WorkChain team | `[PDF §2.1]` |
 | Sequencer roadmap | Phased decentralization: shared sequencer set or PoS rotation | `[PDF §2.1]` |
 | Canonical bridge role | Moves WORK for gas only — user funds never leave their settlement chain | `[PDF §2.1, §3.1]` |
-| Network name (testnet) | WorkChain Sepolia | `[open]` |
-| L2 chain ID | **8853** | `[open]` |
-| Mainnet chain ID (reserved) | 8854 | `[open]` |
+| Network name (testnet) | Workchain Testnet | `[LIVE]` |
+| L2 chain ID | **1114** | `[LIVE]` |
+| Public RPC | https://rpc.workchain.website | `[LIVE]` |
+| Block explorer URL | not published yet | `[open]` |
+| Mainnet chain ID (reserved) | 1115 | `[open]` |
 | Testnet L1 | Ethereum Sepolia, chain ID 11155111 | `[open]` |
 | Mainnet L1 | Ethereum, chain ID 1 | `[PDF §2.1]` |
 
-Chain ID 8853 is not registered on chainlist. Register it once the chain is live.
+Chain ID 1114 is live at https://rpc.workchain.website with WORK as the native gas token (18 decimals, no token-contract address). Register it on chainlist next.
 
 ## 2. Native gas token
 

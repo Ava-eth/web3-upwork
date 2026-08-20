@@ -11,8 +11,8 @@
   },
   "chains": [
     {
-      "id": "0x0000000000000000000000000000000000000000000000000000000000002295",
-      "_idComment": "0x2295 = 8853 decimal, the WorkChain L2 chain ID",
+      "id": "0x000000000000000000000000000000000000000000000000000000000000045a",
+      "_idComment": "0x45a = 1114 decimal, the live Workchain Testnet chain ID",
       "baseFeeVaultRecipient": "0x0000000000000000000000000000000000000000",
       "l1FeeVaultRecipient": "0x0000000000000000000000000000000000000000",
       "sequencerFeeVaultRecipient": "0x0000000000000000000000000000000000000000",
@@ -56,8 +56,8 @@
     },
     "explorer": "blockscout",
     "rpc": {
-      "public": "https://rpc.workchain.network",
-      "websocket": "wss://ws.workchain.network",
+      "public": "https://rpc.workchain.website",
+      "websocket": "",
       "sequencer": "private, never exposed",
       "redundancy": "Alchemy or equivalent (PDF §2.1)"
     }
