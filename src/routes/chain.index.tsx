@@ -32,13 +32,18 @@ function ChainNetworkPage() {
     toast.success("Copied");
   };
 
+  const chainIdMatches = status?.chainId === undefined || status.chainId === L2.chainId;
+
   const params: { label: string; value: string }[] = [
     { label: "Network name", value: L2.name },
     { label: "Chain ID", value: String(L2.chainId) },
     { label: "RPC endpoint", value: L2.rpcUrl },
     { label: "WebSocket", value: L2.wsUrl || "—" },
-    { label: "Explorer", value: L2.explorerUrl },
-    { label: "Gas token", value: `${L2.currency.symbol} (${L2.currency.decimals} decimals)` },
+    { label: "Explorer", value: L2.explorerUrl || "Not published yet" },
+    {
+      label: "Gas token",
+      value: `${L2.currency.symbol} (${L2.currency.decimals} decimals) — native, no contract address`,
+    },
     { label: "Settlement layer", value: `${L2.l1.name} · chain ${L2.l1.chainId}` },
     { label: "Stack", value: "OP Stack rollup" },
   ];
