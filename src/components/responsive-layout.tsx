@@ -7,6 +7,8 @@ import { isAdminAddress } from "@/lib/admin-config";
 import { Twitter, Github, MessagesSquare, ChevronDown, Layers, Blocks, Coins, Trophy, Crown, Coins as CoinsIcon } from "lucide-react";
 import logoAsset from "@/assets/workchain-logo.png.asset.json";
 import { AccountTypeGate } from "./account-type-gate";
+import { HostLink } from "./host-link";
+import { isRootHost } from "@/lib/app-host";
 
 interface ResponsiveLayoutProps {
   children: ReactNode;
@@ -24,6 +26,7 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
   const hydrated = useHydrated();
   const isAdmin = address ? isAdminAddress(address) : false;
   const [productsOpen, setProductsOpen] = useState(false);
+  const onRoot = hydrated && isRootHost();
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -80,14 +83,15 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
                 Docs
               </Link>
 
-              <Link
-                to="/get-work"
-                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 hover:bg-muted transition"
-                activeProps={{ className: "text-primary" }}
-              >
-                <CoinsIcon className="h-4 w-4" /> Get WORK
-              </Link>
-              {hydrated && isAdmin && (
+              {!onRoot && (
+                <HostLink
+                  to="/get-work"
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 hover:bg-muted transition"
+                >
+                  <CoinsIcon className="h-4 w-4" /> Get WORK
+                </HostLink>
+              )}
+              {hydrated && !onRoot && isAdmin && (
                 <Link to="/admin" className="rounded-xl px-3 py-2 text-primary hover:bg-muted transition">
                   Admin
                 </Link>
@@ -95,12 +99,12 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
             </nav>
 
             <div className="flex items-center gap-3">
-              <Link
+              <HostLink
                 to="/dashboard"
                 className="inline-flex items-center rounded-xl bg-foreground text-background whitespace-nowrap px-4 py-2 text-sm font-bold shadow-sm hover:shadow-md hover:-translate-y-px transition"
               >
                 Launch app
-              </Link>
+              </HostLink>
               <UserConnectButton />
             </div>
           </div>
@@ -143,17 +147,17 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
               <ul className="space-y-2.5 text-sm text-muted-foreground">
                 <li><Link to="/network" className="hover:text-foreground transition">Architecture</Link></li>
                 <li><Link to="/work-token" className="hover:text-foreground transition">WORK Token</Link></li>
-                <li><Link to="/get-work" className="hover:text-foreground transition">Get WORK</Link></li>
-                <li><Link to="/chainhub" className="hover:text-foreground transition">ChainHub</Link></li>
+                <li><HostLink to="/get-work" className="hover:text-foreground transition">Get WORK</HostLink></li>
+                <li><HostLink to="/chainhub" className="hover:text-foreground transition">ChainHub</HostLink></li>
               </ul>
             </div>
 
             <div>
               <h3 className="font-bold mb-4 text-sm">Marketplace</h3>
               <ul className="space-y-2.5 text-sm text-muted-foreground">
-                <li><Link to="/jobs" className="hover:text-foreground transition">Browse jobs</Link></li>
-                <li><Link to="/post-job" className="hover:text-foreground transition">Post a job</Link></li>
-                <li><Link to="/dashboard" className="hover:text-foreground transition">Dashboard</Link></li>
+                <li><HostLink to="/jobs" className="hover:text-foreground transition">Browse jobs</HostLink></li>
+                <li><HostLink to="/post-job" className="hover:text-foreground transition">Post a job</HostLink></li>
+                <li><HostLink to="/dashboard" className="hover:text-foreground transition">Dashboard</HostLink></li>
               </ul>
             </div>
 
