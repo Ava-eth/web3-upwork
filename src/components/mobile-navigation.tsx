@@ -12,14 +12,16 @@ import {
   Coins,
   Blocks,
   Trophy,
-  Crown,
+  BookOpen,
   LayoutGrid,
   ChevronDown,
 } from "lucide-react";
 import { UserConnectButton } from "./wallet-error-modal";
+import { HostLink } from "./host-link";
 import { useAccount } from "wagmi";
 import { isAdminAddress } from "@/lib/admin-config";
 import { useAccountRole } from "@/hooks/use-account-role";
+import { isRootHost } from "@/lib/app-host";
 import logoAsset from "@/assets/workchain-logo.png.asset.json";
 
 export function MobileNavigation() {
@@ -30,6 +32,7 @@ export function MobileNavigation() {
   const router = useRouterState();
   const hydrated = useHydrated();
   const isAdmin = address ? isAdminAddress(address) : false;
+  const onRoot = hydrated && isRootHost();
 
   const pathname = router.location.pathname;
   const closeMenu = () => setIsOpen(false);
@@ -53,10 +56,10 @@ export function MobileNavigation() {
   return (
     <>
       {/* Mobile Header */}
-      <header className="xl:hidden sticky top-0 z-40 bg-background/90 backdrop-blur border-b border-border">
-        <div className="flex items-center justify-between px-4 h-16">
+      <header className="xl:hidden sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur">
+        <div className="flex h-14 items-center justify-between px-4 sm:h-16">
           <Link to="/" className="flex items-center gap-2" onClick={closeMenu}>
-            <img src={logoAsset.url} alt="WorkChain" className="h-7 w-auto" />
+            <img src={logoAsset.url} alt="WorkChain" className="h-6 w-auto sm:h-7" />
           </Link>
 
           <div className="flex items-center gap-2">
@@ -78,14 +81,14 @@ export function MobileNavigation() {
       {/* Overlay */}
       <div
         onClick={closeMenu}
-        className={`xl:hidden fixed inset-0 top-16 z-40 bg-foreground/30 backdrop-blur-sm transition-opacity duration-200 ${
+        className={`xl:hidden fixed inset-0 top-14 z-40 bg-foreground/30 backdrop-blur-sm transition-opacity duration-200 sm:top-16 ${
           isOpen ? "opacity-100" : "pointer-events-none opacity-0"
         }`}
       />
 
       {/* Drawer */}
       <aside
-        className={`xl:hidden fixed top-16 right-0 bottom-0 z-50 w-[19rem] max-w-[85vw] border-l border-border bg-card shadow-2xl transition-transform duration-300 ease-out ${
+        className={`xl:hidden fixed bottom-0 right-0 top-14 z-50 w-[19rem] max-w-[86vw] border-l border-border bg-card shadow-2xl transition-transform duration-300 ease-out sm:top-16 ${
           isOpen ? "translate-x-0" : "translate-x-full"
         }`}
       >
@@ -94,7 +97,7 @@ export function MobileNavigation() {
             <UserConnectButton />
           </div>
 
-          <div className="flex-1 overflow-y-auto p-3 space-y-1">
+          <div className="flex-1 space-y-1 overflow-y-auto p-3">
             <NavLink to="/" icon={<Home className="h-[18px] w-[18px]" />} label="Home" isActive={isActive("/")} onClick={closeMenu} />
 
             <button
@@ -103,7 +106,7 @@ export function MobileNavigation() {
               className="mt-2 flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground transition hover:bg-muted"
             >
               <span className="flex items-center gap-3">
-                <Layers className="h-[18px] w-[18px]" /> Products
+                <Layers className="h-[18px] w-[18px]" /> Network
               </span>
               <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${productsOpen ? "rotate-180" : ""}`} />
             </button>
@@ -112,67 +115,75 @@ export function MobileNavigation() {
                 productsOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
               }`}
             >
-              <div className="overflow-hidden space-y-1 pl-3">
-                <NavLink to="/network" icon={<Layers className="h-[18px] w-[18px]" />} label="Network" isActive={isActive("/network")} onClick={closeMenu} />
+              <div className="space-y-1 overflow-hidden pl-3">
+                <NavLink to="/network" icon={<Layers className="h-[18px] w-[18px]" />} label="Architecture" isActive={isActive("/network")} onClick={closeMenu} />
                 <NavLink to="/chain" icon={<Blocks className="h-[18px] w-[18px]" />} label="WorkChain L2" isActive={isActive("/chain")} onClick={closeMenu} />
                 <NavLink to="/work-token" icon={<Coins className="h-[18px] w-[18px]" />} label="WORK Token" isActive={isActive("/work-token")} onClick={closeMenu} />
-                <NavLink to="/chainhub" icon={<Trophy className="h-[18px] w-[18px]" />} label="ChainHub" isActive={isActive("/chainhub")} onClick={closeMenu} />
+                <NavLink to="/docs" icon={<BookOpen className="h-[18px] w-[18px]" />} label="Docs" isActive={isActive("/docs")} onClick={closeMenu} />
               </div>
             </div>
 
-            <SectionLabel>App</SectionLabel>
-            <NavLink to="/get-work" icon={<Coins className="h-[18px] w-[18px]" />} label="Get WORK" isActive={isActive("/get-work")} onClick={closeMenu} />
-            <NavLink to="/jobs" icon={<Briefcase className="h-[18px] w-[18px]" />} label="Marketplace" isActive={isActive("/jobs")} onClick={closeMenu} />
-            {role.isFreelancer ? (
-              <NavLink to="/dashboard/proposals" icon={<FileText className="h-[18px] w-[18px]" />} label="My proposals" isActive={isActive("/dashboard/proposals")} onClick={closeMenu} />
-            ) : (
-              <NavLink to="/post-job" icon={<FileText className="h-[18px] w-[18px]" />} label="Post a job" isActive={isActive("/post-job")} onClick={closeMenu} />
-            )}
-            <NavLink to="/dashboard/staking" icon={<Coins className="h-[18px] w-[18px]" />} label="Stake WORK" isActive={isActive("/dashboard/staking")} onClick={closeMenu} />
-
-            {hydrated && isAdmin && (
+            {!onRoot && (
               <>
-                <SectionLabel>Admin</SectionLabel>
-                <NavLink to="/admin" icon={<Settings className="h-[18px] w-[18px]" />} label="Admin panel" isActive={isActive("/admin")} onClick={closeMenu} />
+                <SectionLabel>App</SectionLabel>
+                <NavLink to="/get-work" icon={<Coins className="h-[18px] w-[18px]" />} label="Get WORK" isActive={isActive("/get-work")} onClick={closeMenu} />
+                <NavLink to="/jobs" icon={<Briefcase className="h-[18px] w-[18px]" />} label="Marketplace" isActive={isActive("/jobs")} onClick={closeMenu} />
+                <NavLink to="/chainhub" icon={<Trophy className="h-[18px] w-[18px]" />} label="ChainHub" isActive={isActive("/chainhub")} onClick={closeMenu} />
+                {role.isFreelancer ? (
+                  <NavLink to="/dashboard/proposals" icon={<FileText className="h-[18px] w-[18px]" />} label="My proposals" isActive={isActive("/dashboard/proposals")} onClick={closeMenu} />
+                ) : (
+                  <NavLink to="/post-job" icon={<FileText className="h-[18px] w-[18px]" />} label="Post a job" isActive={isActive("/post-job")} onClick={closeMenu} />
+                )}
+                <NavLink to="/dashboard/staking" icon={<Coins className="h-[18px] w-[18px]" />} label="Stake WORK" isActive={isActive("/dashboard/staking")} onClick={closeMenu} />
+
+                {hydrated && isAdmin && (
+                  <>
+                    <SectionLabel>Admin</SectionLabel>
+                    <NavLink to="/admin" icon={<Settings className="h-[18px] w-[18px]" />} label="Admin panel" isActive={isActive("/admin")} onClick={closeMenu} />
+                  </>
+                )}
               </>
             )}
           </div>
 
           <div className="border-t border-border p-3">
-            <Link
+            <HostLink
               to="/dashboard"
               onClick={closeMenu}
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground shadow-sm transition hover:shadow-md"
             >
               <LayoutDashboard className="h-4 w-4" /> Launch app
-            </Link>
+            </HostLink>
             <p className="mt-3 text-center text-xs text-muted-foreground">© {new Date().getFullYear()} WorkChain</p>
           </div>
         </nav>
       </aside>
 
-      {/* Bottom Bar */}
-      <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-border bg-background/95 backdrop-blur">
-        <div className="flex h-16 items-center justify-around">
-          <BottomNavLink to="/" icon={<Home className="h-5 w-5" />} label="Home" isActive={isActive("/")} />
-          <BottomNavLink to="/jobs" icon={<Briefcase className="h-5 w-5" />} label="Jobs" isActive={isActive("/jobs")} />
-          {role.isFreelancer ? (
-            <BottomNavLink to="/dashboard/proposals" icon={<FileText className="h-5 w-5" />} label="Bids" isActive={isActive("/dashboard/proposals")} />
-          ) : (
-            <BottomNavLink to="/post-job" icon={<FileText className="h-5 w-5" />} label="Post" isActive={isActive("/post-job")} />
-          )}
-          <BottomNavLink to="/dashboard" icon={<User className="h-5 w-5" />} label="Me" isActive={isActive("/dashboard")} />
-        </div>
-      </nav>
-
-      <div className="sm:hidden h-16" />
+      {/* Bottom Bar — app surface only */}
+      {!onRoot && (
+        <>
+          <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-border bg-background/95 backdrop-blur">
+            <div className="flex h-16 items-center justify-around pb-[env(safe-area-inset-bottom)]">
+              <BottomNavLink to="/" icon={<Home className="h-5 w-5" />} label="Home" isActive={isActive("/")} />
+              <BottomNavLink to="/jobs" icon={<Briefcase className="h-5 w-5" />} label="Jobs" isActive={isActive("/jobs")} />
+              {role.isFreelancer ? (
+                <BottomNavLink to="/dashboard/proposals" icon={<FileText className="h-5 w-5" />} label="Bids" isActive={isActive("/dashboard/proposals")} />
+              ) : (
+                <BottomNavLink to="/post-job" icon={<FileText className="h-5 w-5" />} label="Post" isActive={isActive("/post-job")} />
+              )}
+              <BottomNavLink to="/dashboard" icon={<User className="h-5 w-5" />} label="Me" isActive={isActive("/dashboard")} />
+            </div>
+          </nav>
+          <div className="sm:hidden h-16" />
+        </>
+      )}
     </>
   );
 }
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="px-3 pt-4 pb-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{children}</div>
+    <div className="px-3 pb-1 pt-4 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{children}</div>
   );
 }
 
@@ -186,7 +197,7 @@ interface NavLinkProps {
 
 function NavLink({ to, icon, label, isActive, onClick }: NavLinkProps) {
   return (
-    <Link
+    <HostLink
       to={to}
       onClick={onClick}
       className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${
@@ -197,7 +208,7 @@ function NavLink({ to, icon, label, isActive, onClick }: NavLinkProps) {
     >
       {icon}
       <span>{label}</span>
-    </Link>
+    </HostLink>
   );
 }
 
