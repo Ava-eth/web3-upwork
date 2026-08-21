@@ -1,3 +1,4 @@
+import { HostLink } from "@/components/host-link";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   BookOpen, Wallet, Shield, Coins, Gavel, Trophy, Layers, Users, ArrowRight,
@@ -163,12 +164,12 @@ function DocsPage() {
               <p className="mt-2 text-sm opacity-80">
                 Open the app, pick an account type and fund your in-app wallet.
               </p>
-              <Link
+              <HostLink
                 to="/dashboard"
                 className="mt-5 inline-flex items-center gap-2 rounded-xl bg-background text-foreground px-4 py-2 text-sm font-bold hover:-translate-y-px transition"
               >
                 Launch app <ArrowRight className="h-4 w-4" />
-              </Link>
+              </HostLink>
             </div>
           </div>
         </div>

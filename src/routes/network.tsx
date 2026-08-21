@@ -1,3 +1,4 @@
+import { HostLink } from "@/components/host-link";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { ArrowRight, Layers, Globe, Scale, Shield, Server, Database } from "lucide-react";
@@ -41,12 +42,12 @@ function NetworkPage() {
               >
                 Get WORK <ArrowRight className="h-4 w-4" />
               </Link>
-              <Link
+              <HostLink
                 to="/jobs"
                 className="inline-flex items-center gap-2 rounded-md border border-border px-6 py-3 text-base font-bold hover:bg-muted transition"
               >
                 Marketplace
-              </Link>
+              </HostLink>
             </div>
           </div>
         </div>
@@ -156,9 +157,9 @@ function NetworkPage() {
             <Link to="/work-token" className="rounded-md bg-foreground text-background px-6 py-3 font-bold hover:opacity-90 transition">
               Get WORK
             </Link>
-            <Link to="/jobs" className="rounded-md border border-border px-6 py-3 font-bold hover:bg-muted transition">
+            <HostLink to="/jobs" className="rounded-md border border-border px-6 py-3 font-bold hover:bg-muted transition">
               Explore marketplace
-            </Link>
+            </HostLink>
           </div>
         </div>
       </section>

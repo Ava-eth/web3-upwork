@@ -1,3 +1,4 @@
+import { HostLink } from "@/components/host-link";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Wallet, Coins, Shield, BadgeCheck, FileText, Clock, Zap, Globe, Scale, Server, Database, Layers } from "lucide-react";
 import { ResponsiveLayout } from "@/components/responsive-layout";
@@ -231,7 +232,7 @@ function Categories() {
         <p className="mt-3 text-sm sm:text-base text-muted-foreground">From freelance gigs to full-time positions. From DAO roles to bug bounties.</p>
         <div className="mt-8 sm:mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {cats.map((c) => (
-            <Link
+            <HostLink
               key={c.title}
               to="/jobs"
               className="group rounded-xl border border-border bg-card p-6 hover:border-primary/60 transition"
@@ -246,7 +247,7 @@ function Categories() {
               <div className="mt-6 text-xs font-semibold text-primary">
                 {stats?.[c.category] || 0} {stats?.[c.category] === 1 ? 'role' : 'roles'}
               </div>
-            </Link>
+            </HostLink>
           ))}
         </div>
       </div>

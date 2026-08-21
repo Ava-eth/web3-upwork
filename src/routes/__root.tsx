@@ -12,7 +12,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { WalletProvider } from "@/components/wallet-provider";
-import { WalletErrorModal } from "@/components/wallet-error-modal";
+import { HostGuard } from "@/components/host-guard";
 import { Toaster } from "@/components/ui/sonner";
 
 
@@ -134,7 +134,7 @@ function RootComponent() {
       <WalletProvider>
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
-        <WalletErrorModal />
+        <HostGuard />
         <Toaster position="top-right" richColors />
       </WalletProvider>
 

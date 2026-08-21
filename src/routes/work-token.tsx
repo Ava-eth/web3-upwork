@@ -1,3 +1,4 @@
+import { HostLink } from "@/components/host-link";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { ArrowRight, Coins, Shield, Zap, TrendingUp, CheckCircle, Flame } from "lucide-react";
@@ -54,12 +55,12 @@ function WorkTokenPage() {
               and premium mode.
             </p>
             <div className="mt-10 flex flex-wrap gap-3">
-              <Link
+              <HostLink
                 to="/get-work"
                 className="inline-flex items-center gap-2 rounded-md bg-foreground text-background px-6 py-3 text-base font-bold hover:opacity-90 transition"
               >
                 Acquire WORK <ArrowRight className="h-4 w-4" />
-              </Link>
+              </HostLink>
               <Link
                 to="/docs"
                 className="inline-flex items-center gap-2 rounded-md border border-border px-6 py-3 text-base font-bold hover:bg-muted transition"
@@ -249,12 +250,12 @@ function WorkTokenPage() {
               <Bullet>Phase two migrates to permissionless floating-price liquidity</Bullet>
             </div>
             <div className="mt-6">
-              <Link
+              <HostLink
                 to="/get-work"
                 className="inline-flex items-center justify-center w-full rounded-md bg-foreground text-background px-6 py-3 text-base font-bold hover:opacity-90 transition"
               >
                 Get WORK
-              </Link>
+              </HostLink>
             </div>
           </div>
         </div>
@@ -271,9 +272,9 @@ function WorkTokenPage() {
             <Link to="/chain" className="rounded-md bg-foreground text-background px-6 py-3 font-bold hover:opacity-90 transition">
               Network parameters
             </Link>
-            <Link to="/jobs" className="rounded-md border border-border px-6 py-3 font-bold hover:bg-muted transition">
+            <HostLink to="/jobs" className="rounded-md border border-border px-6 py-3 font-bold hover:bg-muted transition">
               Browse jobs
-            </Link>
+            </HostLink>
           </div>
         </div>
       </section>
