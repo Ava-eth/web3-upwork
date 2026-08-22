@@ -1,0 +1,167 @@
+/**
+ * Work Name Service (WNS) — second-level `.work` names on Workchain (chainId 1114).
+ *
+ * Registry: MVP testnet deploy. Names are keyed by keccak256(bytes(label)), so labels
+ * must be canonicalized client-side before hashing or submitting.
+ */
+
+import { keccak256, toBytes, formatEther, parseEther, type Address } from "viem";
+import { l2Client, L2 } from "./l2-chain";
+
+const env = (typeof import.meta !== "undefined" ? import.meta.env : {}) as Record<string, string | undefined>;
+
+export const WNS_ADDRESS = (env["VITE_WNS_ADDRESS"] ??
+  "0x7FB890779965F0131c31691060010A92492EC918") as Address;
+
+export const WNS_TLD = "work";
+export const MIN_DURATION_SECONDS = 30 * 24 * 60 * 60;
+export const YEAR_SECONDS = 365 * 24 * 60 * 60;
+export const MAX_DURATION_SECONDS = 10 * YEAR_SECONDS;
+
+export const isWnsConfigured = !!WNS_ADDRESS && WNS_ADDRESS.startsWith("0x") && WNS_ADDRESS.length === 42;
+
+export const WNS_ABI = [
+  {
+    type: "function",
+    name: "register",
+    stateMutability: "payable",
+    inputs: [
+      { name: "label", type: "string" },
+      { name: "registrant", type: "address" },
+      { name: "duration", type: "uint64" },
+    ],
+    outputs: [],
+  },
+  {
+    type: "function",
+    name: "renew",
+    stateMutability: "payable",
+    inputs: [
+      { name: "nameHash", type: "bytes32" },
+      { name: "duration", type: "uint64" },
+    ],
+    outputs: [],
+  },
+  {
+    type: "function",
+    name: "setResolver",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "nameHash", type: "bytes32" },
+      { name: "resolver", type: "address" },
+    ],
+    outputs: [],
+  },
+  {
+    type: "function",
+    name: "recordOf",
+    stateMutability: "view",
+    inputs: [{ name: "nameHash", type: "bytes32" }],
+    outputs: [
+      {
+        type: "tuple",
+        components: [
+          { name: "owner", type: "address" },
+          { name: "resolver", type: "address" },
+          { name: "expiresAt", type: "uint64" },
+        ],
+      },
+    ],
+  },
+  { type: "function", name: "pricePerYear", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "treasury", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] },
+  { type: "function", name: "owner", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] },
+] as const;
+
+export const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000" as Address;
+
+/** Lowercase, strip an optional `.work` suffix and surrounding whitespace. */
+export function normalizeLabel(input: string): string {
+  return input.trim().toLowerCase().replace(/\.work$/, "");
+}
+
+/** MVP policy: a-z, 0-9 and hyphens, 3–63 chars, no leading/trailing hyphen. */
+export function validateLabel(input: string): string | null {
+  const label = normalizeLabel(input);
+  if (!label) return "Enter a name.";
+  if (label.length < 3) return "Names must be at least 3 characters.";
+  if (label.length > 63) return "Names must be 63 characters or fewer.";
+  if (!/^[a-z0-9-]+$/.test(label)) return "Use lowercase letters, numbers and hyphens only.";
+  if (label.startsWith("-") || label.endsWith("-")) return "Names cannot start or end with a hyphen.";
+  return null;
+}
+
+export function labelhash(label: string): `0x${string}` {
+  return keccak256(toBytes(normalizeLabel(label)));
+}
+
+export function fullName(label: string): string {
+  return `${normalizeLabel(label)}.${WNS_TLD}`;
+}
+
+export type NameRecord = {
+  label: string;
+  name: string;
+  nameHash: `0x${string}`;
+  owner: Address;
+  resolver: Address;
+  expiresAt: number;
+  /** Registered and not expired. */
+  taken: boolean;
+  available: boolean;
+};
+
+export async function lookupName(label: string): Promise<NameRecord> {
+  const nameHash = labelhash(label);
+  const record = (await l2Client.readContract({
+    address: WNS_ADDRESS,
+    abi: WNS_ABI,
+    functionName: "recordOf",
+    args: [nameHash],
+  })) as { owner: Address; resolver: Address; expiresAt: bigint };
+
+  const expiresAt = Number(record.expiresAt);
+  const taken = record.owner !== ZERO_ADDRESS && expiresAt * 1000 > Date.now();
+
+  return {
+    label: normalizeLabel(label),
+    name: fullName(label),
+    nameHash,
+    owner: record.owner,
+    resolver: record.resolver,
+    expiresAt,
+    taken,
+    available: !taken,
+  };
+}
+
+export async function getPricePerYear(): Promise<bigint> {
+  return (await l2Client.readContract({
+    address: WNS_ADDRESS,
+    abi: WNS_ABI,
+    functionName: "pricePerYear",
+  })) as bigint;
+}
+
+/** Contract charges pricePerYear * duration / 365 days, rounded down. */
+export function feeFor(pricePerYear: bigint, durationSeconds: number): bigint {
+  return (pricePerYear * BigInt(durationSeconds)) / BigInt(YEAR_SECONDS);
+}
+
+export function formatWorkAmount(wei: bigint): string {
+  const value = Number(formatEther(wei));
+  return value.toLocaleString(undefined, { maximumFractionDigits: 4 });
+}
+
+export const parseWorkAmount = parseEther;
+
+export function formatExpiry(expiresAt: number): string {
+  if (!expiresAt) return "—";
+  return new Date(expiresAt * 1000).toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+export const WNS_CHAIN_ID = L2.chainId;
