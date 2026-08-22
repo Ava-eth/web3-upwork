@@ -8,6 +8,15 @@ import { FileUploadField } from "@/components/file-upload-field";
 import { CertificationsEditor } from "@/components/certifications-editor";
 
 export const Route = createFileRoute("/dashboard/profile")({
+  head: () => ({
+    meta: [
+      { title: "Edit profile — WORK CHAIN" },
+      { name: "description", content: "Update your identity, skills, certifications and portfolio." },
+      { property: "og:title", content: "Edit profile — WORK CHAIN" },
+      { property: "og:description", content: "Update your identity, skills, certifications and portfolio." },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
   component: DashboardProfile,
 });
 

@@ -12,6 +12,15 @@ import { ReputationBadge } from "@/components/reputation-badge";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/dashboard/")({
+  head: () => ({
+    meta: [
+      { title: "Dashboard — WORK CHAIN" },
+      { name: "description", content: "Your WorkChain dashboard: jobs, proposals, reputation and wallet." },
+      { property: "og:title", content: "Dashboard — WORK CHAIN" },
+      { property: "og:description", content: "Your WorkChain dashboard: jobs, proposals, reputation and wallet." },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
   component: DashboardOverview,
 });
 

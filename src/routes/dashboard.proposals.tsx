@@ -4,6 +4,15 @@ import { useAccount } from "wagmi";
 import { listProposalsForFreelancer } from "@/lib/marketplace";
 
 export const Route = createFileRoute("/dashboard/proposals")({
+  head: () => ({
+    meta: [
+      { title: "My proposals — WORK CHAIN" },
+      { name: "description", content: "Track the jobs you applied to and their status." },
+      { property: "og:title", content: "My proposals — WORK CHAIN" },
+      { property: "og:description", content: "Track the jobs you applied to and their status." },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
   component: DashboardProposals,
 });
 
