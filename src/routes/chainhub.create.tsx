@@ -18,9 +18,9 @@ export const Route = createFileRoute("/chainhub/create")({
     meta: [
       { title: "Launch a ChainHub campaign | WORK CHAIN" },
       { name: "description", content: "Publish quests, bounties and community missions. Reward contributors with USDC, tokens, NFTs, XP and reputation." },
-      { property: "og:url", content: "https://workchain.website/chainhub/create" },
+      { property: "og:url", content: "https://app.workchain.website/chainhub/create" },
     ],
-    links: [{ rel: "canonical", href: "https://workchain.website/chainhub/create" }],
+    links: [{ rel: "canonical", href: "https://app.workchain.website/chainhub/create" }],
   }),
   component: CreateCampaign,
 });

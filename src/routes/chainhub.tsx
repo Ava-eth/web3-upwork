@@ -21,9 +21,9 @@ export const Route = createFileRoute("/chainhub")({
       { property: "og:description", content: "Organisations create quests. Freelancers contribute and earn." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { property: "og:url", content: "https://workchain.website/chainhub" },
+      { property: "og:url", content: "https://app.workchain.website/chainhub" },
     ],
-    links: [{ rel: "canonical", href: "https://workchain.website/chainhub" }],
+    links: [{ rel: "canonical", href: "https://app.workchain.website/chainhub" }],
   }),
   component: ChainHubPage,
 });
