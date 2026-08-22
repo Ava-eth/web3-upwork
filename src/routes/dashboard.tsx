@@ -16,6 +16,7 @@ export const Route = createFileRoute("/dashboard")({
     meta: [
       { title: "Dashboard — WORK CHAIN" },
       { name: "description", content: "Your WORK CHAIN home — profile, jobs, proposals, reputation, workspace and premium." },
+      { name: "robots", content: "noindex, nofollow" },
     ],
   }),
   component: DashboardLayout,

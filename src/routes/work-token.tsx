@@ -25,8 +25,9 @@ export const Route = createFileRoute("/work-token")({
       { property: "og:description", content: "100 billion fixed supply, USD-bounded application bonds split 50% burn / 50% to stakers, and staking tiers unlocking verification and premium mode." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:url", content: "https://workchain.website/work-token" },
     ],
-    links: [{ rel: "canonical", href: "/work-token" }],
+    links: [{ rel: "canonical", href: "https://workchain.website/work-token" }],
   }),
   component: WorkTokenPage,
 });

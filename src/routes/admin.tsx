@@ -8,9 +8,8 @@ export const Route = createFileRoute("/admin")({
       { title: "Admin Dashboard — WORK CHAIN" },
       { name: "description", content: "Admin panel for WORK CHAIN platform management." },
       { property: "og:title", content: "Admin Dashboard — WORK CHAIN" },
-      { property: "og:url", content: "/admin" },
+      { name: "robots", content: "noindex, nofollow" },
     ],
-    links: [{ rel: "canonical", href: "/admin" }],
   }),
   component: AdminPage,
 });

@@ -12,9 +12,9 @@ export const Route = createFileRoute("/")({
       { name: "description", content: "WorkChain is a purpose-built sovereign OP Stack L2 for human contribution, reputation, and value exchange. The marketplace bootstraps the network: portable reputation, WORK-token gas, chain-neutral settlement, and on-chain escrow." },
       { property: "og:title", content: "WorkChain — Sovereign Network for the Web3 Labor Economy" },
       { property: "og:description", content: "A sovereign OP Stack L2 for work: portable reputation, WORK-token gas, chain-neutral settlement, and on-chain escrow coordination." },
-      { property: "og:url", content: "/" },
+      { property: "og:url", content: "https://workchain.website/" },
     ],
-    links: [{ rel: "canonical", href: "/" }],
+    links: [{ rel: "canonical", href: "https://workchain.website/" }],
   }),
   component: HomePage,
 });

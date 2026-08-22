@@ -25,6 +25,7 @@ export const Route = createFileRoute("/dashboard/verification")({
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
+      { name: "robots", content: "noindex, nofollow" },
     ],
   }),
 });

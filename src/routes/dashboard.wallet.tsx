@@ -15,6 +15,7 @@ export const Route = createFileRoute("/dashboard/wallet")({
       { name: "description", content: "Your custodial WORK CHAIN wallet: deposit settlement assets, buy WORK and pay application bonds." },
       { property: "og:title", content: "In-app wallet — WORK CHAIN" },
       { property: "og:description", content: "Deposit settlement assets, buy WORK and pay application bonds from one custodial account." },
+      { name: "robots", content: "noindex, nofollow" },
     ],
   }),
   component: WalletPage,
