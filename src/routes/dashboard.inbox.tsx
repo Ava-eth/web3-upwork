@@ -8,6 +8,15 @@ import { shortAddress } from "@/lib/marketplace";
 import { ESCROW_STATE_LABEL, type EscrowState } from "@/lib/escrow";
 
 export const Route = createFileRoute("/dashboard/inbox")({
+  head: () => ({
+    meta: [
+      { title: "Inbox — WORK CHAIN" },
+      { name: "description", content: "All contract room conversations across your jobs in one place." },
+      { property: "og:title", content: "Inbox — WORK CHAIN" },
+      { property: "og:description", content: "All contract room conversations across your jobs in one place." },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
   component: InboxPage,
 });
 

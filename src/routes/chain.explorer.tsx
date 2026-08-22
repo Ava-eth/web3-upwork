@@ -17,7 +17,9 @@ export const Route = createFileRoute("/chain/explorer")({
       { property: "og:description", content: "Live block feed and search across the WorkChain OP Stack devnet." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:url", content: "https://workchain.website/chain/explorer" },
     ],
+    links: [{ rel: "canonical", href: "https://workchain.website/chain/explorer" }],
   }),
   component: ExplorerPage,
 });

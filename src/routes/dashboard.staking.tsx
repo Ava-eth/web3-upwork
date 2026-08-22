@@ -17,6 +17,7 @@ export const Route = createFileRoute("/dashboard/staking")({
       { name: "description", content: "Stake WORK to unlock reputation tiers, unstake with a 7-day unbonding period, and track your full staking position." },
       { property: "og:title", content: "WORK Staking — WORK CHAIN" },
       { property: "og:description", content: "Stake and unstake WORK, track pending unbonding, and see every staking event for your wallet." },
+      { name: "robots", content: "noindex, nofollow" },
     ],
   }),
   component: StakingPage,

@@ -5,6 +5,15 @@ import { Plus } from "lucide-react";
 import { listJobsForClient } from "@/lib/marketplace";
 
 export const Route = createFileRoute("/dashboard/jobs")({
+  head: () => ({
+    meta: [
+      { title: "My jobs — WORK CHAIN" },
+      { name: "description", content: "Manage the jobs you posted and their escrow state." },
+      { property: "og:title", content: "My jobs — WORK CHAIN" },
+      { property: "og:description", content: "Manage the jobs you posted and their escrow state." },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
   component: DashboardJobs,
 });
 

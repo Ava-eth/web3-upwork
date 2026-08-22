@@ -19,9 +19,9 @@ export const Route = createFileRoute("/jobs")({
       { title: "Browse jobs — WORK CHAIN" },
       { name: "description", content: "Browse open Web3 freelance jobs. Filter by skill, budget, and category." },
       { property: "og:title", content: "Browse jobs — WORK CHAIN" },
-      { property: "og:url", content: "/jobs" },
+      { property: "og:url", content: "https://app.workchain.website/jobs" },
     ],
-    links: [{ rel: "canonical", href: "/jobs" }],
+    links: [{ rel: "canonical", href: "https://app.workchain.website/jobs" }],
   }),
   component: JobsPage,
 });

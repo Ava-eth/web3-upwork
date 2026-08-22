@@ -16,7 +16,9 @@ export const Route = createFileRoute("/chain/bridge")({
       { property: "og:description", content: "Deposit to the WorkChain L2 and withdraw back to L1 through the canonical bridge." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:url", content: "https://workchain.website/chain/bridge" },
     ],
+    links: [{ rel: "canonical", href: "https://workchain.website/chain/bridge" }],
   }),
   component: BridgePage,
 });

@@ -20,6 +20,7 @@ export const Route = createFileRoute("/dashboard/appeals")({
       { property: "og:description", content: "Contract disputes and reviewer decisions." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
+      { name: "robots", content: "noindex, nofollow" },
     ],
   }),
   component: AppealsPage,

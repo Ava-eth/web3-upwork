@@ -15,7 +15,9 @@ export const Route = createFileRoute("/chain/validators")({
       { property: "og:description", content: "Validator set, stake weight and sequencer uptime on the WorkChain L2." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:url", content: "https://workchain.website/chain/validators" },
     ],
+    links: [{ rel: "canonical", href: "https://workchain.website/chain/validators" }],
   }),
   component: ValidatorsPage,
 });

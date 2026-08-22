@@ -21,6 +21,15 @@ import {
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/dashboard/reputation")({
+  head: () => ({
+    meta: [
+      { title: "Reputation — WORK CHAIN" },
+      { name: "description", content: "Your 0–1000 WorkChain reputation score and its breakdown." },
+      { property: "og:title", content: "Reputation — WORK CHAIN" },
+      { property: "og:description", content: "Your 0–1000 WorkChain reputation score and its breakdown." },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
   component: DashboardReputation,
 });
 

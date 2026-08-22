@@ -5,6 +5,15 @@ import { BadgeCheck, Star, Trophy } from "lucide-react";
 import { getReputation, listSubmissions } from "@/lib/chainhub";
 
 export const Route = createFileRoute("/dashboard/chainhub")({
+  head: () => ({
+    meta: [
+      { title: "ChainHub console — WORK CHAIN" },
+      { name: "description", content: "Publish and review ChainHub quests for your organisation." },
+      { property: "og:title", content: "ChainHub console — WORK CHAIN" },
+      { property: "og:description", content: "Publish and review ChainHub quests for your organisation." },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
   component: DashboardChainhub,
 });
 

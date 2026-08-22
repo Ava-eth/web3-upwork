@@ -10,8 +10,9 @@ export const Route = createFileRoute("/network")({
       { name: "description", content: "WorkChain is built as an OP Stack rollup settling to Ethereum. Learn how settlement, coordination, reputation, and escrow are separated across layers." },
       { property: "og:title", content: "Network Architecture — WorkChain OP Stack L2" },
       { property: "og:description", content: "WorkChain is built as an OP Stack rollup settling to Ethereum. Learn how settlement, coordination, reputation, and escrow are separated across layers." },
+      { property: "og:url", content: "https://workchain.website/network" },
     ],
-    links: [{ rel: "canonical", href: "/network" }],
+    links: [{ rel: "canonical", href: "https://workchain.website/network" }],
   }),
   component: NetworkPage,
 });

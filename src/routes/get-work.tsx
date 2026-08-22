@@ -35,7 +35,9 @@ export const Route = createFileRoute("/get-work")({
         property: "og:description",
         content: "Convert stablecoins across Base, Ethereum, Polygon, Arbitrum and Optimism into WORK, or claim daily testnet WORK.",
       },
+      { property: "og:url", content: "https://app.workchain.website/get-work" },
     ],
+    links: [{ rel: "canonical", href: "https://app.workchain.website/get-work" }],
   }),
   component: GetWorkPage,
 });

@@ -174,8 +174,8 @@ export function MobileNavigation() {
               <BottomNavLink to="/dashboard" icon={<User className="h-5 w-5" />} label="Me" isActive={isActive("/dashboard")} />
             </div>
           </nav>
-          <div className="sm:hidden h-16" />
         </>
+
       )}
     </>
   );
