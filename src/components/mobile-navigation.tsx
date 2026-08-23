@@ -147,14 +147,16 @@ export function MobileNavigation() {
           </div>
 
           <div className="border-t border-border p-3">
-            <HostLink
-              to="/dashboard"
-              onClick={closeMenu}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground shadow-sm transition hover:shadow-md"
-            >
-              <LayoutDashboard className="h-4 w-4" /> Launch app
-            </HostLink>
-            <p className="mt-3 text-center text-xs text-muted-foreground">© {new Date().getFullYear()} WorkChain</p>
+            {!pathname.startsWith("/dashboard") && (
+              <HostLink
+                to="/dashboard"
+                onClick={closeMenu}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground shadow-sm transition hover:shadow-md"
+              >
+                <LayoutDashboard className="h-4 w-4" /> Launch app
+              </HostLink>
+            )}
+            <p className={`text-center text-xs text-muted-foreground ${pathname.startsWith("/dashboard") ? "mt-0" : "mt-3"}`}>© {new Date().getFullYear()} WorkChain</p>
           </div>
         </nav>
       </aside>

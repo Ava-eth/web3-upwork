@@ -1,13 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AdminDashboard } from "@/components/admin/admin-dashboard";
+import { UnifiedAdminDashboard } from "@/components/admin/unified-admin-dashboard";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
     meta: [
-      { title: "Admin Dashboard — WORK CHAIN" },
-      { name: "description", content: "Admin panel for WORK CHAIN platform management." },
-      { property: "og:title", content: "Admin Dashboard — WORK CHAIN" },
+      { title: "Unified Admin Dashboard — WORK CHAIN" },
+      { name: "description", content: "Comprehensive admin panel for WORK CHAIN platform management - WNS, Faucet, Chain, Marketplace, Appeals, and Users." },
+      { property: "og:title", content: "Unified Admin Dashboard — WORK CHAIN" },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
@@ -17,7 +17,7 @@ export const Route = createFileRoute("/admin")({
 function AdminPage() {
   return (
     <ResponsiveLayout>
-      <AdminDashboard />
+      <UnifiedAdminDashboard />
     </ResponsiveLayout>
   );
 }

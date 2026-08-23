@@ -1,6 +1,6 @@
 import { ReactNode, useState } from "react";
 import { MobileNavigation } from "./mobile-navigation";
-import { Link, useHydrated } from "@tanstack/react-router";
+import { Link, useHydrated, useRouterState } from "@tanstack/react-router";
 import { UserConnectButton } from "./wallet-error-modal";
 import { useAccount } from "wagmi";
 import { isAdminAddress } from "@/lib/admin-config";
@@ -24,9 +24,11 @@ const PRODUCTS = [
 export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
   const { address } = useAccount();
   const hydrated = useHydrated();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isAdmin = address ? isAdminAddress(address) : false;
   const [productsOpen, setProductsOpen] = useState(false);
   const onRoot = hydrated && isRootHost();
+  const inDashboard = pathname.startsWith("/dashboard");
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -99,12 +101,20 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
             </nav>
 
             <div className="flex items-center gap-3">
-              <HostLink
-                to="/dashboard"
-                className="inline-flex items-center rounded-xl bg-foreground text-background whitespace-nowrap px-4 py-2 text-sm font-bold shadow-sm hover:shadow-md hover:-translate-y-px transition"
-              >
-                Launch app
-              </HostLink>
+              {!inDashboard && (
+                <HostLink
+                  to="/dashboard"
+                  className="inline-flex items-center rounded-xl bg-foreground text-background whitespace-nowrap px-4 py-2 text-sm font-bold shadow-sm hover:shadow-md hover:-translate-y-px transition"
+                >
+                  Launch app
+                </HostLink>
+              )}
+              {address && (
+                <div className="hidden lg:flex items-center gap-2 px-3 py-2 rounded-xl border border-border bg-card text-xs">
+                  <span className="text-muted-foreground">Connected:</span>
+                  <span className="font-mono font-semibold">app.workchain.website</span>
+                </div>
+              )}
               <UserConnectButton />
             </div>
           </div>
@@ -130,13 +140,13 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
                 The professional hiring infrastructure for Web3. Your wallet is your identity.
               </p>
               <div className="mt-5 flex items-center gap-2">
-                <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" aria-label="Twitter" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border hover:bg-muted transition">
+                <a href="https://x.com/wrkchain" target="_blank" rel="noopener noreferrer" aria-label="Twitter" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border hover:bg-muted transition">
                   <Twitter className="h-4 w-4" />
                 </a>
                 <a href="https://github.com" target="_blank" rel="noopener noreferrer" aria-label="GitHub" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border hover:bg-muted transition">
                   <Github className="h-4 w-4" />
                 </a>
-                <a href="https://discord.com" target="_blank" rel="noopener noreferrer" aria-label="Discord" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border hover:bg-muted transition">
+                <a href="https://discord.gg/RWHw3qQXX" target="_blank" rel="noopener noreferrer" aria-label="Discord" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border hover:bg-muted transition">
                   <MessagesSquare className="h-4 w-4" />
                 </a>
               </div>
@@ -166,7 +176,7 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
               <ul className="space-y-2.5 text-sm text-muted-foreground">
                 <li><Link to="/network" className="hover:text-foreground transition">Documentation</Link></li>
                 <li><a href="https://docs.workchain.network" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition">GitHub</a></li>
-                <li><a href="https://discord.com" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition">Community</a></li>
+                <li><a href="https://discord.gg/RWHw3qQXX" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition">Community</a></li>
               </ul>
             </div>
           </div>

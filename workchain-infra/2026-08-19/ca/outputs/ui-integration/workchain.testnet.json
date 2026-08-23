@@ -1,0 +1,31 @@
+{
+  "id": 1114,
+  "name": "Workchain Testnet",
+  "nativeCurrency": {
+    "name": "Work",
+    "symbol": "WORK",
+    "decimals": 18
+  },
+  "rpcUrls": {
+    "default": {
+      "http": ["https://rpc.workchain.website"]
+    },
+    "public": {
+      "http": ["https://rpc.workchain.website"]
+    }
+  },
+  "contracts": {
+    "workTokenSepolia": "0x7FB890779965F0131c31691060010A92492EC918",
+    "systemConfigSepolia": "0xd2d32c8c88e1bc7307df164b5a9f6ca19fde4282",
+    "optimismPortalSepolia": "0x5a301bfd8cb368dd303a2f2f939e891b0dbda949",
+    "disputeGameFactorySepolia": "0x699dd853f862f4dc9aaf9a57f1b38844bba5dfa1",
+    "nativeAssetLiquidity": "0x4200000000000000000000000000000000000029",
+    "wns": "0x7FB890779965F0131c31691060010A92492EC918",
+    "faucet": "0x31f0098b91C0BcE03c2E34F85470192982118807"
+  },
+  "notes": {
+    "wns": "Canonical: included in confirmed Sepolia batch 0xf220cb3c71e6e2b60eaba01599a93965f80207a405e6c92b980a64bcb617852c and verified after op-node restart.",
+    "localRpc": "http://127.0.0.1:8545 is VM-local only; do not embed it in public UI builds.",
+    "faucet": "Native WORK faucet: 0.1 WORK per recipient per 24 hours. Use a protected server-side relayer calling claimTo for zero-balance wallets."
+  }
+}

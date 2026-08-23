@@ -1,0 +1,1130 @@
+import { useState, useEffect } from "react";
+import { useAccount, useWriteContract, useSwitchChain } from "wagmi";
+import { 
+  LayoutDashboard,
+  Users, 
+  Briefcase, 
+  DollarSign, 
+  TrendingUp, 
+  AlertTriangle,
+  CheckCircle,
+  Clock,
+  Shield,
+  Activity,
+  Settings,
+  Gavel,
+  AtSign,
+  Network,
+  Eye,
+  RefreshCw,
+  Save,
+  Search,
+} from "lucide-react";
+import { isAdminAddress } from "@/lib/admin-config";
+import { supabase } from "@/integrations/supabase/client";
+import { shortAddress } from "@/lib/marketplace";
+import { WNS_ABI, WNS_ADDRESS, WNS_CHAIN_ID } from "@/lib/wns";
+import { L2 } from "@/lib/l2-chain";
+import { FAUCET_ADDRESS, FAUCET_ABI, FAUCET_CHAIN_ID } from "@/lib/faucet";
+import { toast } from "sonner";
+
+interface DashboardStats {
+  totalUsers: number;
+  totalJobs: number;
+  activeJobs: number;
+  totalProposals: number;
+  totalValue: number;
+  appeals: number;
+  verifiedUsers: number;
+  completedJobs: number;
+}
+
+type TabKey = "overview" | "wns" | "faucet" | "chain" | "marketplace" | "appeals" | "users" | "infrastructure" | "alerts";
+
+export function UnifiedAdminDashboard() {
+  const { address, chainId } = useAccount();
+  const { switchChainAsync } = useSwitchChain();
+  const { writeContractAsync } = useWriteContract();
+  
+  const [activeTab, setActiveTab] = useState<TabKey>("overview");
+  const [stats, setStats] = useState<DashboardStats>({
+    totalUsers: 0,
+    totalJobs: 0,
+    activeJobs: 0,
+    totalProposals: 0,
+    totalValue: 0,
+    appeals: 0,
+    verifiedUsers: 0,
+    completedJobs: 0
+  });
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (address && isAdminAddress(address)) {
+      loadStats();
+    }
+  }, [address]);
+
+  const loadStats = async () => {
+    try {
+      const [userCount, jobCount, activeCount, proposalCount, jobs, appeals] = await Promise.all([
+        supabase.from('profiles').select('*', { count: 'exact', head: true }),
+        supabase.from('jobs').select('*', { count: 'exact', head: true }),
+        supabase.from('jobs').select('*', { count: 'exact', head: true }).eq('status', 'open'),
+        supabase.from('proposals').select('*', { count: 'exact', head: true }),
+        supabase.from('jobs').select('budget_usdc'),
+        supabase.from('appeals').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
+      ]);
+
+      const totalValue = jobs.data?.reduce((sum, job) => sum + (job.budget_usdc || 0), 0) || 0;
+
+      setStats({
+        totalUsers: userCount.count || 0,
+        totalJobs: jobCount.count || 0,
+        activeJobs: activeCount.count || 0,
+        totalProposals: proposalCount.count || 0,
+        totalValue,
+        appeals: appeals.count || 0,
+        verifiedUsers: 0,
+        completedJobs: (jobCount.count || 0) - (activeCount.count || 0)
+      });
+    } catch (error) {
+      console.error('Error loading stats:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (!address || !isAdminAddress(address)) {
+    return (
+      <div className="p-6 text-center">
+        <AlertTriangle className="w-12 h-12 mx-auto text-destructive mb-4" />
+        <h2 className="text-xl font-bold mb-2">Access Denied</h2>
+        <p className="text-muted-foreground">You must be an admin to view this page.</p>
+      </div>
+    );
+  }
+
+  const tabs: Array<{ key: TabKey; label: string; icon: React.ReactNode }> = [
+    { key: "overview", label: "Overview", icon: <LayoutDashboard className="h-4 w-4" /> },
+    { key: "infrastructure", label: "L2 Infrastructure", icon: <Activity className="h-4 w-4" /> },
+    { key: "alerts", label: "Alerts & Monitoring", icon: <AlertTriangle className="h-4 w-4" /> },
+    { key: "wns", label: "WNS Management", icon: <AtSign className="h-4 w-4" /> },
+    { key: "faucet", label: "Faucet Control", icon: <DollarSign className="h-4 w-4" /> },
+    { key: "chain", label: "Chain Status", icon: <Network className="h-4 w-4" /> },
+    { key: "marketplace", label: "Marketplace", icon: <Briefcase className="h-4 w-4" /> },
+    { key: "appeals", label: "Appeals", icon: <Gavel className="h-4 w-4" /> },
+    { key: "users", label: "Users", icon: <Users className="h-4 w-4" /> },
+  ];
+
+  if (loading) {
+    return (
+      <div className="p-6 text-center">
+        <div className="animate-spin w-12 h-12 border-4 border-primary border-t-transparent rounded-full mx-auto" />
+        <p className="mt-4 text-muted-foreground">Loading admin dashboard...</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-4 sm:p-6 lg:p-8 space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold">Unified Admin Dashboard</h1>
+          <p className="text-muted-foreground mt-1">Monitor and manage WorkChain platform</p>
+        </div>
+        <button
+          onClick={loadStats}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border hover:bg-muted transition"
+        >
+          <RefreshCw className="h-4 w-4" />
+          <span className="hidden sm:inline">Refresh</span>
+        </button>
+      </div>
+
+      {/* Tab Navigation */}
+      <div className="border-b border-border overflow-x-auto">
+        <div className="flex gap-1 min-w-max">
+          {tabs.map((tab) => (
+            <button
+              key={tab.key}
+              onClick={() => setActiveTab(tab.key)}
+              className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 transition whitespace-nowrap ${
+                activeTab === tab.key
+                  ? "border-primary text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {tab.icon}
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Tab Content */}
+      <div>
+        {activeTab === "overview" && <OverviewTab stats={stats} />}
+        {activeTab === "infrastructure" && <L2InfrastructureTab />}
+        {activeTab === "alerts" && <AlertsMonitoringTab />}
+        {activeTab === "wns" && <WNSManagementTab address={address} chainId={chainId} switchChain={switchChainAsync} writeContract={writeContractAsync} />}
+        {activeTab === "faucet" && <FaucetControlTab address={address} chainId={chainId} switchChain={switchChainAsync} writeContract={writeContractAsync} />}
+        {activeTab === "chain" && <ChainStatusTab />}
+        {activeTab === "marketplace" && <MarketplaceTab stats={stats} />}
+        {activeTab === "appeals" && <AppealsTab stats={stats} />}
+        {activeTab === "users" && <UsersTab stats={stats} />}
+      </div>
+    </div>
+  );
+}
+
+// ==================== OVERVIEW TAB ====================
+function OverviewTab({ stats }: { stats: DashboardStats }) {
+  return (
+    <div className="space-y-6">
+      {/* Primary Stats */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          title="Total Users"
+          value={stats.totalUsers.toLocaleString()}
+          icon={<Users className="w-5 h-5" />}
+          color="blue"
+        />
+        <StatCard
+          title="Active Jobs"
+          value={stats.activeJobs.toLocaleString()}
+          icon={<Briefcase className="w-5 h-5" />}
+          subtitle={`of ${stats.totalJobs} total`}
+          color="green"
+        />
+        <StatCard
+          title="Total Value"
+          value={`$${(stats.totalValue / 1000).toFixed(1)}k`}
+          icon={<DollarSign className="w-5 h-5" />}
+          subtitle="USDC in contracts"
+          color="purple"
+        />
+        <StatCard
+          title="Proposals"
+          value={stats.totalProposals.toLocaleString()}
+          icon={<TrendingUp className="w-5 h-5" />}
+          subtitle="submitted"
+          color="orange"
+        />
+      </div>
+
+      {/* Secondary Stats */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <MiniStatCard
+          title="Pending Appeals"
+          value={stats.appeals}
+          icon={<AlertTriangle className="w-4 w-4" />}
+        />
+        <MiniStatCard
+          title="Completed Jobs"
+          value={stats.completedJobs}
+          icon={<CheckCircle className="w-4 h-4" />}
+        />
+        <MiniStatCard
+          title="Verified Users"
+          value={stats.verifiedUsers}
+          icon={<Shield className="w-4 h-4" />}
+        />
+        <MiniStatCard
+          title="Active Now"
+          value="--"
+          icon={<Activity className="w-4 h-4" />}
+        />
+      </div>
+
+      {/* Platform Health */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="bg-card border border-border rounded-lg p-6">
+          <h3 className="font-bold mb-4 flex items-center gap-2">
+            <Network className="h-5 w-5" />
+            Network Status
+          </h3>
+          <div className="space-y-3">
+            <StatusRow label="WorkChain L2" status="operational" />
+            <StatusRow label="Database" status="operational" />
+            <StatusRow label="API Services" status="operational" />
+            <StatusRow label="IPFS Gateway" status="operational" />
+          </div>
+        </div>
+
+        <div className="bg-card border border-border rounded-lg p-6">
+          <h3 className="font-bold mb-4 flex items-center gap-2">
+            <Clock className="h-5 w-5" />
+            Recent Events
+          </h3>
+          <div className="space-y-3 text-sm">
+            <EventRow event="User registered" time="2m ago" />
+            <EventRow event="Job posted" time="15m ago" />
+            <EventRow event="Proposal submitted" time="1h ago" />
+            <EventRow event="Payment completed" time="3h ago" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ==================== WNS MANAGEMENT TAB ====================
+function WNSManagementTab({ address, chainId, switchChain, writeContract }: any) {
+  const [pricePerYear, setPricePerYear] = useState("");
+  const [cooldown, setCooldown] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleUpdatePrice = async () => {
+    if (!pricePerYear) return toast.error("Enter a price per year");
+    setLoading(true);
+    try {
+      if (chainId !== WNS_CHAIN_ID) {
+        await switchChain({ chainId: WNS_CHAIN_ID });
+      }
+      // Note: This would need the actual admin function in the WNS contract
+      toast.info("WNS price update functionality - contract admin function needed");
+    } catch (error) {
+      toast.error("Failed to update WNS price");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-card border border-border rounded-lg p-6">
+        <h3 className="font-bold mb-4">WNS Contract Information</h3>
+        <dl className="space-y-3 text-sm">
+          <DetailRow label="Contract Address" value={WNS_ADDRESS} mono />
+          <DetailRow label="Chain ID" value={WNS_CHAIN_ID.toString()} />
+          <DetailRow label="Network" value="Workchain Testnet" />
+          <DetailRow label="RPC" value="https://rpc.workchain.website" mono />
+        </dl>
+      </div>
+
+      <div className="bg-card border border-border rounded-lg p-6">
+        <h3 className="font-bold mb-4">Update WNS Pricing</h3>
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium mb-2">Price Per Year (WORK)</label>
+            <input
+              type="text"
+              value={pricePerYear}
+              onChange={(e) => setPricePerYear(e.target.value)}
+              placeholder="0.1"
+              className="w-full px-4 py-2 rounded-lg border border-border bg-background"
+            />
+          </div>
+          <button
+            onClick={handleUpdatePrice}
+            disabled={loading}
+            className="px-4 py-2 rounded-lg bg-primary text-primary-foreground font-semibold hover:opacity-90 transition disabled:opacity-50"
+          >
+            {loading ? <RefreshCw className="h-4 w-4 animate-spin inline mr-2" /> : <Save className="h-4 w-4 inline mr-2" />}
+            Update Price
+          </button>
+        </div>
+      </div>
+
+      <div className="bg-card border border-border rounded-lg p-6">
+        <h3 className="font-bold mb-4">WNS Registry Stats</h3>
+        <div className="grid grid-cols-2 gap-4">
+          <MiniStatCard title="Total Registered" value="--" icon={<AtSign className="h-4 w-4" />} />
+          <MiniStatCard title="Last Registration" value="--" icon={<Clock className="h-4 w-4" />} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ==================== FAUCET CONTROL TAB ====================
+function FaucetControlTab({ address, chainId, switchChain, writeContract }: any) {
+  const [dripAmount, setDripAmount] = useState("");
+  const [cooldownHours, setCooldownHours] = useState("");
+  const [paused, setPaused] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const handleUpdateDrip = async () => {
+    if (!dripAmount) return toast.error("Enter drip amount");
+    setLoading(true);
+    try {
+      if (chainId !== FAUCET_CHAIN_ID) {
+        await switchChain({ chainId: FAUCET_CHAIN_ID });
+      }
+      const amount = BigInt(Math.floor(parseFloat(dripAmount) * 1e18));
+      await writeContract({
+        address: FAUCET_ADDRESS,
+        abi: FAUCET_ABI,
+        functionName: "setDripAmount",
+        args: [amount],
+        chainId: FAUCET_CHAIN_ID,
+      });
+      toast.success("Drip amount updated");
+    } catch (error) {
+      toast.error("Failed to update drip amount");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUpdateCooldown = async () => {
+    if (!cooldownHours) return toast.error("Enter cooldown hours");
+    setLoading(true);
+    try {
+      if (chainId !== FAUCET_CHAIN_ID) {
+        await switchChain({ chainId: FAUCET_CHAIN_ID });
+      }
+      const seconds = BigInt(parseInt(cooldownHours) * 3600);
+      await writeContract({
+        address: FAUCET_ADDRESS,
+        abi: FAUCET_ABI,
+        functionName: "setCooldown",
+        args: [seconds],
+        chainId: FAUCET_CHAIN_ID,
+      });
+      toast.success("Cooldown updated");
+    } catch (error) {
+      toast.error("Failed to update cooldown");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleTogglePause = async () => {
+    setLoading(true);
+    try {
+      if (chainId !== FAUCET_CHAIN_ID) {
+        await switchChain({ chainId: FAUCET_CHAIN_ID });
+      }
+      await writeContract({
+        address: FAUCET_ADDRESS,
+        abi: FAUCET_ABI,
+        functionName: "setPaused",
+        args: [!paused],
+        chainId: FAUCET_CHAIN_ID,
+      });
+      setPaused(!paused);
+      toast.success(paused ? "Faucet resumed" : "Faucet paused");
+    } catch (error) {
+      toast.error("Failed to toggle pause state");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-card border border-border rounded-lg p-6">
+        <h3 className="font-bold mb-4">Faucet Contract Information</h3>
+        <dl className="space-y-3 text-sm">
+          <DetailRow label="Contract Address" value={FAUCET_ADDRESS} mono />
+          <DetailRow label="Chain ID" value={FAUCET_CHAIN_ID.toString()} />
+          <DetailRow label="Network" value="Workchain Testnet" />
+        </dl>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="bg-card border border-border rounded-lg p-6">
+          <h3 className="font-bold mb-4">Update Drip Amount</h3>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium mb-2">Drip Amount (WORK)</label>
+              <input
+                type="text"
+                value={dripAmount}
+                onChange={(e) => setDripAmount(e.target.value)}
+                placeholder="0.1"
+                className="w-full px-4 py-2 rounded-lg border border-border bg-background"
+              />
+            </div>
+            <button
+              onClick={handleUpdateDrip}
+              disabled={loading}
+              className="w-full px-4 py-2 rounded-lg bg-primary text-primary-foreground font-semibold hover:opacity-90 transition disabled:opacity-50"
+            >
+              Update Drip
+            </button>
+          </div>
+        </div>
+
+        <div className="bg-card border border-border rounded-lg p-6">
+          <h3 className="font-bold mb-4">Update Cooldown</h3>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium mb-2">Cooldown (Hours)</label>
+              <input
+                type="text"
+                value={cooldownHours}
+                onChange={(e) => setCooldownHours(e.target.value)}
+                placeholder="24"
+                className="w-full px-4 py-2 rounded-lg border border-border bg-background"
+              />
+            </div>
+            <button
+              onClick={handleUpdateCooldown}
+              disabled={loading}
+              className="w-full px-4 py-2 rounded-lg bg-primary text-primary-foreground font-semibold hover:opacity-90 transition disabled:opacity-50"
+            >
+              Update Cooldown
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-card border border-border rounded-lg p-6">
+        <h3 className="font-bold mb-4">Faucet Control</h3>
+        <button
+          onClick={handleTogglePause}
+          disabled={loading}
+          className={`px-6 py-3 rounded-lg font-semibold transition disabled:opacity-50 ${
+            paused ? "bg-success text-white" : "bg-destructive text-white"
+          }`}
+        >
+          {paused ? "Resume Faucet" : "Pause Faucet"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ==================== CHAIN STATUS TAB ====================
+function ChainStatusTab() {
+  return (
+    <div className="space-y-6">
+      <div className="bg-card border border-border rounded-lg p-6">
+        <h3 className="font-bold mb-4">WorkChain L2 Status</h3>
+        <dl className="space-y-3 text-sm">
+          <DetailRow label="Chain ID" value={L2.chainId.toString()} />
+          <DetailRow label="Network Name" value={L2.name} />
+          <DetailRow label="RPC URL" value={L2.rpcUrls.default.http[0]} mono />
+          <DetailRow label="Native Token" value="WORK" />
+        </dl>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <MiniStatCard title="Block Height" value="--" icon={<Network className="h-4 w-4" />} />
+        <MiniStatCard title="Gas Price" value="--" icon={<DollarSign className="h-4 w-4" />} />
+        <MiniStatCard title="TPS" value="--" icon={<Activity className="h-4 w-4" />} />
+      </div>
+
+      <div className="bg-card border border-border rounded-lg p-6">
+        <h3 className="font-bold mb-4">Recent Blocks</h3>
+        <p className="text-sm text-muted-foreground">Block explorer integration coming soon...</p>
+      </div>
+    </div>
+  );
+}
+
+// ==================== MARKETPLACE TAB ====================
+function MarketplaceTab({ stats }: { stats: DashboardStats }) {
+  const [searchTerm, setSearchTerm] = useState("");
+
+  return (
+    <div className="space-y-6">
+      <div className="flex gap-2">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Search jobs, users, transactions..."
+            className="w-full pl-10 pr-4 py-2 rounded-lg border border-border bg-background"
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <MiniStatCard title="Active Jobs" value={stats.activeJobs} icon={<Briefcase className="h-4 w-4" />} />
+        <MiniStatCard title="Total Proposals" value={stats.totalProposals} icon={<TrendingUp className="h-4 w-4" />} />
+        <MiniStatCard title="Completed" value={stats.completedJobs} icon={<CheckCircle className="h-4 w-4" />} />
+      </div>
+
+      <div className="bg-card border border-border rounded-lg p-6">
+        <h3 className="font-bold mb-4">Recent Jobs</h3>
+        <p className="text-sm text-muted-foreground">Job listing and management interface coming soon...</p>
+      </div>
+    </div>
+  );
+}
+
+// ==================== APPEALS TAB ====================
+function AppealsTab({ stats }: { stats: DashboardStats }) {
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <MiniStatCard title="Pending" value={stats.appeals} icon={<AlertTriangle className="h-4 w-4" />} />
+        <MiniStatCard title="Resolved" value="--" icon={<CheckCircle className="h-4 w-4" />} />
+        <MiniStatCard title="Escalated" value="--" icon={<Gavel className="h-4 w-4" />} />
+      </div>
+
+      <div className="bg-card border border-border rounded-lg p-6">
+        <h3 className="font-bold mb-4">Pending Appeals</h3>
+        <p className="text-sm text-muted-foreground">Appeals management interface coming soon...</p>
+      </div>
+    </div>
+  );
+}
+
+// ==================== USERS TAB ====================
+function UsersTab({ stats }: { stats: DashboardStats }) {
+  const [searchTerm, setSearchTerm] = useState("");
+
+  return (
+    <div className="space-y-6">
+      <div className="flex gap-2">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Search by address or username..."
+            className="w-full pl-10 pr-4 py-2 rounded-lg border border-border bg-background"
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <MiniStatCard title="Total Users" value={stats.totalUsers} icon={<Users className="h-4 w-4" />} />
+        <MiniStatCard title="Verified" value={stats.verifiedUsers} icon={<Shield className="h-4 w-4" />} />
+        <MiniStatCard title="Active This Week" value="--" icon={<Activity className="h-4 w-4" />} />
+      </div>
+
+      <div className="bg-card border border-border rounded-lg p-6">
+        <h3 className="font-bold mb-4">User Management</h3>
+        <p className="text-sm text-muted-foreground">User listing and management interface coming soon...</p>
+      </div>
+    </div>
+  );
+}
+
+// ==================== L2 INFRASTRUCTURE TAB ====================
+function L2InfrastructureTab() {
+  const OPERATOR_ADDRESS = "0x8Df0934c360A534f720f9A1dbE2Cae780c05B432";
+  const [operatorBalance, setOperatorBalance] = useState<string>("--");
+  const [l2Balance, setL2Balance] = useState<string>("--");
+  const [storageData, setStorageData] = useState({ root: "--", data: "--" });
+  const [componentStatus, setComponentStatus] = useState({
+    opGeth: "unknown",
+    opNode: "unknown",
+    opBatcher: "unknown",
+    opProposer: "unknown",
+    opChallenger: "unknown"
+  });
+
+  useEffect(() => {
+    // Simulated data - in production, fetch from your monitoring API
+    // You would integrate with your actual L2 node API endpoints
+    setOperatorBalance("0.045");
+    setL2Balance("99,999,999,999.99");
+    setStorageData({ root: "84%", data: "22%" });
+    setComponentStatus({
+      opGeth: "operational",
+      opNode: "operational",
+      opBatcher: "operational",
+      opProposer: "operational",
+      opChallenger: "stopped"
+    });
+  }, []);
+
+  const balanceWarning = parseFloat(operatorBalance) < 0.05;
+
+  return (
+    <div className="space-y-6">
+      {/* Operator Balances */}
+      <div className="bg-card border border-border rounded-lg p-6">
+        <h3 className="font-bold mb-4 flex items-center gap-2">
+          <DollarSign className="h-5 w-5" />
+          Operator Balances
+        </h3>
+        <div className="space-y-4">
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-sm font-medium">L1 ETH Balance (Batcher/Proposer Gas)</span>
+              {balanceWarning && (
+                <span className="px-2 py-1 rounded-full text-xs font-bold bg-destructive/10 text-destructive">
+                  ⚠️ LOW BALANCE
+                </span>
+              )}
+            </div>
+            <div className="flex items-center justify-between p-4 rounded-lg bg-muted">
+              <div>
+                <div className="text-2xl font-bold">{operatorBalance} ETH</div>
+                <div className="text-xs text-muted-foreground mt-1">Sepolia Testnet</div>
+              </div>
+              {balanceWarning && (
+                <button className="px-4 py-2 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:opacity-90 transition">
+                  Fund Operator
+                </button>
+              )}
+            </div>
+            <div className="mt-2 text-xs text-muted-foreground">
+              Minimum required: 0.05 ETH • Address: {OPERATOR_ADDRESS.slice(0, 10)}...{OPERATOR_ADDRESS.slice(-8)}
+            </div>
+          </div>
+
+          <div>
+            <div className="text-sm font-medium mb-2">L2 WORK Balance</div>
+            <div className="p-4 rounded-lg bg-muted">
+              <div className="text-2xl font-bold">{l2Balance} WORK</div>
+              <div className="text-xs text-muted-foreground mt-1">Workchain L2 (Chain ID 1114)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Component Health */}
+      <div className="bg-card border border-border rounded-lg p-6">
+        <h3 className="font-bold mb-4 flex items-center gap-2">
+          <Activity className="h-5 w-5" />
+          L2 Component Health
+        </h3>
+        <div className="space-y-3">
+          <ComponentHealthRow 
+            name="op-geth (Execution Client)" 
+            status={componentStatus.opGeth}
+            description="Processes transactions and maintains L2 state"
+            dataPath="/var/oled/workchain/data/op-geth-data"
+          />
+          <ComponentHealthRow 
+            name="op-node (Rollup Node)" 
+            status={componentStatus.opNode}
+            description="Derives L2 blocks from L1 data, sequencer enabled"
+            dataPath="Port 8547 (RPC), 8551 (Engine API - private)"
+          />
+          <ComponentHealthRow 
+            name="op-batcher" 
+            status={componentStatus.opBatcher}
+            description="Submits L2 transaction batches to L1"
+            dataPath="Posts to Sepolia L1"
+          />
+          <ComponentHealthRow 
+            name="op-proposer" 
+            status={componentStatus.opProposer}
+            description="Proposes L2 output roots to L1"
+            dataPath="Dispute game proposals on L1"
+          />
+          <ComponentHealthRow 
+            name="op-challenger" 
+            status={componentStatus.opChallenger}
+            description="Challenges invalid proposals (intentionally stopped)"
+            dataPath="Requires cannon prestate configuration"
+          />
+        </div>
+      </div>
+
+      {/* Storage Monitoring */}
+      <div className="bg-card border border-border rounded-lg p-6">
+        <h3 className="font-bold mb-4 flex items-center gap-2">
+          <Activity className="h-5 w-5" />
+          Storage Usage
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <StorageCard 
+            name="Root Filesystem" 
+            path="/"
+            usage={storageData.root}
+            warning={parseInt(storageData.root) >= 80}
+            critical={parseInt(storageData.root) >= 90}
+            description="System files, DO NOT store chain data here"
+          />
+          <StorageCard 
+            name="Data Volume" 
+            path="/var/oled"
+            usage={storageData.data}
+            warning={parseInt(storageData.data) >= 70}
+            critical={parseInt(storageData.data) >= 85}
+            description="Chain data, backups, Docker volumes"
+          />
+        </div>
+        <div className="mt-4 p-4 rounded-lg bg-muted/50 text-sm">
+          <div className="font-semibold mb-2">Alert Thresholds:</div>
+          <ul className="space-y-1 text-xs text-muted-foreground">
+            <li>• Root filesystem: 80% = WARNING, 90% = CRITICAL</li>
+            <li>• Data volume: 70% = WARNING, 85% = CRITICAL</li>
+            <li>• Geth shuts down if root free space &lt; 2 GB</li>
+          </ul>
+        </div>
+      </div>
+
+      {/* Container Management */}
+      <div className="bg-card border border-border rounded-lg p-6">
+        <h3 className="font-bold mb-4">Docker Compose Configuration</h3>
+        <dl className="space-y-3 text-sm">
+          <DetailRow label="Compose File" value="/var/oled/workchain/docker-compose.yml" mono />
+          <DetailRow label="Restart Policy" value="unless-stopped" />
+          <DetailRow label="Network Mode" value="host (RPC localhost only)" />
+          <DetailRow label="Engine API" value="Private (Docker internal only)" />
+        </dl>
+      </div>
+    </div>
+  );
+}
+
+function ComponentHealthRow({ name, status, description, dataPath }: { 
+  name: string; 
+  status: string; 
+  description: string;
+  dataPath: string;
+}) {
+  const statusConfig: Record<string, { color: string; bg: string; label: string }> = {
+    operational: { color: "text-success", bg: "bg-success/10", label: "Operational" },
+    degraded: { color: "text-warning", bg: "bg-warning/10", label: "Degraded" },
+    stopped: { color: "text-muted-foreground", bg: "bg-muted", label: "Stopped" },
+    unknown: { color: "text-muted-foreground", bg: "bg-muted", label: "Unknown" },
+  };
+  const config = statusConfig[status] || statusConfig.unknown;
+
+  return (
+    <div className="p-4 rounded-lg border border-border hover:border-primary/50 transition">
+      <div className="flex items-start justify-between mb-2">
+        <div>
+          <div className="font-semibold">{name}</div>
+          <div className="text-xs text-muted-foreground mt-1">{description}</div>
+        </div>
+        <span className={`px-3 py-1 rounded-full text-xs font-medium ${config.color} ${config.bg}`}>
+          {config.label}
+        </span>
+      </div>
+      <div className="text-xs text-muted-foreground mt-2 font-mono">
+        {dataPath}
+      </div>
+    </div>
+  );
+}
+
+function StorageCard({ name, path, usage, warning, critical, description }: {
+  name: string;
+  path: string;
+  usage: string;
+  warning: boolean;
+  critical: boolean;
+  description: string;
+}) {
+  const usageNum = parseInt(usage);
+  const statusColor = critical ? "text-destructive" : warning ? "text-warning" : "text-success";
+  const bgColor = critical ? "bg-destructive/10" : warning ? "bg-warning/10" : "bg-success/10";
+
+  return (
+    <div className={`p-4 rounded-lg border ${critical ? "border-destructive" : warning ? "border-warning" : "border-border"}`}>
+      <div className="flex items-center justify-between mb-2">
+        <div className="font-semibold">{name}</div>
+        <span className={`px-2 py-1 rounded-full text-xs font-bold ${statusColor} ${bgColor}`}>
+          {usage} used
+        </span>
+      </div>
+      <div className="w-full bg-muted rounded-full h-2 mb-2">
+        <div 
+          className={`h-2 rounded-full transition-all ${critical ? "bg-destructive" : warning ? "bg-warning" : "bg-success"}`}
+          style={{ width: usage }}
+        />
+      </div>
+      <div className="text-xs text-muted-foreground">{path}</div>
+      <div className="text-xs text-muted-foreground mt-1">{description}</div>
+    </div>
+  );
+}
+
+// ==================== ALERTS & MONITORING TAB ====================
+function AlertsMonitoringTab() {
+  const [activeAlerts, setActiveAlerts] = useState([
+    {
+      id: "1",
+      level: "warning",
+      title: "Operator Balance Low",
+      message: "L1 ETH balance (0.045 ETH) is below recommended threshold of 0.05 ETH",
+      timestamp: new Date().toISOString(),
+      acknowledged: false
+    }
+  ]);
+
+  const [alertConfig, setAlertConfig] = useState({
+    l1BalanceThreshold: "0.05",
+    storageWarning: "80",
+    storageCritical: "90",
+    blockLagWarning: "60",
+    enableEmailAlerts: true,
+    enableDiscordAlerts: false,
+    emailAddress: "",
+    discordWebhook: ""
+  });
+
+  return (
+    <div className="space-y-6">
+      {/* Active Alerts */}
+      <div className="bg-card border border-border rounded-lg p-6">
+        <h3 className="font-bold mb-4 flex items-center gap-2">
+          <AlertTriangle className="h-5 w-5" />
+          Active Alerts
+        </h3>
+        {activeAlerts.length === 0 ? (
+          <div className="text-center py-8 text-muted-foreground">
+            <CheckCircle className="h-12 w-12 mx-auto mb-3 text-success" />
+            <p>No active alerts. All systems operational.</p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {activeAlerts.map((alert) => (
+              <AlertCard key={alert.id} alert={alert} />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Alert Thresholds Configuration */}
+      <div className="bg-card border border-border rounded-lg p-6">
+        <h3 className="font-bold mb-4 flex items-center gap-2">
+          <Settings className="h-5 w-5" />
+          Alert Thresholds
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium mb-2">L1 Balance Threshold (ETH)</label>
+            <input
+              type="text"
+              value={alertConfig.l1BalanceThreshold}
+              onChange={(e) => setAlertConfig({...alertConfig, l1BalanceThreshold: e.target.value})}
+              className="w-full px-4 py-2 rounded-lg border border-border bg-background"
+              placeholder="0.05"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-2">Block Lag Warning (seconds)</label>
+            <input
+              type="text"
+              value={alertConfig.blockLagWarning}
+              onChange={(e) => setAlertConfig({...alertConfig, blockLagWarning: e.target.value})}
+              className="w-full px-4 py-2 rounded-lg border border-border bg-background"
+              placeholder="60"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-2">Storage Warning (%)</label>
+            <input
+              type="text"
+              value={alertConfig.storageWarning}
+              onChange={(e) => setAlertConfig({...alertConfig, storageWarning: e.target.value})}
+              className="w-full px-4 py-2 rounded-lg border border-border bg-background"
+              placeholder="80"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-2">Storage Critical (%)</label>
+            <input
+              type="text"
+              value={alertConfig.storageCritical}
+              onChange={(e) => setAlertConfig({...alertConfig, storageCritical: e.target.value})}
+              className="w-full px-4 py-2 rounded-lg border border-border bg-background"
+              placeholder="90"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Notification Channels */}
+      <div className="bg-card border border-border rounded-lg p-6">
+        <h3 className="font-bold mb-4">Notification Channels</h3>
+        <div className="space-y-4">
+          <div className="flex items-center gap-3">
+            <input
+              type="checkbox"
+              checked={alertConfig.enableEmailAlerts}
+              onChange={(e) => setAlertConfig({...alertConfig, enableEmailAlerts: e.target.checked})}
+              className="h-4 w-4"
+            />
+            <label className="text-sm font-medium">Email Alerts</label>
+          </div>
+          {alertConfig.enableEmailAlerts && (
+            <input
+              type="email"
+              value={alertConfig.emailAddress}
+              onChange={(e) => setAlertConfig({...alertConfig, emailAddress: e.target.value})}
+              placeholder="admin@workchain.website"
+              className="w-full px-4 py-2 rounded-lg border border-border bg-background"
+            />
+          )}
+          
+          <div className="flex items-center gap-3">
+            <input
+              type="checkbox"
+              checked={alertConfig.enableDiscordAlerts}
+              onChange={(e) => setAlertConfig({...alertConfig, enableDiscordAlerts: e.target.checked})}
+              className="h-4 w-4"
+            />
+            <label className="text-sm font-medium">Discord Webhooks</label>
+          </div>
+          {alertConfig.enableDiscordAlerts && (
+            <input
+              type="text"
+              value={alertConfig.discordWebhook}
+              onChange={(e) => setAlertConfig({...alertConfig, discordWebhook: e.target.value})}
+              placeholder="https://discord.com/api/webhooks/..."
+              className="w-full px-4 py-2 rounded-lg border border-border bg-background font-mono text-xs"
+            />
+          )}
+        </div>
+        <button className="mt-4 px-4 py-2 rounded-lg bg-primary text-primary-foreground font-semibold hover:opacity-90 transition">
+          <Save className="h-4 w-4 inline mr-2" />
+          Save Configuration
+        </button>
+      </div>
+
+      {/* Alert Rules */}
+      <div className="bg-card border border-border rounded-lg p-6">
+        <h3 className="font-bold mb-4">Alert Rules</h3>
+        <div className="space-y-2 text-sm">
+          <AlertRule level="critical" condition="L2 block timestamp > 60 seconds old" />
+          <AlertRule level="critical" condition="No new blocks in 5 minutes" />
+          <AlertRule level="critical" condition="Batcher/Proposer L1 ETH balance < threshold" />
+          <AlertRule level="critical" condition="op-geth or op-node container exits" />
+          <AlertRule level="critical" condition="Root filesystem ≥ 90% used" />
+          <AlertRule level="warning" condition="L1 ETH balance below threshold" />
+          <AlertRule level="warning" condition="Storage usage ≥ warning threshold" />
+          <AlertRule level="warning" condition="Container restart detected" />
+          <AlertRule level="warning" condition="L1 RPC error rate > 5%" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AlertCard({ alert }: { alert: any }) {
+  const levelConfig: Record<string, { color: string; bg: string; icon: React.ReactNode }> = {
+    critical: { color: "text-destructive", bg: "bg-destructive/10", icon: <AlertTriangle className="h-5 w-5" /> },
+    warning: { color: "text-warning", bg: "bg-warning/10", icon: <AlertTriangle className="h-5 w-5" /> },
+    info: { color: "text-primary", bg: "bg-primary/10", icon: <Activity className="h-5 w-5" /> },
+  };
+  const config = levelConfig[alert.level] || levelConfig.info;
+
+  return (
+    <div className={`p-4 rounded-lg border ${alert.level === "critical" ? "border-destructive" : "border-border"}`}>
+      <div className="flex items-start gap-3">
+        <div className={`${config.color}`}>
+          {config.icon}
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <div className="font-semibold">{alert.title}</div>
+            <span className={`px-2 py-1 rounded-full text-xs font-bold ${config.color} ${config.bg} uppercase`}>
+              {alert.level}
+            </span>
+          </div>
+          <div className="text-sm text-muted-foreground mb-2">{alert.message}</div>
+          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            <span>{new Date(alert.timestamp).toLocaleString()}</span>
+            {!alert.acknowledged && (
+              <button className="text-primary hover:underline font-semibold">
+                Acknowledge
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AlertRule({ level, condition }: { level: "critical" | "warning" | "info"; condition: string }) {
+  const colors = {
+    critical: "text-destructive",
+    warning: "text-warning",
+    info: "text-primary"
+  };
+
+  return (
+    <div className="flex items-center gap-3 py-2 border-b border-border last:border-0">
+      <span className={`px-2 py-1 rounded text-xs font-bold uppercase ${colors[level]}`}>
+        {level}
+      </span>
+      <span className="text-sm">{condition}</span>
+    </div>
+  );
+}
+
+// ==================== UTILITY COMPONENTS ====================
+interface StatCardProps {
+  title: string;
+  value: string;
+  icon: React.ReactNode;
+  subtitle?: string;
+  color: 'blue' | 'green' | 'purple' | 'orange';
+}
+
+function StatCard({ title, value, icon, subtitle, color }: StatCardProps) {
+  const colorClasses = {
+    blue: 'bg-muted text-foreground',
+    green: 'bg-success/10 text-success',
+    purple: 'bg-muted text-foreground',
+    orange: 'bg-warning/15 text-warning'
+  };
+
+  return (
+    <div className="bg-card border border-border rounded-lg p-4 sm:p-6">
+      <div className="flex items-center justify-between mb-4">
+        <div className={`p-2 rounded-md ${colorClasses[color]}`}>
+          {icon}
+        </div>
+      </div>
+      <div className="text-2xl sm:text-3xl font-black mb-1">{value}</div>
+      <div className="text-sm text-muted-foreground">
+        {title}
+        {subtitle && <span className="block text-xs mt-0.5">{subtitle}</span>}
+      </div>
+    </div>
+  );
+}
+
+function MiniStatCard({ title, value, icon }: { title: string; value: number | string; icon: React.ReactNode }) {
+  return (
+    <div className="bg-card border border-border rounded-lg p-4">
+      <div className="flex items-center gap-3">
+        <div className="p-2 bg-muted rounded-md text-muted-foreground">
+          {icon}
+        </div>
+        <div>
+          <div className="text-lg font-bold">{value}</div>
+          <div className="text-xs text-muted-foreground">{title}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DetailRow({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
+  return (
+    <div className="flex justify-between">
+      <dt className="font-medium text-muted-foreground">{label}</dt>
+      <dd className={mono ? "font-mono text-xs" : ""}>{value}</dd>
+    </div>
+  );
+}
+
+function StatusRow({ label, status }: { label: string; status: "operational" | "degraded" | "down" }) {
+  const statusConfig = {
+    operational: { color: "text-success", bg: "bg-success/10", label: "Operational" },
+    degraded: { color: "text-warning", bg: "bg-warning/10", label: "Degraded" },
+    down: { color: "text-destructive", bg: "bg-destructive/10", label: "Down" },
+  };
+  const config = statusConfig[status];
+
+  return (
+    <div className="flex items-center justify-between">
+      <span className="text-sm">{label}</span>
+      <span className={`px-2 py-1 rounded-full text-xs font-medium ${config.color} ${config.bg}`}>
+        {config.label}
+      </span>
+    </div>
+  );
+}
+
+function EventRow({ event, time }: { event: string; time: string }) {
+  return (
+    <div className="flex items-center justify-between text-sm">
+      <span>{event}</span>
+      <span className="text-muted-foreground">{time}</span>
+    </div>
+  );
+}

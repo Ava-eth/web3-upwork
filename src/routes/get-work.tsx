@@ -15,11 +15,11 @@ import {
   quoteWork,
   formatUnitsFixed,
 } from "@/lib/settlement";
-import { faucetClaim, faucetStatus } from "@/lib/faucet.functions";
 import { creditSwap, getSwapHistory } from "@/lib/swap.functions";
 import { TokenLogo } from "@/components/token-logo";
 import { CHAIN_LOGOS, fetchTokenPrices, fetchUniswapLogos, logoFor } from "@/lib/token-prices";
 import logoAsset from "@/assets/workchain-logo.png.asset.json";
+import { FAUCET_ABI, FAUCET_ADDRESS, FAUCET_CHAIN_ID, formatDripAmount, formatNextClaim, getFaucetInfo } from "@/lib/faucet";
 
 export const Route = createFileRoute("/get-work")({
   head: () => ({
@@ -370,34 +370,59 @@ function SwapPanel() {
 
 
 function FaucetPanel() {
-  const { address, isConnected } = useAccount();
+  const { address, isConnected, chainId } = useAccount();
+  const { switchChainAsync } = useSwitchChain();
+  const { writeContractAsync } = useWriteContract();
   const queryClient = useQueryClient();
 
-  const { data: status, isLoading } = useQuery({
-    queryKey: ["faucet-status", address],
-    queryFn: () => faucetStatus({ data: { wallet: address! } }),
+  const { data: faucetInfo, isLoading } = useQuery({
+    queryKey: ["faucet-info", address],
+    queryFn: () => getFaucetInfo(address!),
     enabled: !!address,
+    refetchInterval: 30_000,
   });
 
   const claim = useMutation({
-    mutationFn: () => faucetClaim({ data: { wallet: address! } }),
-    onSuccess: (r) => {
-      toast.success(`Claimed ${r.claimed} testnet WORK`);
-      queryClient.invalidateQueries({ queryKey: ["faucet-status"] });
-      queryClient.invalidateQueries({ queryKey: ["profile"] });
+    mutationFn: async () => {
+      if (!address) throw new Error("Connect your wallet");
+      if (!faucetInfo?.eligible) throw new Error("Not eligible to claim yet");
+
+      // Switch to Workchain L2 if needed
+      if (chainId !== FAUCET_CHAIN_ID) {
+        await switchChainAsync({ chainId: FAUCET_CHAIN_ID });
+      }
+
+      // Call the on-chain claim function
+      const hash = await writeContractAsync({
+        address: FAUCET_ADDRESS,
+        abi: FAUCET_ABI,
+        functionName: "claim",
+        chainId: FAUCET_CHAIN_ID,
+      });
+
+      return hash;
+    },
+    onSuccess: () => {
+      toast.success(`Claimed ${faucetInfo ? formatDripAmount(faucetInfo.dripAmount) : "0.1"} testnet WORK`);
+      queryClient.invalidateQueries({ queryKey: ["faucet-info"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
+  const dripDisplay = faucetInfo ? formatDripAmount(faucetInfo.dripAmount) : "0.1";
+  const nextClaimDisplay = faucetInfo ? formatNextClaim(faucetInfo.nextClaimAt) : "—";
+  const cooldownHours = faucetInfo ? Number(faucetInfo.cooldown) / 3600 : 24;
 
   return (
     <div>
       <div className="rounded-2xl bg-muted/50 p-4">
         <div className="flex items-center gap-2">
           <Droplets className="h-4 w-4 text-primary" />
-          <h2 className="font-display font-bold text-sm">Sepolia WorkChain faucet</h2>
+          <h2 className="font-display font-bold text-sm">WorkChain L2 Faucet</h2>
         </div>
         <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
-          Claim <strong>1 testnet WORK</strong> per day — one claim per wallet and per network address every 24 hours.
+          Claim <strong>{dripDisplay} native WORK</strong> on Workchain Testnet (chainId 1114). On-chain cooldown:{" "}
+          <strong>{cooldownHours} hours</strong> per wallet.
         </p>
       </div>
 
@@ -408,36 +433,40 @@ function FaucetPanel() {
           <div className="mt-3 rounded-2xl border border-border p-4 text-xs">
             {isLoading ? (
               <span className="text-muted-foreground">Checking eligibility…</span>
-            ) : status?.eligible ? (
+            ) : faucetInfo?.paused ? (
+              <span className="text-muted-foreground">Faucet is currently paused.</span>
+            ) : faucetInfo?.eligible ? (
               <span className="inline-flex items-center gap-2 font-semibold text-primary">
-                <ShieldCheck className="h-4 w-4" /> Eligible — 1 WORK available
+                <ShieldCheck className="h-4 w-4" /> Eligible — {dripDisplay} WORK available
               </span>
             ) : (
               <span className="text-muted-foreground">
-                {status?.reason}. Next claim{" "}
-                {status?.nextClaimAt ? new Date(status.nextClaimAt).toLocaleString() : "in 24 hours"}.
+                Already claimed. Next claim in <strong>{nextClaimDisplay}</strong>
               </span>
             )}
           </div>
           <button
             type="button"
-            disabled={!status?.eligible || claim.isPending}
+            disabled={!faucetInfo?.eligible || claim.isPending || faucetInfo?.paused}
             onClick={() => claim.mutate()}
             className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-primary text-primary-foreground px-5 py-3.5 text-sm font-bold shadow-sm hover:shadow-md transition disabled:opacity-50"
           >
             {claim.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-            Claim 1 testnet WORK
+            Claim {dripDisplay} testnet WORK
           </button>
         </>
       )}
 
       <details className="mt-5 rounded-2xl border border-border bg-muted/30 px-4 py-3">
-        <summary className="cursor-pointer text-xs font-semibold">Faucet rules</summary>
+        <summary className="cursor-pointer text-xs font-semibold">About the faucet</summary>
         <ul className="mt-3 space-y-1.5 text-xs text-muted-foreground">
-          <li>1 WORK per wallet per 24 hours</li>
-          <li>1 claim per network address per 24 hours</li>
-          <li>Testnet WORK carries no market value</li>
-          <li>Abuse resets eligibility for the wallet</li>
+          <li>✓ On-chain faucet contract on Workchain L2</li>
+          <li>✓ Network: Workchain Testnet (chainId 1114)</li>
+          <li>✓ RPC: https://rpc.workchain.website</li>
+          <li>✓ Drip: {dripDisplay} WORK per claim</li>
+          <li>✓ Cooldown: {cooldownHours} hours per wallet</li>
+          <li>✓ Contract: {FAUCET_ADDRESS}</li>
+          <li>⚠ Testnet WORK has no market value</li>
         </ul>
       </details>
     </div>

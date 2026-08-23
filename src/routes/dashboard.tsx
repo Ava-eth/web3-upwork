@@ -47,9 +47,12 @@ function DashboardLayout() {
   useEffect(() => {
     if (types.length === 0) return;
     const stored = typeof window !== "undefined" ? (localStorage.getItem(CONTEXT_KEY) as DashboardContext | null) : null;
-    if (stored && types.includes(stored)) setCtx(stored);
-    else setCtx(types[0]);
-  }, [types]);
+    if (stored && types.includes(stored)) {
+      setCtx(stored);
+    } else if (types[0]) {
+      setCtx(types[0]);
+    }
+  }, [types.length]); // Only depend on length, not the array itself
 
   const changeCtx = (c: DashboardContext) => {
     setCtx(c);

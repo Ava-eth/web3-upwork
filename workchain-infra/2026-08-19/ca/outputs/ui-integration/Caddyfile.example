@@ -1,0 +1,10 @@
+rpc.testnet.YOUR_DOMAIN {
+    encode zstd gzip
+
+    @allowed method POST
+    handle @allowed {
+        reverse_proxy 127.0.0.1:8545
+    }
+
+    respond "JSON-RPC POST only" 405
+}

@@ -1,0 +1,121 @@
+services:
+  op-geth:
+    image: us-docker.pkg.dev/oplabs-tools-artifacts/images/op-geth@sha256:10113a320e57659abce9f5c7bf154c871f31332948ecc6130ac4a658cefac82d
+    container_name: workchain-op-geth
+    restart: unless-stopped
+    stop_grace_period: 2m
+    entrypoint: ["sh", "-ec"]
+    command:
+      - |
+        if [ ! -d /data/geth/chaindata ]; then
+          geth init --datadir=/data --state.scheme=hash /config/genesis.json
+        fi
+        exec geth --datadir=/data --http --http.addr=0.0.0.0 --http.port=8545 --ws --ws.addr=0.0.0.0 --ws.port=8546 --authrpc.addr=0.0.0.0 --authrpc.port=8551 --authrpc.jwtsecret=/config/jwt.txt --syncmode=full --gcmode=archive --rollup.disabletxpoolgossip=true --http.vhosts=* --http.corsdomain=* --http.api=eth,net,web3 --ws.origins=* --ws.api=eth,net,web3 --authrpc.vhosts=*
+    volumes:
+      - /var/oled/workchain/data/op-geth-data:/data
+      - /var/oled/workchain/config:/config:ro
+    ports:
+      - "127.0.0.1:8545:8545"
+      - "127.0.0.1:8546:8546"
+    networks: [workchain]
+
+  op-node:
+    image: us-docker.pkg.dev/oplabs-tools-artifacts/images/op-node@sha256:97853e10aea44c86567b8ca86322972c493f6d3a79d31e3981f9bfccb54eab2d
+    container_name: workchain-op-node
+    restart: unless-stopped
+    stop_grace_period: 2m
+    depends_on: [op-geth]
+    command:
+      - op-node
+      - --l1=https://ethereum-sepolia-rpc.publicnode.com
+      - --l1.beacon=https://ethereum-sepolia-beacon-api.publicnode.com
+      - --l2=http://op-geth:8551
+      - --l2.jwt-secret=/config/jwt.txt
+      - --rollup.config=/config/rollup.json
+      - --sequencer.enabled=true
+      - --sequencer.stopped=false
+      - --sequencer.max-safe-lag=3600
+      - --p2p.disable
+      - --rpc.addr=0.0.0.0
+      - --rpc.port=8547
+      - --rpc.enable-admin
+      - --log.level=info
+      - --log.format=json
+    volumes:
+      - /var/oled/workchain/config:/config:ro
+    networks: [workchain]
+
+  op-batcher:
+    image: us-docker.pkg.dev/oplabs-tools-artifacts/images/op-batcher@sha256:b737345560e429fbc3a5549a4a396d684108ca4147ec069e2ec5e2b752cb8447
+    container_name: workchain-op-batcher
+    restart: unless-stopped
+    depends_on: [op-geth, op-node]
+    entrypoint: ["sh", "-ec"]
+    command:
+      - |
+        exec op-batcher \
+          --l1-eth-rpc=https://ethereum-sepolia-rpc.publicnode.com \
+          --l2-eth-rpc=http://op-geth:8545 \
+          --rollup-rpc=http://op-node:8547 \
+          --private-key="$$(cat /secrets/operator.key)" \
+          --data-availability-type=calldata \
+          --throttle.unsafe-da-bytes-lower-threshold=0 \
+          --max-channel-duration=1 \
+          --poll-interval=6s \
+          --log.format=json \
+          --log.level=info
+    volumes:
+      - /var/oled/workchain/secrets:/secrets:ro
+    networks: [workchain]
+
+  op-proposer:
+    image: us-docker.pkg.dev/oplabs-tools-artifacts/images/op-proposer@sha256:a0a4d6cb25267bfa36f7bfe498f202522515553e15030d51d36216eae82749cf
+    container_name: workchain-op-proposer
+    restart: unless-stopped
+    depends_on: [op-node]
+    entrypoint: ["sh", "-ec"]
+    command:
+      - |
+        exec op-proposer \
+          --l1-eth-rpc=https://ethereum-sepolia-rpc.publicnode.com \
+          --rollup-rpc=http://op-node:8547 \
+          --game-factory-address=0x699dd853f862f4dc9aaf9a57f1b38844bba5dfa1 \
+          --game-type=1 \
+          --proposal-interval=1h \
+          --private-key="$$(cat /secrets/operator.key)" \
+          --log.format=json \
+          --log.level=info
+    volumes:
+      - /var/oled/workchain/secrets:/secrets:ro
+    networks: [workchain]
+
+  op-challenger:
+    image: us-docker.pkg.dev/oplabs-tools-artifacts/images/op-challenger@sha256:46dbcab230489f5c9c2187108ccbf9cba4b239a714d56221024ad27f065df9bb
+    container_name: workchain-op-challenger
+    restart: unless-stopped
+    depends_on: [op-geth, op-node]
+    entrypoint: ["sh", "-ec"]
+    command:
+      - |
+        exec op-challenger \
+          --l1-eth-rpc=https://ethereum-sepolia-rpc.publicnode.com \
+          --l1-beacon=https://ethereum-sepolia-beacon-api.publicnode.com \
+          --l2-eth-rpc=http://op-geth:8545 \
+          --rollup-rpc=http://op-node:8547 \
+          --rollup-config=/config/rollup.json \
+          --l2-genesis=/config/genesis.json \
+          --game-factory-address=0x699dd853f862f4dc9aaf9a57f1b38844bba5dfa1 \
+          --game-types=permissioned \
+          --private-key="$$(cat /secrets/operator.key)" \
+          --datadir=/data \
+          --log.format=json \
+          --log.level=info
+    volumes:
+      - /var/oled/workchain/secrets:/secrets:ro
+      - /var/oled/workchain/data/op-challenger:/data
+      - /var/oled/workchain/config:/config:ro
+    networks: [workchain]
+
+networks:
+  workchain:
+    name: workchain
