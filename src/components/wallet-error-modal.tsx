@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ChevronDown, LogOut, User, Wallet } from "lucide-react";
 import { getProfile, shortAddress } from "@/lib/marketplace";
+import { fullName, getPreferredWnsLabel, lookupName } from "@/lib/wns";
 
 /**
  * Wallet UI. Connection is handled entirely by RainbowKit's modal, which knows
@@ -64,8 +65,25 @@ function WalletAccountPill({
     queryFn: () => getProfile(address),
     enabled: !!address,
   });
+  const [preferredLabel, setPreferredLabel] = useState<string | null>(null);
+  useEffect(() => {
+    const sync = () => setPreferredLabel(getPreferredWnsLabel());
+    sync();
+    window.addEventListener("workchain:wns-updated", sync);
+    return () => window.removeEventListener("workchain:wns-updated", sync);
+  }, []);
+  const { data: preferredName } = useQuery({
+    queryKey: ["wns-preferred-name", preferredLabel, address],
+    queryFn: async () => {
+      if (!preferredLabel) return null;
+      const record = await lookupName(preferredLabel);
+      return record.taken && record.owner.toLowerCase() === address.toLowerCase() ? fullName(preferredLabel) : null;
+    },
+    enabled: !!preferredLabel,
+    retry: false,
+  });
   const name = profile?.display_name?.trim();
-  const label = name && name.length > 0 ? name : shortAddress(address);
+  const label = preferredName ?? (name && name.length > 0 ? name : shortAddress(address));
 
   useEffect(() => {
     if (!open) return;
@@ -84,7 +102,7 @@ function WalletAccountPill({
         <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted">
           <User className="h-3 w-3" />
         </span>
-        <span className={`truncate ${name ? "" : "font-mono text-xs"}`}>{label}</span>
+        <span className={`truncate ${preferredName || name ? "" : "font-mono text-xs"}`}>{label}</span>
         <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
