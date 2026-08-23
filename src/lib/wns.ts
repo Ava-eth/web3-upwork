@@ -165,3 +165,41 @@ export function formatExpiry(expiresAt: number): string {
 }
 
 export const WNS_CHAIN_ID = L2.chainId;
+
+const SAVED_NAMES_KEY = "workchain.wns.names";
+const PREFERRED_NAME_KEY = "workchain.wns.preferred";
+
+/** Names registered from this browser. Ownership is always rechecked on-chain. */
+export function getSavedWnsLabels(): string[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(SAVED_NAMES_KEY) ?? "[]");
+    return Array.isArray(parsed) ? parsed.map(String).map(normalizeLabel).filter((label) => !validateLabel(label)) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function rememberWnsLabel(label: string): void {
+  if (typeof window === "undefined") return;
+  const normalized = normalizeLabel(label);
+  if (validateLabel(normalized)) return;
+  const labels = Array.from(new Set([normalized, ...getSavedWnsLabels()]));
+  window.localStorage.setItem(SAVED_NAMES_KEY, JSON.stringify(labels));
+  if (!window.localStorage.getItem(PREFERRED_NAME_KEY)) setPreferredWnsLabel(normalized);
+  window.dispatchEvent(new Event("workchain:wns-updated"));
+}
+
+export function getPreferredWnsLabel(): string | null {
+  if (typeof window === "undefined") return null;
+  const label = normalizeLabel(window.localStorage.getItem(PREFERRED_NAME_KEY) ?? "");
+  return label && !validateLabel(label) ? label : null;
+}
+
+export function setPreferredWnsLabel(label: string): void {
+  if (typeof window === "undefined") return;
+  const normalized = normalizeLabel(label);
+  if (validateLabel(normalized)) return;
+  window.localStorage.setItem(PREFERRED_NAME_KEY, normalized);
+  window.dispatchEvent(new Event("workchain:wns-updated"));
+}
