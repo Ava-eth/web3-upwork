@@ -51,7 +51,6 @@ function WorkNameServicePage() {
   const { writeContractAsync } = useWriteContract();
   const queryClient = useQueryClient();
   const [input, setInput] = useState("");
-  const [searchedLabel, setSearchedLabel] = useState("");
   const [years, setYears] = useState(1);
   const [resolver, setResolver] = useState("");
   const [busyAction, setBusyAction] = useState<string | null>(null);
@@ -59,19 +58,27 @@ function WorkNameServicePage() {
 
   useEffect(() => setSavedLabels(getSavedWnsLabels()), []);
 
-  const validation = input ? validateLabel(input) : null;
+  // Normalize and validate the current input
+  const normalizedInput = input ? normalizeLabel(input) : "";
+  const validation = normalizedInput ? validateLabel(normalizedInput) : null;
+  
+  // Auto-search when input is valid
+  const shouldSearch = !!normalizedInput && !validation;
+  
   const search = useQuery({
-    queryKey: ["wns-name", searchedLabel],
-    queryFn: () => lookupName(searchedLabel),
-    enabled: !!searchedLabel && !validateLabel(searchedLabel),
+    queryKey: ["wns-name", normalizedInput],
+    queryFn: () => lookupName(normalizedInput),
+    enabled: shouldSearch,
     retry: false,
   });
+  
   const price = useQuery({
     queryKey: ["wns-price"],
     queryFn: getPricePerYear,
     enabled: isWnsConfigured,
     retry: false,
   });
+  
   const saved = useQuery({
     queryKey: ["wns-owned", savedLabels, address],
     queryFn: async () => Promise.all(savedLabels.map(lookupName)),
@@ -128,6 +135,7 @@ function WorkNameServicePage() {
     ).then(() => {
       rememberWnsLabel(record.label);
       setSavedLabels(getSavedWnsLabels());
+      setInput(""); // Clear input after successful registration
     }).catch(() => undefined);
   }
 
@@ -163,6 +171,7 @@ function WorkNameServicePage() {
   }
 
   const record = search.data;
+  const showResults = shouldSearch && (search.data || search.isError);
 
   return (
     <div className="space-y-6">
@@ -176,97 +185,190 @@ function WorkNameServicePage() {
 
       {!isWnsConfigured && <Notice>WNS is not configured for this deployment.</Notice>}
 
-      <section className="rounded-lg border border-border bg-card p-5 sm:p-6">
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!validation && input) setSearchedLabel(normalizeLabel(input));
-          }}
-          className="flex flex-col gap-3 sm:flex-row"
-        >
-          <div className="relative flex-1">
-            <AtSign className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      <section className="rounded-xl border border-border bg-card p-6 shadow-sm">
+        <h2 className="font-bold text-lg mb-4">Search for a name</h2>
+        <div className="space-y-4">
+          <div className="relative">
+            <AtSign className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
             <input
               value={input}
               onChange={(event) => setInput(event.target.value)}
-              placeholder="yourname.work"
-              className="h-11 w-full rounded-md border border-border bg-background pl-10 pr-16 text-sm outline-none focus:border-foreground"
+              placeholder="Enter your desired name..."
+              className="h-12 w-full rounded-lg border border-border bg-background pl-11 pr-20 text-base outline-none focus:border-primary transition"
+              autoFocus
             />
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground">.work</span>
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm font-bold text-muted-foreground">.work</span>
+            {search.isFetching && (
+              <RefreshCw className="absolute right-20 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-primary" />
+            )}
           </div>
-          <Button type="submit" size="lg" disabled={!input || !!validation || search.isFetching}>
-            <Search /> {search.isFetching ? "Checking" : "Search"}
-          </Button>
-        </form>
-        {validation && <p className="mt-2 text-xs text-destructive">{validation}</p>}
+          
+          {validation && (
+            <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 rounded-lg p-3">
+              <span className="font-semibold">⚠️</span>
+              <span>{validation}</span>
+            </div>
+          )}
+        </div>
 
-        {record && (
-          <div className="mt-5 border-t border-border pt-5">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <div className="text-2xl font-black">{record.name}</div>
-                <div className={`mt-1 text-sm font-semibold ${record.available ? "text-success" : "text-muted-foreground"}`}>
-                  {record.available ? "Available" : `Registered until ${formatExpiry(record.expiresAt)}`}
+        {showResults && record && (
+          <div className="mt-6 border-t border-border pt-6">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+              <div className="flex-1">
+                <div className="flex items-center gap-3 mb-2">
+                  <h3 className="text-2xl font-black">{record.name}</h3>
+                  {record.available ? (
+                    <span className="px-3 py-1 rounded-full text-xs font-bold bg-success/10 text-success">
+                      ✓ Available
+                    </span>
+                  ) : (
+                    <span className="px-3 py-1 rounded-full text-xs font-bold bg-destructive/10 text-destructive">
+                      ✗ Taken
+                    </span>
+                  )}
                 </div>
+                {!record.available && (
+                  <p className="text-sm text-muted-foreground">
+                    Registered until {formatExpiry(record.expiresAt)}
+                  </p>
+                )}
               </div>
+              
               {record.available && address && registrationFee !== null && (
-                <Button onClick={() => registerName(record)} disabled={busyAction !== null}>
-                  {busyAction === "register" ? <RefreshCw className="animate-spin" /> : <Check />}
-                  Register · {formatWorkAmount(registrationFee)} WORK
-                </Button>
+                <div className="flex flex-col gap-2">
+                  <Button 
+                    onClick={() => registerName(record)} 
+                    disabled={busyAction !== null}
+                    size="lg"
+                    className="w-full sm:w-auto"
+                  >
+                    {busyAction === "register" ? (
+                      <>
+                        <RefreshCw className="animate-spin" /> Processing...
+                      </>
+                    ) : (
+                      <>
+                        <Check /> Register for {formatWorkAmount(registrationFee)} WORK
+                      </>
+                    )}
+                  </Button>
+                  <p className="text-xs text-muted-foreground text-center sm:text-right">
+                    {years} year{years > 1 ? 's' : ''} · {formatWorkAmount(price.data || 0n)} WORK/year
+                  </p>
+                </div>
               )}
             </div>
+            
             {record.taken && (
-              <dl className="mt-4 grid gap-3 text-xs sm:grid-cols-2">
-                <Detail label="Owner" value={record.owner} mono />
-                <Detail label="Resolver" value={record.resolver} mono />
-              </dl>
+              <div className="mt-6 p-4 rounded-lg bg-muted/50">
+                <h4 className="text-sm font-bold mb-3 text-muted-foreground uppercase">Name Details</h4>
+                <dl className="grid gap-3 text-sm sm:grid-cols-2">
+                  <Detail label="Owner" value={record.owner} mono />
+                  <Detail label="Resolver" value={record.resolver} mono />
+                </dl>
+              </div>
             )}
           </div>
         )}
       </section>
 
-      <section className="rounded-lg border border-border bg-card p-5 sm:p-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+      <section className="rounded-xl border border-border bg-card p-6 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <h2 className="font-bold">Registration period</h2>
-            <p className="mt-1 text-xs text-muted-foreground">Registration and renewal fees are paid in native WORK.</p>
+            <h2 className="font-bold text-lg">Registration period</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Set how long you want to register the name. Fees are paid in WORK.
+            </p>
+            {price.data && (
+              <p className="mt-2 text-sm font-semibold">
+                Price: {formatWorkAmount(price.data)} WORK per year
+              </p>
+            )}
           </div>
-          <label className="text-xs font-bold text-muted-foreground">
-            Years
-            <select value={years} onChange={(event) => setYears(Number(event.target.value))} className="ml-2 rounded-md border border-border bg-background px-3 py-2 text-foreground">
-              {[1, 2, 3, 5, 10].map((value) => <option key={value} value={value}>{value}</option>)}
+          <label className="flex items-center gap-3">
+            <span className="text-sm font-semibold text-muted-foreground">Duration:</span>
+            <select 
+              value={years} 
+              onChange={(event) => setYears(Number(event.target.value))} 
+              className="rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-semibold focus:border-primary outline-none transition"
+            >
+              {[1, 2, 3, 5, 10].map((value) => (
+                <option key={value} value={value}>
+                  {value} year{value > 1 ? 's' : ''}
+                </option>
+              ))}
             </select>
           </label>
         </div>
       </section>
 
       <section>
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-3 mb-4">
           <div>
             <h2 className="text-xl font-bold">My names</h2>
-            <p className="mt-1 text-xs text-muted-foreground">Names registered from this device and verified against the live registry.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Names registered from this device and verified on-chain.</p>
           </div>
         </div>
         {ownedNames.length === 0 ? (
-          <div className="mt-3 rounded-lg border border-dashed border-border px-5 py-10 text-center text-sm text-muted-foreground">No verified .work names found for this wallet.</div>
+          <div className="rounded-xl border border-dashed border-border bg-muted/20 px-6 py-12 text-center">
+            <AtSign className="h-12 w-12 mx-auto mb-3 text-muted-foreground/40" />
+            <p className="text-sm text-muted-foreground">No .work names found for this wallet.</p>
+            <p className="text-xs text-muted-foreground mt-1">Register your first name above to get started.</p>
+          </div>
         ) : (
-          <div className="mt-3 grid gap-3">
+          <div className="grid gap-4">
             {ownedNames.map((name) => (
-              <article key={name.nameHash} className="rounded-lg border border-border bg-card p-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
+              <article key={name.nameHash} className="rounded-xl border border-border bg-card p-6 shadow-sm hover:border-primary/50 transition">
+                <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
-                    <h3 className="text-lg font-black">{name.name}</h3>
-                    <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarClock className="h-3.5 w-3.5" /> Expires {formatExpiry(name.expiresAt)}</p>
+                    <h3 className="text-xl font-black">{name.name}</h3>
+                    <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+                      <CalendarClock className="h-4 w-4" /> 
+                      Expires {formatExpiry(name.expiresAt)}
+                    </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Button variant="outline" size="sm" onClick={() => { setPreferredWnsLabel(name.label); toast.success(`${name.name} is now your display name.`); }}>Use as identity</Button>
-                    <Button variant="outline" size="sm" onClick={() => renewName(name)} disabled={busyAction !== null}>Renew</Button>
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={() => { 
+                        setPreferredWnsLabel(name.label); 
+                        toast.success(`${name.name} is now your display name.`); 
+                      }}
+                    >
+                      <Check className="h-4 w-4" />
+                      Use as identity
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={() => renewName(name)} 
+                      disabled={busyAction !== null}
+                    >
+                      {busyAction === `renew:${name.label}` ? (
+                        <RefreshCw className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <RefreshCw className="h-4 w-4" />
+                      )}
+                      Renew
+                    </Button>
                   </div>
                 </div>
-                <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-                  <input value={resolver} onChange={(event) => setResolver(event.target.value)} placeholder="0x resolver address" className="h-9 flex-1 rounded-md border border-border bg-background px-3 font-mono text-xs" />
-                  <Button size="sm" onClick={() => updateResolver(name)} disabled={busyAction !== null || !resolver}>Set resolver</Button>
+                <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+                  <input 
+                    value={resolver} 
+                    onChange={(event) => setResolver(event.target.value)} 
+                    placeholder="0x... resolver address" 
+                    className="h-10 flex-1 rounded-lg border border-border bg-background px-3 font-mono text-xs focus:border-primary outline-none transition" 
+                  />
+                  <Button 
+                    size="sm" 
+                    variant="outline"
+                    onClick={() => updateResolver(name)} 
+                    disabled={busyAction !== null || !resolver}
+                  >
+                    Set resolver
+                  </Button>
                 </div>
               </article>
             ))}

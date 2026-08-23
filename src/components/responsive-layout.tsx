@@ -109,12 +109,6 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
                   Launch app
                 </HostLink>
               )}
-              {address && (
-                <div className="hidden lg:flex items-center gap-2 px-3 py-2 rounded-xl border border-border bg-card text-xs">
-                  <span className="text-muted-foreground">Connected:</span>
-                  <span className="font-mono font-semibold">app.workchain.website</span>
-                </div>
-              )}
               <UserConnectButton />
             </div>
           </div>
