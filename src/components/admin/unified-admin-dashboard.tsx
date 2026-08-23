@@ -39,7 +39,7 @@ interface DashboardStats {
   completedJobs: number;
 }
 
-type TabKey = "overview" | "wns" | "faucet" | "chain" | "marketplace" | "appeals" | "users" | "infrastructure" | "alerts";
+type TabKey = "overview" | "wns" | "faucet" | "chain" | "marketplace" | "appeals" | "users" | "infrastructure" | "alerts" | "admins";
 
 export function UnifiedAdminDashboard() {
   const { address, chainId } = useAccount();
@@ -109,6 +109,7 @@ export function UnifiedAdminDashboard() {
     { key: "overview", label: "Overview", icon: <LayoutDashboard className="h-4 w-4" /> },
     { key: "infrastructure", label: "L2 Infrastructure", icon: <Activity className="h-4 w-4" /> },
     { key: "alerts", label: "Alerts & Monitoring", icon: <AlertTriangle className="h-4 w-4" /> },
+    { key: "admins", label: "Admin Management", icon: <Shield className="h-4 w-4" /> },
     { key: "wns", label: "WNS Management", icon: <AtSign className="h-4 w-4" /> },
     { key: "faucet", label: "Faucet Control", icon: <DollarSign className="h-4 w-4" /> },
     { key: "chain", label: "Chain Status", icon: <Network className="h-4 w-4" /> },
@@ -168,6 +169,7 @@ export function UnifiedAdminDashboard() {
         {activeTab === "overview" && <OverviewTab stats={stats} />}
         {activeTab === "infrastructure" && <L2InfrastructureTab />}
         {activeTab === "alerts" && <AlertsMonitoringTab />}
+        {activeTab === "admins" && <AdminManagementTab currentAddress={address} />}
         {activeTab === "wns" && <WNSManagementTab address={address} chainId={chainId} switchChain={switchChainAsync} writeContract={writeContractAsync} />}
         {activeTab === "faucet" && <FaucetControlTab address={address} chainId={chainId} switchChain={switchChainAsync} writeContract={writeContractAsync} />}
         {activeTab === "chain" && <ChainStatusTab />}
@@ -1040,6 +1042,260 @@ function AlertRule({ level, condition }: { level: "critical" | "warning" | "info
         {level}
       </span>
       <span className="text-sm">{condition}</span>
+    </div>
+  );
+}
+
+// ==================== ADMIN MANAGEMENT TAB ====================
+function AdminManagementTab({ currentAddress }: { currentAddress: string }) {
+  const [admins, setAdmins] = useState<Array<{
+    id: string;
+    address: string;
+    label: string | null;
+    added_by: string | null;
+    is_master: boolean;
+    created_at: string;
+  }>>([]);
+  const [loading, setLoading] = useState(true);
+  const [newAdminAddress, setNewAdminAddress] = useState("");
+  const [newAdminLabel, setNewAdminLabel] = useState("");
+  const [processing, setProcessing] = useState(false);
+
+  useEffect(() => {
+    loadAdmins();
+  }, []);
+
+  const loadAdmins = async () => {
+    try {
+      setLoading(true);
+      // Import the listAdmins function dynamically to avoid issues
+      const { listAdmins } = await import("@/lib/admin.functions");
+      const result = await listAdmins();
+      setAdmins(result.admins);
+    } catch (error) {
+      console.error("Failed to load admins:", error);
+      toast.error("Failed to load admin list");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAddAdmin = async () => {
+    if (!newAdminAddress.trim()) {
+      toast.error("Please enter an admin address");
+      return;
+    }
+
+    // Basic validation
+    if (!newAdminAddress.match(/^0x[a-fA-F0-9]{40}$/)) {
+      toast.error("Invalid Ethereum address format");
+      return;
+    }
+
+    setProcessing(true);
+    try {
+      // Sign authentication message
+      const timestamp = Date.now();
+      const message = `WorkChain Admin Action: Add Admin\nts=${timestamp}`;
+      
+      // Get the wallet client to sign
+      const { signMessage } = await import("wagmi/actions");
+      const { config } = await import("@/lib/wagmi");
+      
+      const signature = await signMessage(config, { message });
+
+      // Call the server function
+      const { addAdmin } = await import("@/lib/admin.functions");
+      await addAdmin({
+        auth: {
+          address: currentAddress,
+          message,
+          signature: signature as `0x${string}`,
+        },
+        address: newAdminAddress,
+        label: newAdminLabel.trim() || undefined,
+      });
+
+      toast.success("Admin added successfully");
+      setNewAdminAddress("");
+      setNewAdminLabel("");
+      await loadAdmins();
+    } catch (error: any) {
+      console.error("Failed to add admin:", error);
+      toast.error(error?.message || "Failed to add admin");
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  const handleRemoveAdmin = async (adminId: string, adminAddress: string) => {
+    if (!confirm(`Are you sure you want to remove admin ${adminAddress}?`)) {
+      return;
+    }
+
+    setProcessing(true);
+    try {
+      // Sign authentication message
+      const timestamp = Date.now();
+      const message = `WorkChain Admin Action: Remove Admin\nts=${timestamp}`;
+      
+      const { signMessage } = await import("wagmi/actions");
+      const { config } = await import("@/lib/wagmi");
+      
+      const signature = await signMessage(config, { message });
+
+      // Call the server function
+      const { removeAdmin } = await import("@/lib/admin.functions");
+      await removeAdmin({
+        auth: {
+          address: currentAddress,
+          message,
+          signature: signature as `0x${string}`,
+        },
+        id: adminId,
+      });
+
+      toast.success("Admin removed successfully");
+      await loadAdmins();
+    } catch (error: any) {
+      console.error("Failed to remove admin:", error);
+      toast.error(error?.message || "Failed to remove admin");
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="text-center py-12">
+        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto" />
+        <p className="mt-4 text-muted-foreground">Loading admin list...</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Current Admins List */}
+      <div className="bg-card border border-border rounded-lg p-6">
+        <h3 className="font-bold mb-4 flex items-center gap-2">
+          <Shield className="h-5 w-5" />
+          Current Administrators ({admins.length})
+        </h3>
+        <div className="space-y-3">
+          {admins.map((admin) => (
+            <div
+              key={admin.id}
+              className="flex items-center justify-between p-4 rounded-lg border border-border hover:border-primary/50 transition"
+            >
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="font-mono text-sm font-semibold">
+                    {admin.address}
+                  </span>
+                  {admin.is_master && (
+                    <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary">
+                      MASTER
+                    </span>
+                  )}
+                  {admin.address.toLowerCase() === currentAddress.toLowerCase() && (
+                    <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-success/10 text-success">
+                      YOU
+                    </span>
+                  )}
+                </div>
+                {admin.label && (
+                  <div className="text-sm text-muted-foreground mb-1">
+                    Label: {admin.label}
+                  </div>
+                )}
+                <div className="text-xs text-muted-foreground">
+                  Added: {new Date(admin.created_at).toLocaleString()}
+                  {admin.added_by && ` • By: ${shortAddress(admin.added_by)}`}
+                </div>
+              </div>
+              <div>
+                <button
+                  onClick={() => handleRemoveAdmin(admin.id, admin.address)}
+                  disabled={processing || admin.address.toLowerCase() === currentAddress.toLowerCase()}
+                  className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-destructive/10 text-destructive hover:bg-destructive/20 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                  title={admin.address.toLowerCase() === currentAddress.toLowerCase() ? "Cannot remove yourself" : "Remove admin"}
+                >
+                  Remove
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Add New Admin */}
+      <div className="bg-card border border-border rounded-lg p-6">
+        <h3 className="font-bold mb-4 flex items-center gap-2">
+          <Users className="h-5 w-5" />
+          Add New Administrator
+        </h3>
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium mb-2">
+              Wallet Address <span className="text-destructive">*</span>
+            </label>
+            <input
+              type="text"
+              value={newAdminAddress}
+              onChange={(e) => setNewAdminAddress(e.target.value)}
+              placeholder="0x..."
+              className="w-full px-4 py-2 rounded-lg border border-border bg-background font-mono text-sm"
+              disabled={processing}
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-2">
+              Label (Optional)
+            </label>
+            <input
+              type="text"
+              value={newAdminLabel}
+              onChange={(e) => setNewAdminLabel(e.target.value)}
+              placeholder="e.g., Technical Lead, Support Admin"
+              className="w-full px-4 py-2 rounded-lg border border-border bg-background"
+              disabled={processing}
+            />
+          </div>
+          <button
+            onClick={handleAddAdmin}
+            disabled={processing || !newAdminAddress.trim()}
+            className="w-full px-4 py-2 rounded-lg bg-primary text-primary-foreground font-semibold hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+          >
+            {processing ? (
+              <>
+                <RefreshCw className="h-4 w-4 animate-spin" />
+                Processing...
+              </>
+            ) : (
+              <>
+                <Shield className="h-4 w-4" />
+                Add Administrator
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Information Panel */}
+      <div className="bg-muted/50 border border-border rounded-lg p-6">
+        <h4 className="font-semibold mb-3 flex items-center gap-2">
+          <AlertTriangle className="h-4 w-4 text-warning" />
+          Important Information
+        </h4>
+        <ul className="space-y-2 text-sm text-muted-foreground">
+          <li>• Only master administrators can add or remove other admins</li>
+          <li>• You cannot remove yourself from the admin list</li>
+          <li>• All admin actions require wallet signature verification</li>
+          <li>• Master admin status can only be changed directly in the database</li>
+          <li>• The bootstrap admin (from environment) always has access as a fallback</li>
+        </ul>
+      </div>
     </div>
   );
 }

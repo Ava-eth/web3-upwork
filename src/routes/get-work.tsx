@@ -441,7 +441,10 @@ function FaucetPanel() {
               </span>
             ) : (
               <span className="text-muted-foreground">
-                Already claimed. Next claim in <strong>{nextClaimDisplay}</strong>
+                {faucetInfo?.lastClaimAt === 0n 
+                  ? `Not eligible yet. Next claim in ${nextClaimDisplay}`
+                  : `Already claimed. Next claim in ${nextClaimDisplay}`
+                }
               </span>
             )}
           </div>
