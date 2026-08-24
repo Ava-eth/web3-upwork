@@ -7,7 +7,8 @@
  */
 
 import { type Address } from "viem";
-import { l2Client, L2 } from "./l2-chain";
+import { l2Client, L2, assertContractDeployed, ContractUnavailableError } from "./l2-chain";
+
 
 export const FAUCET_ADDRESS = "0x31f0098b91C0BcE03c2E34F85470192982118807" as Address;
 
