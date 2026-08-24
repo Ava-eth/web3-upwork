@@ -375,10 +375,16 @@ function FaucetPanel() {
   const { writeContractAsync } = useWriteContract();
   const queryClient = useQueryClient();
 
-  const { data: faucetInfo, isLoading } = useQuery({
+  const {
+    data: faucetInfo,
+    isLoading,
+    isError: faucetUnreachable,
+    refetch: refetchFaucet,
+  } = useQuery({
     queryKey: ["faucet-info", address],
     queryFn: () => getFaucetInfo(address!),
     enabled: !!address,
+    retry: false,
     refetchInterval: 30_000,
   });
 
