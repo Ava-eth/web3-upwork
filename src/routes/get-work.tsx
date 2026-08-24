@@ -439,6 +439,21 @@ function FaucetPanel() {
           <div className="mt-3 rounded-2xl border border-border p-4 text-xs">
             {isLoading ? (
               <span className="text-muted-foreground">Checking eligibility…</span>
+            ) : faucetUnreachable ? (
+              <div className="space-y-2">
+                <p className="font-semibold text-destructive">Workchain RPC unreachable</p>
+                <p className="text-muted-foreground">
+                  The faucet contract could not be read at {L2.rpcUrl}, so eligibility is unknown — this is a node
+                  outage, not a used-up claim.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => refetchFaucet()}
+                  className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold hover:bg-muted transition"
+                >
+                  Retry
+                </button>
+              </div>
             ) : faucetInfo?.paused ? (
               <span className="text-destructive font-semibold">⏸ Faucet is currently paused.</span>
             ) : faucetInfo?.eligible ? (
