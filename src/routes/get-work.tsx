@@ -20,6 +20,7 @@ import { TokenLogo } from "@/components/token-logo";
 import { CHAIN_LOGOS, fetchTokenPrices, fetchUniswapLogos, logoFor } from "@/lib/token-prices";
 import logoAsset from "@/assets/workchain-logo.png.asset.json";
 import { FAUCET_ABI, FAUCET_ADDRESS, FAUCET_CHAIN_ID, formatDripAmount, formatNextClaim, getFaucetInfo } from "@/lib/faucet";
+import { L2 } from "@/lib/l2-chain";
 
 export const Route = createFileRoute("/get-work")({
   head: () => ({
