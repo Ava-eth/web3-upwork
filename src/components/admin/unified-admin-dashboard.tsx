@@ -500,7 +500,7 @@ function ChainStatusTab() {
         <dl className="space-y-3 text-sm">
           <DetailRow label="Chain ID" value={L2.chainId.toString()} />
           <DetailRow label="Network Name" value={L2.name} />
-          <DetailRow label="RPC URL" value={L2.rpcUrls.default.http[0]} mono />
+          <DetailRow label="RPC URL" value={L2.rpcUrl} mono />
           <DetailRow label="Native Token" value="WORK" />
         </dl>
       </div>
@@ -1100,20 +1100,22 @@ function AdminManagementTab({ currentAddress }: { currentAddress: string }) {
       
       // Get the wallet client to sign
       const { signMessage } = await import("wagmi/actions");
-      const { config } = await import("@/lib/wagmi");
+      const { wagmiConfig } = await import("@/lib/wagmi");
       
-      const signature = await signMessage(config, { message });
+      const signature = await signMessage(wagmiConfig, { message });
 
       // Call the server function
       const { addAdmin } = await import("@/lib/admin.functions");
       await addAdmin({
-        auth: {
-          address: currentAddress,
-          message,
-          signature: signature as `0x${string}`,
+        data: {
+          auth: {
+            address: currentAddress,
+            message,
+            signature: signature as `0x${string}`,
+          },
+          address: newAdminAddress,
+          label: newAdminLabel.trim() || undefined,
         },
-        address: newAdminAddress,
-        label: newAdminLabel.trim() || undefined,
       });
 
       toast.success("Admin added successfully");
@@ -1140,19 +1142,21 @@ function AdminManagementTab({ currentAddress }: { currentAddress: string }) {
       const message = `WorkChain Admin Action: Remove Admin\nts=${timestamp}`;
       
       const { signMessage } = await import("wagmi/actions");
-      const { config } = await import("@/lib/wagmi");
+      const { wagmiConfig } = await import("@/lib/wagmi");
       
-      const signature = await signMessage(config, { message });
+      const signature = await signMessage(wagmiConfig, { message });
 
       // Call the server function
       const { removeAdmin } = await import("@/lib/admin.functions");
       await removeAdmin({
-        auth: {
-          address: currentAddress,
-          message,
-          signature: signature as `0x${string}`,
+        data: {
+          auth: {
+            address: currentAddress,
+            message,
+            signature: signature as `0x${string}`,
+          },
+          id: adminId,
         },
-        id: adminId,
       });
 
       toast.success("Admin removed successfully");

@@ -99,7 +99,8 @@ function WorkNameServicePage() {
     if (chainId !== WNS_CHAIN_ID) await switchChainAsync({ chainId: WNS_CHAIN_ID });
   }
 
-  async function submitWrite(action: string, request: Parameters<typeof writeContractAsync>[0], success: string) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  async function submitWrite(action: string, request: any, success: string) {
     if (!address) return toast.error("Connect your wallet first.");
     setBusyAction(action);
     try {
