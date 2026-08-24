@@ -28,7 +28,7 @@ import {
   YEAR_SECONDS,
   type NameRecord,
 } from "@/lib/wns";
-import { l2Client } from "@/lib/l2-chain";
+import { l2Client, L2 } from "@/lib/l2-chain";
 
 export const Route = createFileRoute("/dashboard/names")({
   head: () => ({
@@ -208,6 +208,25 @@ function WorkNameServicePage() {
             <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 rounded-lg p-3">
               <span className="font-semibold">⚠️</span>
               <span>{validation}</span>
+            </div>
+          )}
+
+          {shouldSearch && search.isError && (
+            <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm">
+              <p className="font-semibold text-destructive">Workchain RPC unreachable</p>
+              <p className="mt-1 text-muted-foreground">
+                Availability could not be checked because the node at {L2.rpcUrl} did not respond. Registration stays
+                disabled until the network answers.
+              </p>
+              <Button variant="outline" size="sm" className="mt-3" onClick={() => search.refetch()}>
+                <RefreshCw className="h-4 w-4" /> Retry
+              </Button>
+            </div>
+          )}
+
+          {shouldSearch && price.isError && !search.isError && (
+            <div className="rounded-lg border border-warning/30 bg-warning/5 p-3 text-sm text-muted-foreground">
+              Registration price could not be read from the registry, so payment is unavailable right now.
             </div>
           )}
         </div>
