@@ -19,7 +19,6 @@ import {
 } from "lucide-react";
 import { UserConnectButton } from "./wallet-error-modal";
 import { HostLink } from "./host-link";
-import { useAccount } from "wagmi";
 import { isAdminAddress } from "@/lib/admin-config";
 import { useAccountRole } from "@/hooks/use-account-role";
 import { isRootHost } from "@/lib/app-host";
