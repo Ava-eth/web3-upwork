@@ -1,5 +1,6 @@
 import { HostLink } from "@/components/host-link";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useAccount } from "wagmi";
 import {
   BookOpen, Wallet, Shield, Coins, Gavel, Trophy, Layers, Users, ArrowRight,
 } from "lucide-react";
@@ -104,6 +105,8 @@ const SECTIONS = [
 ];
 
 function DocsPage() {
+  const { address } = useAccount();
+  
   return (
     <ResponsiveLayout>
       <div className="border-b border-border bg-muted/30">
@@ -170,7 +173,7 @@ function DocsPage() {
                 to="/dashboard"
                 className="mt-5 inline-flex items-center gap-2 rounded-xl bg-background text-foreground px-4 py-2 text-sm font-bold hover:-translate-y-px transition"
               >
-                Launch app <ArrowRight className="h-4 w-4" />
+                {address ? 'Dashboard' : 'Launch app'} <ArrowRight className="h-4 w-4" />
               </HostLink>
             </div>
           </div>

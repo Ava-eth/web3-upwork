@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useRouterState, useHydrated } from "@tanstack/react-router";
+import { useAccount } from "wagmi";
 import {
   X,
   Home,
@@ -153,7 +154,7 @@ export function MobileNavigation() {
                 onClick={closeMenu}
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground shadow-sm transition hover:shadow-md"
               >
-                <LayoutDashboard className="h-4 w-4" /> Launch app
+                <LayoutDashboard className="h-4 w-4" /> {address ? 'Dashboard' : 'Launch app'}
               </HostLink>
             )}
             <p className={`text-center text-xs text-muted-foreground ${pathname.startsWith("/dashboard") ? "mt-0" : "mt-3"}`}>© {new Date().getFullYear()} WorkChain</p>

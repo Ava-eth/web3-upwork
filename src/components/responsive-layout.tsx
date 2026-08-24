@@ -106,7 +106,7 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
                   to="/dashboard"
                   className="inline-flex items-center rounded-xl bg-foreground text-background whitespace-nowrap px-4 py-2 text-sm font-bold shadow-sm hover:shadow-md hover:-translate-y-px transition"
                 >
-                  Launch app
+                  {address ? 'Dashboard' : 'Launch app'}
                 </HostLink>
               )}
               <UserConnectButton />
