@@ -434,17 +434,14 @@ function FaucetPanel() {
             {isLoading ? (
               <span className="text-muted-foreground">Checking eligibility…</span>
             ) : faucetInfo?.paused ? (
-              <span className="text-muted-foreground">Faucet is currently paused.</span>
+              <span className="text-destructive font-semibold">⏸ Faucet is currently paused.</span>
             ) : faucetInfo?.eligible ? (
-              <span className="inline-flex items-center gap-2 font-semibold text-primary">
+              <span className="inline-flex items-center gap-2 font-semibold text-success">
                 <ShieldCheck className="h-4 w-4" /> Eligible — {dripDisplay} WORK available
               </span>
             ) : (
               <span className="text-muted-foreground">
-                {faucetInfo?.lastClaimAt === 0n 
-                  ? `Not eligible yet. Next claim in ${nextClaimDisplay}`
-                  : `Already claimed. Next claim in ${nextClaimDisplay}`
-                }
+                Next claim available in {nextClaimDisplay}
               </span>
             )}
           </div>
