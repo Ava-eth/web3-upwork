@@ -100,7 +100,7 @@ export async function getFaucetInfo(address: Address): Promise<FaucetInfo> {
 }
 
 async function readFaucet(address: Address): Promise<FaucetInfo> {
-
+  const [dripAmount, cooldown, paused, lastClaimAt, nextClaimAt] = await Promise.all([
     l2Client.readContract({
       address: FAUCET_ADDRESS,
       abi: FAUCET_ABI,

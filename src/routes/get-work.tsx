@@ -20,7 +20,7 @@ import { TokenLogo } from "@/components/token-logo";
 import { CHAIN_LOGOS, fetchTokenPrices, fetchUniswapLogos, logoFor } from "@/lib/token-prices";
 import logoAsset from "@/assets/workchain-logo.png.asset.json";
 import { FAUCET_ABI, FAUCET_ADDRESS, FAUCET_CHAIN_ID, formatDripAmount, formatNextClaim, getFaucetInfo } from "@/lib/faucet";
-import { L2 } from "@/lib/l2-chain";
+import { L2, contractErrorKind } from "@/lib/l2-chain";
 
 export const Route = createFileRoute("/get-work")({
   head: () => ({
@@ -379,7 +379,7 @@ function FaucetPanel() {
   const {
     data: faucetInfo,
     isLoading,
-    isError: faucetUnreachable,
+    error: faucetError,
     refetch: refetchFaucet,
   } = useQuery({
     queryKey: ["faucet-info", address],
@@ -388,6 +388,8 @@ function FaucetPanel() {
     retry: false,
     refetchInterval: 30_000,
   });
+
+  const faucetErrorKind = contractErrorKind(faucetError);
 
   const claim = useMutation({
     mutationFn: async () => {
@@ -440,12 +442,18 @@ function FaucetPanel() {
           <div className="mt-3 rounded-2xl border border-border p-4 text-xs">
             {isLoading ? (
               <span className="text-muted-foreground">Checking eligibility…</span>
-            ) : faucetUnreachable ? (
+            ) : faucetErrorKind === "not-deployed" ? (
+              <div className="space-y-2">
+                <p className="font-semibold text-warning">Faucet contract not deployed on Workchain</p>
+                <p className="text-muted-foreground">
+                  The faucet contract is not yet deployed at {FAUCET_ADDRESS} on {L2.name} (Chain {L2.chainId}).
+                </p>
+              </div>
+            ) : faucetErrorKind === "rpc" ? (
               <div className="space-y-2">
                 <p className="font-semibold text-destructive">Workchain RPC unreachable</p>
                 <p className="text-muted-foreground">
-                  The faucet contract could not be read at {L2.rpcUrl}, so eligibility is unknown — this is a node
-                  outage, not a used-up claim.
+                  The faucet contract could not be read at {L2.rpcUrl}, so eligibility is unknown.
                 </p>
                 <button
                   type="button"

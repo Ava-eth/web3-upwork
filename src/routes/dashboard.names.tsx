@@ -28,7 +28,7 @@ import {
   YEAR_SECONDS,
   type NameRecord,
 } from "@/lib/wns";
-import { l2Client, L2 } from "@/lib/l2-chain";
+import { l2Client, L2, contractErrorKind } from "@/lib/l2-chain";
 
 export const Route = createFileRoute("/dashboard/names")({
   head: () => ({
@@ -213,14 +213,25 @@ function WorkNameServicePage() {
 
           {shouldSearch && search.isError && (
             <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm">
-              <p className="font-semibold text-destructive">Workchain RPC unreachable</p>
-              <p className="mt-1 text-muted-foreground">
-                Availability could not be checked because the node at {L2.rpcUrl} did not respond. Registration stays
-                disabled until the network answers.
-              </p>
-              <Button variant="outline" size="sm" className="mt-3" onClick={() => search.refetch()}>
-                <RefreshCw className="h-4 w-4" /> Retry
-              </Button>
+              {contractErrorKind(search.error) === "not-deployed" ? (
+                <>
+                  <p className="font-semibold text-warning">WNS contract not deployed on Workchain</p>
+                  <p className="mt-1 text-muted-foreground">
+                    The Work Name Service registry is not yet deployed at {WNS_ADDRESS} on {L2.name} (Chain {L2.chainId}).
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="font-semibold text-destructive">Workchain RPC unreachable</p>
+                  <p className="mt-1 text-muted-foreground">
+                    Availability could not be checked because the node at {L2.rpcUrl} did not respond. Registration stays
+                    disabled until the network answers.
+                  </p>
+                  <Button variant="outline" size="sm" className="mt-3" onClick={() => search.refetch()}>
+                    <RefreshCw className="h-4 w-4" /> Retry
+                  </Button>
+                </>
+              )}
             </div>
           )}
 

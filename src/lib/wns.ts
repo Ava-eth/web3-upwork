@@ -6,7 +6,7 @@
  */
 
 import { keccak256, toBytes, formatEther, parseEther, type Address } from "viem";
-import { l2Client, L2 } from "./l2-chain";
+import { l2Client, L2, assertContractDeployed, ContractUnavailableError } from "./l2-chain";
 
 const env = (typeof import.meta !== "undefined" ? import.meta.env : {}) as Record<string, string | undefined>;
 
@@ -112,13 +112,22 @@ export type NameRecord = {
 };
 
 export async function lookupName(label: string): Promise<NameRecord> {
+  await assertContractDeployed(WNS_ADDRESS, "The Workchain WNS registry");
   const nameHash = labelhash(label);
-  const record = (await l2Client.readContract({
-    address: WNS_ADDRESS,
-    abi: WNS_ABI,
-    functionName: "recordOf",
-    args: [nameHash],
-  })) as { owner: Address; resolver: Address; expiresAt: bigint };
+  let record: { owner: Address; resolver: Address; expiresAt: bigint };
+  try {
+    record = (await l2Client.readContract({
+      address: WNS_ADDRESS,
+      abi: WNS_ABI,
+      functionName: "recordOf",
+      args: [nameHash],
+    })) as { owner: Address; resolver: Address; expiresAt: bigint };
+  } catch (e: any) {
+    throw new ContractUnavailableError(
+      "rpc",
+      `WNS reads failed on ${L2.name}: ${e?.shortMessage ?? e?.message ?? "unknown error"}`,
+    );
+  }
 
   const expiresAt = Number(record.expiresAt);
   const taken = record.owner !== ZERO_ADDRESS && expiresAt * 1000 > Date.now();
@@ -136,11 +145,19 @@ export async function lookupName(label: string): Promise<NameRecord> {
 }
 
 export async function getPricePerYear(): Promise<bigint> {
-  return (await l2Client.readContract({
-    address: WNS_ADDRESS,
-    abi: WNS_ABI,
-    functionName: "pricePerYear",
-  })) as bigint;
+  await assertContractDeployed(WNS_ADDRESS, "The Workchain WNS registry");
+  try {
+    return (await l2Client.readContract({
+      address: WNS_ADDRESS,
+      abi: WNS_ABI,
+      functionName: "pricePerYear",
+    })) as bigint;
+  } catch (e: any) {
+    throw new ContractUnavailableError(
+      "rpc",
+      `WNS price read failed on ${L2.name}: ${e?.shortMessage ?? e?.message ?? "unknown error"}`,
+    );
+  }
 }
 
 /** Contract charges pricePerYear * duration / 365 days, rounded down. */
