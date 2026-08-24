@@ -7,7 +7,8 @@
  */
 
 import { type Address } from "viem";
-import { l2Client, L2 } from "./l2-chain";
+import { l2Client, L2, assertContractDeployed, ContractUnavailableError } from "./l2-chain";
+
 
 export const FAUCET_ADDRESS = "0x31f0098b91C0BcE03c2E34F85470192982118807" as Address;
 
@@ -87,7 +88,19 @@ export type FaucetInfo = {
  * Get faucet information for a specific address
  */
 export async function getFaucetInfo(address: Address): Promise<FaucetInfo> {
-  const [dripAmount, cooldown, paused, lastClaimAt, nextClaimAt] = await Promise.all([
+  await assertContractDeployed(FAUCET_ADDRESS, "The WorkChain faucet");
+  try {
+    return await readFaucet(address);
+  } catch (e: any) {
+    throw new ContractUnavailableError(
+      "rpc",
+      `Faucet reads failed on ${L2.name}: ${e?.shortMessage ?? e?.message ?? "unknown error"}`,
+    );
+  }
+}
+
+async function readFaucet(address: Address): Promise<FaucetInfo> {
+
     l2Client.readContract({
       address: FAUCET_ADDRESS,
       abi: FAUCET_ABI,

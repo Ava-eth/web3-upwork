@@ -208,3 +208,37 @@ export function truncateHash(value: string, size = 6): string {
   if (!value) return "—";
   return `${value.slice(0, size + 2)}…${value.slice(-size)}`;
 }
+
+/** Distinguishes "node is down" from "nothing deployed at this address". */
+export class ContractUnavailableError extends Error {
+  constructor(
+    public kind: "rpc" | "not-deployed",
+    message: string,
+  ) {
+    super(message);
+    this.name = "ContractUnavailableError";
+  }
+}
+
+/** Throws a typed error when the RPC is unreachable or the address holds no bytecode. */
+export async function assertContractDeployed(address: `0x${string}`, label: string): Promise<void> {
+  let code: string | undefined;
+  try {
+    code = await l2Client.getCode({ address });
+  } catch (e: any) {
+    throw new ContractUnavailableError(
+      "rpc",
+      `${L2.name} RPC at ${L2.rpcUrl} did not respond: ${e?.shortMessage ?? e?.message ?? "unknown error"}`,
+    );
+  }
+  if (!code || code === "0x") {
+    throw new ContractUnavailableError(
+      "not-deployed",
+      `${label} is not deployed at ${address} on ${L2.name} (chain ${L2.chainId}).`,
+    );
+  }
+}
+
+export function contractErrorKind(error: unknown): "rpc" | "not-deployed" | null {
+  return error instanceof ContractUnavailableError ? error.kind : null;
+}
