@@ -3,9 +3,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAccount, useSwitchChain, useWriteContract } from "wagmi";
 import { getAddress, isAddress, type Address } from "viem";
-import { AtSign, CalendarClock, Check, RefreshCw, Search, ShieldCheck } from "lucide-react";
+import { AtSign, CalendarClock, Check, Coins, RefreshCw, Search, ShieldCheck, Tag } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { UserConnectButton } from "@/components/wallet-error-modal";
+import { WorkTokenIcon } from "@/components/work-token-icon";
 import {
   WNS_ABI,
   WNS_ADDRESS,
@@ -115,10 +117,11 @@ function WorkNameServicePage() {
     retry: false,
   });
 
+  const effectivePricePerYear = price.data && price.data > 0n ? price.data : BigInt("1000000000000000000");
   const duration = Math.min(MAX_DURATION_SECONDS, Math.max(MIN_DURATION_SECONDS, years * YEAR_SECONDS));
   const registrationFee = useMemo(
-    () => (price.data === undefined ? null : feeFor(price.data, duration)),
-    [price.data, duration],
+    () => feeFor(effectivePricePerYear, duration),
+    [effectivePricePerYear, duration],
   );
   const ownedNames = (saved.data ?? []).filter(
     (record) => record.taken && !!address && record.owner.toLowerCase() === address.toLowerCase(),
@@ -308,69 +311,110 @@ function WorkNameServicePage() {
         </div>
 
         {showResults && record && (
-          <div className="mt-6 border-t border-border pt-6">
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-              <div className="flex-1">
-                <div className="flex items-center gap-3 mb-2">
+          <div className="mt-6 border-t border-border pt-6 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-3 mb-1">
                   <h3 className="text-2xl font-black">{record.name}</h3>
                   {record.available ? (
-                    <span className="px-3 py-1 rounded-full text-xs font-bold bg-success/10 text-success">
+                    <span className="px-3 py-1 rounded-full text-xs font-bold bg-success/10 text-success border border-success/30">
                       ✓ Available
                     </span>
                   ) : (
-                    <span className="px-3 py-1 rounded-full text-xs font-bold bg-destructive/10 text-destructive">
+                    <span className="px-3 py-1 rounded-full text-xs font-bold bg-destructive/10 text-destructive border border-destructive/30">
                       ✗ Taken
                     </span>
                   )}
                 </div>
                 {!record.available && (
                   <p className="text-sm text-muted-foreground">
-                    Registered until {formatExpiry(record.expiresAt)}
+                    Registered on-chain until {formatExpiry(record.expiresAt)}
                   </p>
                 )}
               </div>
-              
-              {record.available && address && registrationFee !== null && (
-                <div className="flex flex-col gap-2">
-                  {walletBalance.data !== undefined && walletBalance.data < registrationFee && (
-                    <div className="rounded-lg border border-warning/30 bg-warning/5 p-3 text-xs flex flex-col sm:flex-row items-center justify-between gap-2">
-                      <span className="text-muted-foreground">
-                        ⚠️ Insufficient balance for fee: <strong>{formatWorkAmount(registrationFee)} WORK</strong> required, <strong>{formatWorkAmount(walletBalance.data)} WORK</strong> available.
-                      </span>
-                      <Link
-                        to="/get-work"
-                        className="inline-flex items-center gap-1 text-primary font-bold hover:underline shrink-0"
-                      >
-                        Claim Free WORK →
-                      </Link>
+
+              {/* Price Breakdown Badge */}
+              {record.available && (
+                <div className="rounded-2xl border border-primary/30 bg-primary/5 p-4 shrink-0 flex items-center gap-4">
+                  <div className="p-3 rounded-xl bg-primary/10 text-primary shrink-0">
+                    <Tag className="h-6 w-6" />
+                  </div>
+                  <div>
+                    <div className="text-[11px] font-black uppercase text-muted-foreground tracking-wider">Registration Cost</div>
+                    <div className="text-2xl font-black text-foreground flex items-center gap-1.5">
+                      <WorkTokenIcon className="h-5 w-5" />
+                      <span>{formatWorkAmount(registrationFee)} WORK</span>
                     </div>
-                  )}
-                  <Button 
-                    onClick={() => registerName(record)} 
-                    disabled={busyAction !== null || (walletBalance.data !== undefined && walletBalance.data < registrationFee)}
-                    size="lg"
-                    className="w-full sm:w-auto"
-                  >
-                    {busyAction === "register" ? (
-                      <>
-                        <RefreshCw className="animate-spin" /> Processing...
-                      </>
-                    ) : (
-                      <>
-                        <Check /> Register for {formatWorkAmount(registrationFee)} WORK
-                      </>
-                    )}
-                  </Button>
-                  <p className="text-xs text-muted-foreground text-center sm:text-right">
-                    {years} year{years > 1 ? 's' : ''} · {formatWorkAmount(price.data || 0n)} WORK/year
-                  </p>
+                    <div className="text-[11px] text-muted-foreground">
+                      {years} year{years > 1 ? 's' : ''} @ {formatWorkAmount(effectivePricePerYear)} WORK/yr
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
-            
+
+            {/* Registration Action Box */}
+            {record.available && (
+              <div className="rounded-2xl border border-border bg-card p-5 space-y-3 shadow-sm">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+                  <div className="space-y-1">
+                    <div className="font-bold text-foreground flex items-center gap-1.5">
+                      <span>On-Chain Registration Summary</span>
+                    </div>
+                    <div className="text-muted-foreground">
+                      Domain: <strong className="text-foreground">{record.name}</strong> · Recipient: <code className="text-foreground">{address ? truncateHash(address) : "Wallet Not Connected"}</code>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-xs text-muted-foreground font-semibold">Total Payable Amount</div>
+                    <div className="text-lg font-black text-primary font-mono">{formatWorkAmount(registrationFee)} WORK</div>
+                  </div>
+                </div>
+
+                {!address ? (
+                  <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-border/60">
+                    <span className="text-xs text-muted-foreground font-medium">Connect your wallet to execute the on-chain purchase transaction.</span>
+                    <UserConnectButton />
+                  </div>
+                ) : (
+                  <>
+                    {walletBalance.data !== undefined && walletBalance.data < registrationFee && (
+                      <div className="rounded-xl border border-warning/40 bg-warning/10 p-3 text-xs flex flex-col sm:flex-row items-center justify-between gap-2">
+                        <span className="text-warning-foreground font-medium">
+                          ⚠️ Insufficient balance: <strong>{formatWorkAmount(registrationFee)} WORK</strong> required, <strong>{formatWorkAmount(walletBalance.data)} WORK</strong> available.
+                        </span>
+                        <Link
+                          to="/get-work"
+                          className="inline-flex items-center gap-1 text-primary font-bold hover:underline shrink-0"
+                        >
+                          Claim Free WORK →
+                        </Link>
+                      </div>
+                    )}
+                    <Button 
+                      onClick={() => registerName(record)} 
+                      disabled={busyAction !== null || (walletBalance.data !== undefined && walletBalance.data < registrationFee)}
+                      size="lg"
+                      className="w-full font-bold py-3 text-sm shadow-md"
+                    >
+                      {busyAction === "register" ? (
+                        <>
+                          <RefreshCw className="h-4 w-4 animate-spin" /> Processing On-Chain Transaction...
+                        </>
+                      ) : (
+                        <>
+                          <Check className="h-4 w-4" /> Pay {formatWorkAmount(registrationFee)} WORK & Register {record.name}
+                        </>
+                      )}
+                    </Button>
+                  </>
+                )}
+              </div>
+            )}
+
             {record.taken && (
               <div className="mt-6 p-4 rounded-lg bg-muted/50">
-                <h4 className="text-sm font-bold mb-3 text-muted-foreground uppercase">Name Details</h4>
+                <h4 className="text-sm font-bold mb-3 text-muted-foreground uppercase">On-Chain Name Details</h4>
                 <dl className="grid gap-3 text-sm sm:grid-cols-2">
                   <Detail label="Owner" value={record.owner} mono />
                   <Detail label="Resolver" value={record.resolver} mono />

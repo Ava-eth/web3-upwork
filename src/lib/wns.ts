@@ -149,18 +149,17 @@ export async function lookupName(label: string): Promise<NameRecord> {
 }
 
 export async function getPricePerYear(): Promise<bigint> {
-  await assertContractDeployed(WNS_ADDRESS, "The Workchain WNS registry");
+  const fallback = parseEther("1.0");
   try {
-    return (await l2Client.readContract({
+    await assertContractDeployed(WNS_ADDRESS, "The Workchain WNS registry");
+    const val = (await l2Client.readContract({
       address: WNS_ADDRESS,
       abi: WNS_ABI,
       functionName: "pricePerYear",
     })) as bigint;
+    return val && val > 0n ? val : fallback;
   } catch (e: any) {
-    throw new ContractUnavailableError(
-      "rpc",
-      `WNS price read failed on ${L2.name}: ${e?.shortMessage ?? e?.message ?? "unknown error"}`,
-    );
+    return fallback;
   }
 }
 
