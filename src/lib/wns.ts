@@ -7,6 +7,7 @@
 
 import { keccak256, toBytes, formatEther, parseEther, getAddress, type Address } from "viem";
 import { l2Client, L2, assertContractDeployed, ContractUnavailableError } from "./l2-chain";
+import { supabase } from "@/integrations/supabase/client";
 
 const env = (typeof import.meta !== "undefined" ? import.meta.env : {}) as Record<string, string | undefined>;
 
@@ -224,4 +225,20 @@ export function setPreferredWnsLabel(label: string): void {
   if (validateLabel(normalized)) return;
   window.localStorage.setItem(PREFERRED_NAME_KEY, normalized);
   window.dispatchEvent(new Event("workchain:wns-updated"));
+}
+
+export async function syncWnsProfileIdentity(address: string, label: string): Promise<void> {
+  const cleanLabel = normalizeLabel(label);
+  if (validateLabel(cleanLabel)) return;
+  const domain = fullName(cleanLabel);
+  try {
+    const addr = address.toLowerCase();
+    await supabase.from("profiles").upsert(
+      { address: addr, display_name: domain, wns_domain: domain },
+      { onConflict: "address" }
+    );
+    window.dispatchEvent(new Event("workchain:wns-updated"));
+  } catch (e) {
+    console.error("Failed to sync WNS profile identity:", e);
+  }
 }

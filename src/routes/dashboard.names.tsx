@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAccount, useSwitchChain, useWriteContract } from "wagmi";
@@ -24,11 +24,13 @@ import {
   normalizeLabel,
   rememberWnsLabel,
   setPreferredWnsLabel,
+  syncWnsProfileIdentity,
   validateLabel,
   YEAR_SECONDS,
   type NameRecord,
 } from "@/lib/wns";
 import { l2Client, L2, contractErrorKind, addChainToWallet } from "@/lib/l2-chain";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/dashboard/names")({
   head: () => ({
@@ -70,8 +72,13 @@ function WorkNameServicePage() {
     queryFn: () => lookupName(normalizedInput),
     enabled: shouldSearch,
     retry: false,
+  const walletBalance = useQuery({
+    queryKey: ["work-balance", address],
+    queryFn: async () => (address ? await l2Client.getBalance({ address: getAddress(address) }) : 0n),
+    enabled: !!address,
+    refetchInterval: 6_000,
   });
-  
+
   const price = useQuery({
     queryKey: ["wns-price"],
     queryFn: getPricePerYear,
@@ -81,8 +88,28 @@ function WorkNameServicePage() {
   
   const saved = useQuery({
     queryKey: ["wns-owned", savedLabels, address],
-    queryFn: async () => Promise.all(savedLabels.map(lookupName)),
-    enabled: !!address && savedLabels.length > 0,
+    queryFn: async () => {
+      let allLabels = [...savedLabels];
+      if (address) {
+        try {
+          const { data } = await supabase
+            .from("profiles")
+            .select("wns_domain")
+            .eq("address", address.toLowerCase())
+            .maybeSingle();
+          if (data?.wns_domain) {
+            const clean = normalizeLabel(data.wns_domain);
+            if (clean && !allLabels.includes(clean)) {
+              allLabels.push(clean);
+            }
+          }
+        } catch (e) {
+          console.error("Error fetching profile WNS domain:", e);
+        }
+      }
+      return Promise.all(allLabels.map(lookupName));
+    },
+    enabled: !!address,
     retry: false,
   });
 
@@ -116,6 +143,8 @@ function WorkNameServicePage() {
       await l2Client.waitForTransactionReceipt({ hash });
       await queryClient.invalidateQueries({ queryKey: ["wns-name"] });
       await queryClient.invalidateQueries({ queryKey: ["wns-owned"] });
+      await queryClient.invalidateQueries({ queryKey: ["profile"] });
+      await queryClient.invalidateQueries({ queryKey: ["work-balance"] });
       toast.success(success);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Transaction failed.";
@@ -131,6 +160,10 @@ function WorkNameServicePage() {
     const cleanLabel = normalizeLabel(record.label);
     const exactFee = price.data ? feeFor(price.data, duration) : BigInt(registrationFee);
 
+    if (walletBalance.data !== undefined && walletBalance.data < exactFee) {
+      return toast.error(`Insufficient WORK balance. You need ${formatWorkAmount(exactFee)} WORK, but have ${formatWorkAmount(walletBalance.data)} WORK.`);
+    }
+
     await submitWrite(
       "register",
       {
@@ -141,11 +174,12 @@ function WorkNameServicePage() {
         value: exactFee,
         chainId: WNS_CHAIN_ID,
       },
-      `${record.name} is registered.`,
-    ).then(() => {
+      `${record.name} registered successfully!`,
+    ).then(async () => {
       rememberWnsLabel(cleanLabel);
+      await syncWnsProfileIdentity(address, cleanLabel);
       setSavedLabels(getSavedWnsLabels());
-      setInput(""); // Clear input after successful registration
+      setInput("");
     }).catch(() => undefined);
   }
 
@@ -277,9 +311,22 @@ function WorkNameServicePage() {
               
               {record.available && address && registrationFee !== null && (
                 <div className="flex flex-col gap-2">
+                  {walletBalance.data !== undefined && walletBalance.data < registrationFee && (
+                    <div className="rounded-lg border border-warning/30 bg-warning/5 p-3 text-xs flex flex-col sm:flex-row items-center justify-between gap-2">
+                      <span className="text-muted-foreground">
+                        ⚠️ Insufficient balance for fee: <strong>{formatWorkAmount(registrationFee)} WORK</strong> required, <strong>{formatWorkAmount(walletBalance.data)} WORK</strong> available.
+                      </span>
+                      <Link
+                        to="/get-work"
+                        className="inline-flex items-center gap-1 text-primary font-bold hover:underline shrink-0"
+                      >
+                        Claim Free WORK →
+                      </Link>
+                    </div>
+                  )}
                   <Button 
                     onClick={() => registerName(record)} 
-                    disabled={busyAction !== null}
+                    disabled={busyAction !== null || (walletBalance.data !== undefined && walletBalance.data < registrationFee)}
                     size="lg"
                     className="w-full sm:w-auto"
                   >
@@ -347,7 +394,7 @@ function WorkNameServicePage() {
         <div className="flex items-center justify-between gap-3 mb-4">
           <div>
             <h2 className="text-xl font-bold">My names</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Names registered from this device and verified on-chain.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Names registered from your wallet and verified on-chain.</p>
           </div>
         </div>
         {ownedNames.length === 0 ? (
@@ -372,9 +419,11 @@ function WorkNameServicePage() {
                     <Button 
                       variant="outline" 
                       size="sm" 
-                      onClick={() => { 
-                        setPreferredWnsLabel(name.label); 
-                        toast.success(`${name.name} is now your display name.`); 
+                      onClick={async () => { 
+                        setPreferredWnsLabel(name.label);
+                        if (address) await syncWnsProfileIdentity(address, name.label);
+                        await queryClient.invalidateQueries({ queryKey: ["profile"] });
+                        toast.success(`${name.name} is now your active platform identity.`); 
                       }}
                     >
                       <Check className="h-4 w-4" />
