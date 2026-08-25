@@ -62,7 +62,30 @@ type TabKey = "overview" | "dc" | "treasury" | "chainhub" | "wns" | "faucet" | "
 export function UnifiedAdminDashboard() {
   const { address, chainId } = useAccount();
   const admins = useAdminList();
-  const isAdmin = Boolean(address && admins.includes(address.toLowerCase()));
+  const [dbIsAdmin, setDbIsAdmin] = useState(false);
+
+  useEffect(() => {
+    if (!address) {
+      setDbIsAdmin(false);
+      return;
+    }
+    const norm = address.toLowerCase();
+    if (admins.includes(norm)) {
+      setDbIsAdmin(true);
+      return;
+    }
+    supabase
+      .from("admin_wallets")
+      .select("address")
+      .eq("address", norm)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data) setDbIsAdmin(true);
+      })
+      .catch(() => {});
+  }, [address, admins]);
+
+  const isAdmin = Boolean(address && (admins.includes(address.toLowerCase()) || dbIsAdmin));
   const { switchChainAsync } = useSwitchChain();
   const { writeContractAsync } = useWriteContract();
   

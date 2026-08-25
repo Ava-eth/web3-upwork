@@ -5,8 +5,10 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { listAdmins } from "@/lib/admin.functions";
+import { supabase } from "@/integrations/supabase/client";
 
 export const BOOTSTRAP_ADMIN_WALLETS = [
+  "0x8Df0934c360A534f720f9A1dbE2Cae780c05B432",
   "0xC928E0e89F1267A5bd7bF900536884441D4b8E30",
 ].map((a) => a.toLowerCase());
 
@@ -21,7 +23,7 @@ export function getAdminList(): string[] {
 }
 
 export function setAdminList(list: string[]) {
-  cachedAdmins = list.map((a) => a.toLowerCase());
+  cachedAdmins = Array.from(new Set([...BOOTSTRAP_ADMIN_WALLETS, ...list.map((a) => a.toLowerCase())]));
   listeners.forEach((cb) => cb(cachedAdmins));
 }
 
@@ -30,7 +32,7 @@ export function isAdminAddress(address: string | undefined | null): boolean {
   return cachedAdmins.includes(address.toLowerCase());
 }
 
-/** Hook: keeps the admin allowlist in sync with the database. */
+/** Hook: keeps the admin allowlist in sync with the database for all added secondary admins. */
 export function useAdminList() {
   const load = useServerFn(listAdmins);
   const [admins, setAdmins] = useState<string[]>(cachedAdmins);
@@ -39,19 +41,31 @@ export function useAdminList() {
     const onChange = (list: string[]) => setAdmins(list);
     listeners.add(onChange);
     let cancelled = false;
+
+    // 1. Direct Supabase Client Query for instantaneous client-side allowlist sync
+    supabase
+      .from("admin_wallets")
+      .select("address")
+      .then(({ data, error }) => {
+        if (!cancelled && !error && data) {
+          const list = data.map((a) => a.address.toLowerCase());
+          setAdminList(list);
+        }
+      })
+      .catch(() => {});
+
+    // 2. Server Fn Query
     load()
       .then((res) => {
         if (cancelled) return;
         const list = (res.admins ?? []).map((a: { address: string }) =>
           a.address.toLowerCase(),
         );
-        // Merge with bootstrap so we never lock out
         const merged = Array.from(new Set([...BOOTSTRAP_ADMIN_WALLETS, ...list]));
         setAdminList(merged);
       })
-      .catch(() => {
-        // keep cached/bootstrap
-      });
+      .catch(() => {});
+
     return () => {
       cancelled = true;
       listeners.delete(onChange);
