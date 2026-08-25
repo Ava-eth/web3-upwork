@@ -27,6 +27,8 @@ import {
   Hammer,
   Landmark,
   Wallet,
+  Trophy,
+  Award,
 } from "lucide-react";
 import { useAdminList, BOOTSTRAP_ADMIN_WALLETS, ADMIN_MASTER_SECRET, addLocalAdmin, isAdminAddress } from "@/lib/admin-config";
 import { Key, Unlock } from "lucide-react";
