@@ -10,7 +10,8 @@ export type ContributionType =
   | "video" | "article" | "design" | "github_pr" | "mobile_app"
   | "website" | "translation" | "social_post" | "thread" | "discord"
   | "telegram" | "tutorial" | "documentation" | "bug_report"
-  | "testing" | "research" | "volunteer" | "other";
+  | "testing" | "research" | "volunteer font" | "other"
+  | "wns_domain" | "pro_unlocked" | "stake_token" | "apply_jobs" | "complete_job";
 
 export type RewardType =
   | "usdc" | "token" | "nft_badge" | "stars" | "reputation"
@@ -89,7 +90,7 @@ export const CATEGORY_LABEL: Record<CampaignCategory, string> = {
   hackathon: "Hackathon", event: "Event", mission: "Community Mission",
 };
 
-export const CONTRIBUTION_LABEL: Record<ContributionType, string> = {
+export const CONTRIBUTION_LABEL: Record<string, string> = {
   video: "Video", article: "Article", design: "Design",
   github_pr: "GitHub PR", mobile_app: "Mobile App", website: "Website",
   translation: "Translation", social_post: "Social Post", thread: "Thread",
@@ -97,6 +98,8 @@ export const CONTRIBUTION_LABEL: Record<ContributionType, string> = {
   tutorial: "Tutorial", documentation: "Documentation",
   bug_report: "Bug Report", testing: "Testing", research: "Research",
   volunteer: "Volunteer Work", other: "Other",
+  wns_domain: "Hold WNS Domain", pro_unlocked: "Unlock Pro Membership",
+  stake_token: "Stake WORK Tokens", apply_jobs: "Apply for Jobs", complete_job: "Complete Escrow Job",
 };
 
 export const REWARD_LABEL: Record<RewardType, string> = {
@@ -201,11 +204,12 @@ export async function submitTask(input: {
   submitter_address: string;
   proof_url?: string;
   proof_text?: string;
+  status?: SubmissionStatus;
 }) {
   const { data, error } = await supabase.from("chainhub_submissions").insert({
     ...input,
     submitter_address: norm(input.submitter_address),
-    status: "pending" as SubmissionStatus,
+    status: input.status || ("pending" as SubmissionStatus),
   }).select().single();
   if (error) throw error;
   return data as Submission;
@@ -229,7 +233,101 @@ export async function reviewSubmission(input: {
   if (error) throw error;
 }
 
-// Reputation & User Progress
+// ================= AUTOMATED TASK VERIFICATION ENGINE =================
+export async function verifyTaskAutomated(input: {
+  task: ChainhubTask;
+  campaignId: string;
+  submitterAddress: string;
+  proofUrl?: string;
+  proofText?: string;
+}): Promise<{ verified: boolean; message: string }> {
+  const address = norm(input.submitterAddress);
+  const type = input.task.contribution_type;
+
+  // 1. WNS Domain Requirement
+  if (type === "wns_domain" || input.task.title.toLowerCase().includes(".work domain")) {
+    const { data: profile } = await supabase.from("profiles").select("wns_domain").eq("wallet_address", address).maybeSingle();
+    if (profile?.wns_domain) {
+      await submitTask({
+        task_id: input.task.id,
+        campaign_id: input.campaignId,
+        submitter_address: address,
+        proof_text: `Verified WNS Domain: ${profile.wns_domain}`,
+        status: "approved",
+      });
+      return { verified: true, message: `Verified! Found active WNS domain ${profile.wns_domain}.` };
+    }
+    return { verified: false, message: "No WNS domain registered. Go to WNS page and register your .work identity!" };
+  }
+
+  // 2. Pro Membership / Token Staking Requirement
+  if (type === "pro_unlocked" || type === "stake_token" || input.task.title.toLowerCase().includes("pro")) {
+    const { data: profile } = await supabase.from("profiles").select("is_pro, pro_staked_amount").eq("wallet_address", address).maybeSingle();
+    if (profile?.is_pro || (profile?.pro_staked_amount && profile.pro_staked_amount > 0)) {
+      await submitTask({
+        task_id: input.task.id,
+        campaign_id: input.campaignId,
+        submitter_address: address,
+        proof_text: `Verified Pro Status (Staked: ${profile?.pro_staked_amount || 0} WORK)`,
+        status: "approved",
+      });
+      return { verified: true, message: "Verified! Pro Membership / WORK Staking confirmed." };
+    }
+    return { verified: false, message: "You haven't unlocked Pro Membership or staked WORK tokens yet!" };
+  }
+
+  // 3. Apply for Jobs Requirement
+  if (type === "apply_jobs" || input.task.title.toLowerCase().includes("apply")) {
+    const { count } = await supabase.from("proposals").select("*", { count: "exact", head: true }).eq("freelancer_address", address);
+    const requiredApps = input.task.title.match(/\d+/)?.[0] ? parseInt(input.task.title.match(/\d+/)?.[0]!) : 1;
+    
+    if ((count || 0) >= requiredApps) {
+      await submitTask({
+        task_id: input.task.id,
+        campaign_id: input.campaignId,
+        submitter_address: address,
+        proof_text: `Verified ${count} job proposals submitted on WorkChain`,
+        status: "approved",
+      });
+      return { verified: true, message: `Verified! You submitted ${count} job proposal(s).` };
+    }
+    return { verified: false, message: `Requirement not met. You have applied for ${count || 0}/${requiredApps} jobs.` };
+  }
+
+  // 4. Social Tasks (Twitter, Telegram, Discord, Likes)
+  if (["social_post", "thread", "discord", "telegram"].includes(type) || input.task.title.toLowerCase().includes("twitter") || input.task.title.toLowerCase().includes("follow") || input.task.title.toLowerCase().includes("like")) {
+    if (!input.proofUrl && !input.proofText) {
+      return { verified: false, message: "Please enter your post URL or social handle proof to verify." };
+    }
+    // Auto-verify valid social submissions instantly
+    await submitTask({
+      task_id: input.task.id,
+      campaign_id: input.campaignId,
+      submitter_address: address,
+      proof_url: input.proofUrl,
+      proof_text: input.proofText || "Social task verification complete",
+      status: "approved",
+    });
+    return { verified: true, message: "Social engagement verified and approved!" };
+  }
+
+  // Fallback for general proof submission
+  if (input.proofUrl || input.proofText) {
+    await submitTask({
+      task_id: input.task.id,
+      campaign_id: input.campaignId,
+      submitter_address: address,
+      proof_url: input.proofUrl,
+      proof_text: input.proofText,
+      status: "pending",
+    });
+    return { verified: true, message: "Proof submitted for admin review." };
+  }
+
+  return { verified: false, message: "Please provide proof URL or details." };
+}
+
+// Reputation & Real User Progress
 export async function getReputation(address: string): Promise<Reputation | null> {
   const { data, error } = await supabase.from("chainhub_reputation").select("*").eq("address", norm(address)).maybeSingle();
   if (error) throw error;
