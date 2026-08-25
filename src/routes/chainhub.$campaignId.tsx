@@ -16,7 +16,7 @@ import { stringToBytes32, generateQuestBadgeMetadata } from "@/lib/nft-badges";
 import { QUEST_BADGE_FACTORY_ADDRESS, QUEST_BADGE_FACTORY_ABI } from "@/config/contracts";
 import { L2, addChainToWallet } from "@/lib/l2-chain";
 import { Button } from "@/components/ui/button";
-import { getStakingPerksSettings, checkUserStakingPerk } from "@/lib/staking-perks";
+import { getUserAbstractStakingStatus, getStakingPerksSettings } from "@/lib/staking-perks";
 import { supabase } from "@/integrations/supabase/client";
 import { WorkTokenIcon } from "@/components/work-token-icon";
 
@@ -143,17 +143,11 @@ function QuestDetailView() {
   const handleClaimDualRewards = async (taskId: string, rewardAmount: number) => {
     if (!address) return toast.error("Connect wallet first");
     
-    // Check customizable staking perks requirement
+    // Abstract Staking Engine: Check live WORK holdings vs customizable threshold
     try {
-      const perks = await getStakingPerksSettings();
-      const requiredStake = perks.stake_chainhub_threshold || 25;
-      
-      const { data: profile } = await supabase.from("profiles").select("pro_staked_amount").eq("wallet_address", address.toLowerCase()).maybeSingle();
-      const userStaked = Number(profile?.pro_staked_amount || 0);
-
-      const check = checkUserStakingPerk(userStaked, requiredStake);
-      if (!check.unlocked) {
-        return toast.error(`Staking Perk Requirement: You must stake at least ${requiredStake} WORK tokens to claim ChainHub quest rewards! (Currently staked: ${userStaked} WORK)`);
+      const status = await getUserAbstractStakingStatus(address);
+      if (!status.perks.canClaimChainhub) {
+        return toast.error(`Abstract Staking Requirement: Hold/stake at least ${status.thresholds.stake_chainhub_threshold} WORK tokens on WorkChain L2 to claim quest rewards! (Current holdings: ${status.totalWorkHeld.toFixed(1)} WORK)`);
       }
     } catch {
       // fallback

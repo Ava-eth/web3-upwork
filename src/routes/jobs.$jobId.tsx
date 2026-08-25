@@ -16,8 +16,7 @@ import { openWalletError } from "@/components/wallet-error-modal";
 import { RoleNotice } from "@/components/role-notice";
 import { useAccountRole } from "@/hooks/use-account-role";
 import { useServerFn } from "@tanstack/react-start";
-import { applyToJob, applyCost } from "@/lib/wallet.functions";
-import { getStakingPerksSettings, checkUserStakingPerk } from "@/lib/staking-perks";
+import { getUserAbstractStakingStatus } from "@/lib/staking-perks";
 import { supabase } from "@/integrations/supabase/client";
 
 
@@ -111,17 +110,11 @@ function JobDetailPage() {
       return;
     }
 
-    // Check customizable staking perks threshold for job applications
+    // Abstract Staking Engine: Check live WORK holdings vs customizable threshold
     try {
-      const perks = await getStakingPerksSettings();
-      const requiredStake = perks.stake_apply_jobs_threshold || 50;
-
-      const { data: profile } = await supabase.from("profiles").select("pro_staked_amount").eq("wallet_address", address.toLowerCase()).maybeSingle();
-      const userStaked = Number(profile?.pro_staked_amount || 0);
-
-      const check = checkUserStakingPerk(userStaked, requiredStake);
-      if (!check.unlocked) {
-        setError(`Staking Perk Requirement: You must stake at least ${requiredStake} WORK tokens to unlock job application proposals! (Currently staked: ${userStaked} WORK)`);
+      const status = await getUserAbstractStakingStatus(address);
+      if (!status.perks.canApplyJobs) {
+        setError(`Abstract Staking Requirement: Hold/stake at least ${status.thresholds.stake_apply_jobs_threshold} WORK tokens on WorkChain L2 to unlock job application proposals! (Current holdings: ${status.totalWorkHeld.toFixed(1)} WORK)`);
         return;
       }
     } catch {

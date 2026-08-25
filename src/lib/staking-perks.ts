@@ -1,4 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
+import { l2Client } from "./l2-chain";
+import { formatEther, getAddress } from "viem";
 
 export interface StakingPerksSettings {
   stake_apply_jobs_threshold: number;
@@ -13,6 +15,17 @@ export const DEFAULT_STAKING_PERKS: StakingPerksSettings = {
   stake_pro_threshold: 500,
   stake_chainhub_threshold: 25,
 };
+
+export interface AbstractStakingStatus {
+  totalWorkHeld: number;
+  perks: {
+    canApplyJobs: boolean;
+    canAccessKyc: boolean;
+    isPro: boolean;
+    canClaimChainhub: boolean;
+  };
+  thresholds: StakingPerksSettings;
+}
 
 /** Get current customizable staking perks thresholds from Supabase / cache */
 export async function getStakingPerksSettings(): Promise<StakingPerksSettings> {
@@ -50,7 +63,71 @@ export async function updateStakingPerksSettings(newSettings: Partial<StakingPer
   }
 }
 
-/** Verify if user has staked enough WORK for a specific perk */
+/**
+ * Abstract Staking Engine:
+ * Fetches user's live WorkChain L2 WORK holdings + DB profile stake,
+ * and automatically unlocks all platform perks upon login!
+ */
+export async function getUserAbstractStakingStatus(userAddress: string): Promise<AbstractStakingStatus> {
+  if (!userAddress) {
+    return {
+      totalWorkHeld: 0,
+      perks: { canApplyJobs: false, canAccessKyc: false, isPro: false, canClaimChainhub: false },
+      thresholds: DEFAULT_STAKING_PERKS,
+    };
+  }
+
+  const thresholds = await getStakingPerksSettings();
+
+  // 1. Read live WORK balance on WorkChain L2
+  let l2BalanceWork = 0;
+  try {
+    const balanceWei = await l2Client.getBalance({ address: getAddress(userAddress) });
+    l2BalanceWork = Number(formatEther(balanceWei));
+  } catch (err) {
+    console.warn("Failed to fetch L2 balance for abstract staking:", err);
+  }
+
+  // 2. Read recorded pro_staked_amount from profile DB
+  let dbStakedWork = 0;
+  try {
+    const { data } = await supabase
+      .from("profiles")
+      .select("pro_staked_amount")
+      .eq("wallet_address", userAddress.toLowerCase())
+      .maybeSingle();
+    dbStakedWork = Number(data?.pro_staked_amount || 0);
+  } catch (err) {
+    console.warn("Failed to fetch profile for abstract staking:", err);
+  }
+
+  // Abstract Staking: Total WORK held/committed by user
+  const totalWorkHeld = Math.max(l2BalanceWork, dbStakedWork);
+
+  const perks = {
+    canApplyJobs: totalWorkHeld >= thresholds.stake_apply_jobs_threshold,
+    canAccessKyc: totalWorkHeld >= thresholds.stake_kyc_threshold,
+    isPro: totalWorkHeld >= thresholds.stake_pro_threshold,
+    canClaimChainhub: totalWorkHeld >= thresholds.stake_chainhub_threshold,
+  };
+
+  // Sync is_pro status to DB profile if Pro threshold met
+  if (perks.isPro) {
+    supabase
+      .from("profiles")
+      .update({ is_pro: true, updated_at: new Date().toISOString() })
+      .eq("wallet_address", userAddress.toLowerCase())
+      .then(() => {});
+  }
+
+  return {
+    totalWorkHeld,
+    perks,
+    thresholds,
+  };
+}
+
+/** Verify if user has staked/held enough WORK for a specific perk */
 export function checkUserStakingPerk(
   stakedAmount: number,
   requiredThreshold: number
