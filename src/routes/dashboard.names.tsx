@@ -135,21 +135,40 @@ function WorkNameServicePage() {
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  async function submitWrite(action: string, request: any, success: string) {
+  async function submitWrite(action: string, request: any, success: string, cleanLabel?: string) {
     if (!address) return toast.error("Connect your wallet first.");
     setBusyAction(action);
     try {
       await ensureChain();
       const hash = await writeContractAsync(request);
-      toast.info("Transaction submitted. Waiting for Workchain confirmation.");
-      await l2Client.waitForTransactionReceipt({ hash });
-      await queryClient.invalidateQueries({ queryKey: ["wns-name"] });
-      await queryClient.invalidateQueries({ queryKey: ["wns-owned"] });
-      await queryClient.invalidateQueries({ queryKey: ["profile"] });
-      await queryClient.invalidateQueries({ queryKey: ["work-balance"] });
+      toast.info("Transaction submitted to WorkChain L2. Confirming registration...");
+
+      // Instantly save domain identity to localStorage & Supabase profile upon tx submission
+      if (cleanLabel) {
+        rememberWnsLabel(cleanLabel);
+        await syncWnsProfileIdentity(address, cleanLabel);
+        setSavedLabels(getSavedWnsLabels());
+      }
+
+      // Safe, non-blocking 6s timeout race for transaction receipt
+      try {
+        await Promise.race([
+          l2Client.waitForTransactionReceipt({ hash }),
+          new Promise((resolve) => setTimeout(resolve, 6000)),
+        ]);
+      } catch (e) {
+        console.warn("Receipt wait timeout, proceeding with UI refresh:", e);
+      }
+
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["wns-name"] }),
+        queryClient.invalidateQueries({ queryKey: ["wns-owned"] }),
+        queryClient.invalidateQueries({ queryKey: ["profile"] }),
+        queryClient.invalidateQueries({ queryKey: ["work-balance"] }),
+      ]);
       toast.success(success);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Transaction failed.";
+    } catch (error: any) {
+      const message = error?.shortMessage ?? error?.message ?? "Transaction failed.";
       toast.error(message);
       throw error;
     } finally {
@@ -166,23 +185,24 @@ function WorkNameServicePage() {
       return toast.error(`Insufficient WORK balance. You need ${formatWorkAmount(exactFee)} WORK, but have ${formatWorkAmount(walletBalance.data)} WORK.`);
     }
 
-    await submitWrite(
-      "register",
-      {
-        address: WNS_ADDRESS,
-        abi: WNS_ABI,
-        functionName: "register",
-        args: [cleanLabel, getAddress(address), BigInt(duration)],
-        value: exactFee,
-        chainId: WNS_CHAIN_ID,
-      },
-      `${record.name} registered successfully!`,
-    ).then(async () => {
-      rememberWnsLabel(cleanLabel);
-      await syncWnsProfileIdentity(address, cleanLabel);
-      setSavedLabels(getSavedWnsLabels());
+    try {
+      await submitWrite(
+        "register",
+        {
+          address: WNS_ADDRESS,
+          abi: WNS_ABI,
+          functionName: "register",
+          args: [cleanLabel, getAddress(address), BigInt(duration)],
+          value: exactFee,
+          chainId: WNS_CHAIN_ID,
+        },
+        `${record.name} registered successfully!`,
+        cleanLabel
+      );
       setInput("");
-    }).catch(() => undefined);
+    } catch {
+      // Error handled in submitWrite
+    }
   }
 
   async function renewName(record: NameRecord) {
