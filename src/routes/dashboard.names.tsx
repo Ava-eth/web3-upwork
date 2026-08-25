@@ -72,6 +72,8 @@ function WorkNameServicePage() {
     queryFn: () => lookupName(normalizedInput),
     enabled: shouldSearch,
     retry: false,
+  });
+
   const walletBalance = useQuery({
     queryKey: ["work-balance", address],
     queryFn: async () => (address ? await l2Client.getBalance({ address: getAddress(address) }) : 0n),
