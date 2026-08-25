@@ -11,7 +11,7 @@ import { l2Client, L2, assertContractDeployed, ContractUnavailableError } from "
 const env = (typeof import.meta !== "undefined" ? import.meta.env : {}) as Record<string, string | undefined>;
 
 export const WNS_ADDRESS = (env["VITE_WNS_ADDRESS"] ??
-  "0x94ECbdB9E0fFE594C0151ed896D40CA9AEB76015") as Address;
+  "0x7FB890779965F0131c31691060010A92492EC918") as Address;
 
 export const WNS_TLD = "work";
 export const MIN_DURATION_SECONDS = 30 * 24 * 60 * 60;
