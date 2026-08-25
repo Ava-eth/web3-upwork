@@ -186,9 +186,20 @@ function JobDetailPage() {
                 </Link>
               </div>
             </div>
-            <div className="text-right">
-              <div className="text-3xl font-black">${Number(job.budget_usdc).toLocaleString()}</div>
-              <div className="text-xs text-muted-foreground">USDC budget</div>
+            <div className="text-right flex flex-col items-end gap-3">
+              <div>
+                <div className="text-3xl font-black">${Number(job.budget_usdc).toLocaleString()}</div>
+                <div className="text-xs text-muted-foreground">USDC budget</div>
+              </div>
+              {!isOwner && job.status === "open" && (
+                <Link
+                  to="/jobs/$jobId/apply"
+                  params={{ jobId: job.id }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-foreground text-background px-5 py-2.5 text-sm font-bold shadow-md transition hover:-translate-y-px hover:shadow-lg"
+                >
+                  Apply Now →
+                </Link>
+              )}
             </div>
           </div>
 

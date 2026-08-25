@@ -108,13 +108,18 @@ export function ResponsiveJobCard({ job }: ResponsiveJobCardProps) {
             </div>
           </div>
 
-          {/* Experience Level */}
-          {job.experience_level && (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <TrendingUp className="w-4 h-4 text-primary" />
-              <span className="capitalize font-semibold text-foreground">{job.experience_level}</span>
-            </div>
-          )}
+          {/* Experience Level & Apply CTA */}
+          <div className="flex items-center gap-3">
+            {job.experience_level && (
+              <div className="hidden sm:flex items-center gap-2 text-sm text-muted-foreground">
+                <TrendingUp className="w-4 h-4 text-primary" />
+                <span className="capitalize font-semibold text-foreground">{job.experience_level}</span>
+              </div>
+            )}
+            <span className="inline-flex items-center gap-1 rounded-xl bg-foreground text-background px-4 py-2 text-xs font-bold shadow-sm transition group-hover:bg-primary group-hover:text-primary-foreground">
+              Apply Now →
+            </span>
+          </div>
         </div>
 
         {/* Mobile-only quick stats */}
