@@ -66,6 +66,8 @@ export function UnifiedAdminDashboard() {
   const admins = useAdminList();
   const [dbIsAdmin, setDbIsAdmin] = useState(false);
   const [checkingAdmin, setCheckingAdmin] = useState(true);
+  const [passphrase, setPassphrase] = useState("");
+  const [showPassModal, setShowPassModal] = useState(false);
 
   useEffect(() => {
     if (!address) {
@@ -168,9 +170,6 @@ export function UnifiedAdminDashboard() {
       </div>
     );
   }
-
-  const [passphrase, setPassphrase] = useState("");
-  const [showPassModal, setShowPassModal] = useState(false);
 
   const handleUnlockPassphrase = (e: React.FormEvent) => {
     e.preventDefault();
