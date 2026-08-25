@@ -3,23 +3,24 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useAccount } from "wagmi";
 import {
   BookOpen, Wallet, Shield, Coins, Gavel, Trophy, Layers, Users, ArrowRight,
+  Fingerprint, Navigation, Globe, CheckCircle2, Lock, Cpu
 } from "lucide-react";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 
 export const Route = createFileRoute("/docs")({
   head: () => ({
     meta: [
-      { title: "Docs — How WorkChain works" },
+      { title: "Protocol Documentation — WORK CHAIN" },
       {
         name: "description",
         content:
-          "Protocol documentation for WorkChain: accounts, escrow, WORK bonds, staking tiers, appeals, reputation attestations and the L2 settlement layer.",
+          "Official technical documentation for WORK CHAIN: WorkChain L2 OP Stack rollup, WorkEscrowFactory smart contracts, WNS .work sovereign identity, 3-step Humanity Check, and Geolocation Errands.",
       },
-      { property: "og:title", content: "Docs — How WorkChain works" },
+      { property: "og:title", content: "Protocol Documentation — WORK CHAIN" },
       {
         property: "og:description",
         content:
-          "Accounts, escrow, WORK bonds, staking tiers, appeals, reputation and the WorkChain L2 settlement layer.",
+          "WorkChain L2 rollup architecture, smart contract escrow, sovereign WNS names, staking perks, and tamper-evident video proof.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -32,131 +33,144 @@ export const Route = createFileRoute("/docs")({
 
 const SECTIONS = [
   {
-    id: "accounts",
-    icon: Users,
-    title: "Accounts & identity",
+    id: "architecture",
+    icon: Layers,
+    title: "WorkChain L2 Architecture",
     body: [
-      "Connecting a wallet is sign-in. On first connect you pick an account type: freelancer, client (organisation) or anonymous.",
-      "Freelancers apply for work and cannot post jobs. Clients post jobs, run an organisation workspace (projects, team, builders, contacts) and hire.",
-      "Anonymous accounts are premium-only. They hire without KYC and can only post jobs after depositing escrow funds up front.",
-      "Setting a username replaces your address across the product; your address stays visible as a secondary identifier.",
-    ],
-  },
-  {
-    id: "wallet",
-    icon: Wallet,
-    title: "In-app wallet",
-    body: [
-      "Every account gets a custodial ERC-20 account managed by the protocol. You may also link a wallet you already own.",
-      "Only settlement-layer assets can be deposited. Balances are credited against an on-chain deposit transaction hash.",
-      "The in-app wallet is used to buy WORK and to pay application bonds and gas. Gas is a flat 0.25 WORK per custodial action.",
-    ],
-  },
-  {
-    id: "work",
-    icon: Coins,
-    title: "WORK token & application bonds",
-    body: [
-      "WORK is the network's work-unit token, priced at $0.10 during bootstrap. Buy it on Get WORK by swapping any settlement asset, or claim 1 WORK per day per wallet/IP on Sepolia testnet.",
-      "Free accounts pay a 5 WORK bond plus 0.25 WORK gas per application.",
-      "1,000+ WORK staked: 2.5 WORK bond plus gas. 2,000+ WORK staked: 2.5 WORK bond, refundable. Pro or 3,000+ WORK staked: no bond, gas only.",
-      "Bonds exist to price spam out of the marketplace, not to tax work.",
+      "WorkChain is a dedicated Ethereum Layer-2 rollup (Chain ID: 1114) engineered specifically for trustless global hiring, on-chain escrow settlements, and decentralized task execution.",
+      "The network operates with WORK as its native gas and settlement asset. Transactions achieve sub-second block times with deterministic finality, settling cryptographic state roots to Ethereum Layer-1.",
+      "Every contract event, escrow lock, milestone transition, and reputation attestation is recorded directly on-chain with immutable auditability.",
     ],
   },
   {
     id: "escrow",
     icon: Shield,
-    title: "Escrow lifecycle",
+    title: "Smart Contract Escrow (WorkEscrowFactory)",
     body: [
-      "Contracts move through a strict state machine: created → funded → in progress → submitted → approved → released.",
-      "A client funds escrow before a freelancer starts. Submitted work can be approved or sent back for revision.",
-      "Release settles the contract and unlocks a verified review for both sides. Every transition is written to an immutable escrow event log.",
+      "All jobs and freelance contracts are governed by the canonical WorkEscrowFactory smart contract deployed on WorkChain L2.",
+      "The escrow lifecycle enforces a deterministic state machine: Created → Funded → In Progress → Submitted → Approved → Released.",
+      "Funds are locked on-chain by the hiring client at contract start. Upon milestone completion and client approval, the escrow releases funds directly to the freelancer's wallet without intermediary custody.",
+      "In the event of an unresolved dispute, either party can trigger arbitration, locking funds until resolved by decentralized review.",
     ],
   },
   {
-    id: "appeals",
-    icon: Gavel,
-    title: "Appeals & the contract room",
+    id: "humanity",
+    icon: Fingerprint,
+    title: "Sovereign Identity & 3-Step Humanity Check",
     body: [
-      "Each contract has a private room shared by the client and the assigned freelancer only.",
-      "Opening an appeal freezes the escrow in a disputed state and adds a protocol reviewer to the same thread — no side channels.",
-      "Both parties submit evidence. A reviewer resolves with a split between client refund and freelancer payment.",
+      "WORK CHAIN replaces fragmented Web2 identities with sovereign on-chain identity through the Work Name Service (WNS .work domains).",
+      "To combat sybil attacks and bot spam, freelancers achieve Verified status through the 3-Step Humanity Check:",
+      "1. Own a .work Domain: Register and bind a sovereign WNS domain name to your wallet.",
+      "2. Stake WORK Tokens: Hold or stake WORK tokens on WorkChain L2 to unlock KYC threshold access and prove economic commitment.",
+      "3. Complete Cryptographic Attestation: Issue a wallet-bound, privacy-preserving cryptographic identity attestation (EIP-191).",
     ],
   },
   {
-    id: "reputation",
+    id: "staking",
+    icon: Coins,
+    title: "Abstract Staking & Network Perks",
+    body: [
+      "The Abstract Staking Engine dynamically reads your live WorkChain L2 WORK holdings and staked balances to automatically unlock platform tiers without manual locking lockups.",
+      "• 50+ WORK Held: Unlocks job application proposals and freelancer bidding rights.",
+      "• 100+ WORK Held: Unlocks the KYC verification gateway and Humanity Check attestation.",
+      "• 500+ WORK Held (Pro Tier): 0% job posting fees, zero proposal bond deduction, priority marketplace discovery, and anonymous burner chat.",
+      "Application bonds are burned and shared with token stakers, creating a continuous deflationary loop that penalizes spam while rewarding active participants.",
+    ],
+  },
+  {
+    id: "errands",
+    icon: Navigation,
+    title: "Errands & Geolocation Marketplace",
+    body: [
+      "Errands enable real-world, time-sensitive physical tasks backed by on-chain smart contract escrow.",
+      "• Proximity Verification: Runners accept errands based on browser GPS telemetry, requiring verified location check-in (<= 500m) at the destination.",
+      "• Anti-Fraud & VPN Shield: Built-in fraud detection checks for active datacenter proxies, timezone mismatches, and synthetic GPS spoofing.",
+      "• Tamper-Evident Video Log: During errand execution, the runner records a continuous local video log. An on-device Web Crypto SHA-256 hash is generated and anchored on-chain.",
+      "• Dual-Confirmation & 24h Auto-Release: Both parties confirm delivery for instant settlement. If the requester does not respond within 24 hours of video hash submission, funds auto-release to the runner.",
+      "• Anonymous Burner Chat: Premium staked users access zero-persistence ephemeral burner chat rooms for coordinating delivery details.",
+    ],
+  },
+  {
+    id: "chainhub",
     icon: Trophy,
-    title: "Reputation & reviews",
+    title: "ChainHub Quests & On-Chain Badges",
     body: [
-      "Reputation is computed from settled contracts, review scores, stake and ChainHub contributions, and maps to a badge tier.",
-      "A review is only marked verified when the job it refers to actually settled through funded escrow.",
-      "ChainHub campaigns let organisations publish quests; contributors earn XP that feeds the same reputation surface.",
+      "ChainHub provides decentralized developer and ecosystem contribution quests.",
+      "Participants complete verified technical milestones (deployments, contract interactions, open-source commits) to earn native WORK rewards and soulbound NFT badges minted via the NFTBadgeFactory.",
+      "Earned XP feeds directly into your on-chain reputation score, increasing contract matching priority across the WORK CHAIN marketplace.",
     ],
   },
   {
-    id: "chain",
-    icon: Layers,
-    title: "WorkChain L2",
+    id: "wallets",
+    icon: Wallet,
+    title: "Dual-Wallet Infrastructure",
     body: [
-      "WorkChain is an OP Stack rollup settling to Ethereum. Escrow, bonds and attestations are designed to migrate on-chain without changing the product surface.",
-      "The Chain section exposes network status, an explorer, a bridge and validators. Until a deployment is configured, those pages show a clearly labelled unconfigured state instead of fake data.",
+      "WORK CHAIN supports both external Web3 wallets (MetaMask, Rainbow, Coinbase Wallet, Rabby, WalletConnect) and secure in-app custodial accounts.",
+      "You can link existing hardware and mobile wallets or use the in-app fast execution wallet for seamless micro-gas execution and automated bond handling.",
     ],
   },
 ];
 
 function DocsPage() {
   const { address } = useAccount();
-  
+
   return (
     <ResponsiveLayout>
-      <div className="border-b border-border bg-muted/30">
+      {/* Header Banner */}
+      <div className="border-b border-border bg-muted/20">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 py-14">
-          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1 text-xs font-bold uppercase tracking-wider">
-            <BookOpen className="h-3.5 w-3.5" /> Documentation
+          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-primary">
+            <BookOpen className="h-3.5 w-3.5" /> Protocol Architecture
           </div>
-          <h1 className="mt-4 font-display font-black text-4xl md:text-5xl tracking-tight">
-            How WorkChain works
+          <h1 className="mt-4 font-display font-black text-3xl sm:text-5xl tracking-tight text-foreground">
+            How WORK CHAIN Operates
           </h1>
-          <p className="mt-3 max-w-2xl text-muted-foreground">
-            The protocol in plain terms — accounts, money, disputes and settlement.
-            Everything here matches what the app actually enforces.
+          <p className="mt-3 max-w-3xl text-sm sm:text-base text-muted-foreground leading-relaxed">
+            The decentralized infrastructure for Web3 hiring, native L2 smart contract escrow, sovereign WNS identity, and tamper-evident proof systems.
           </p>
         </div>
       </div>
 
+      {/* Docs Body Grid */}
       <div className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
-        <div className="grid lg:grid-cols-[220px_1fr] gap-10">
+        <div className="grid lg:grid-cols-[240px_1fr] gap-10">
+          
+          {/* Sticky Navigation Sidebar */}
           <aside className="lg:sticky lg:top-24 h-max">
-            <nav className="rounded-2xl border border-border bg-card p-2">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2 px-3">
+              Navigation
+            </div>
+            <nav className="rounded-2xl border border-border bg-card p-2 space-y-1 shadow-sm">
               {SECTIONS.map((s) => (
                 <a
                   key={s.id}
                   href={`#${s.id}`}
-                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition"
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground transition"
                 >
-                  <s.icon className="h-4 w-4" />
-                  {s.title}
+                  <s.icon className="h-4 w-4 shrink-0 text-primary" />
+                  <span className="truncate">{s.title}</span>
                 </a>
               ))}
             </nav>
           </aside>
 
+          {/* Main Sections */}
           <div className="min-w-0 space-y-8">
             {SECTIONS.map((s) => (
               <section
                 key={s.id}
                 id={s.id}
-                className="scroll-mt-24 rounded-2xl border border-border bg-card p-6 sm:p-8"
+                className="scroll-mt-24 rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-sm hover:border-primary/40 transition"
               >
                 <div className="flex items-center gap-3">
-                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-muted">
-                    <s.icon className="h-4 w-4" />
+                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <s.icon className="h-5 w-5" />
                   </span>
-                  <h2 className="font-display font-black text-2xl tracking-tight">{s.title}</h2>
+                  <h2 className="font-display font-black text-xl sm:text-2xl tracking-tight text-foreground">{s.title}</h2>
                 </div>
-                <div className="mt-4 space-y-3">
-                  {s.body.map((p) => (
-                    <p key={p} className="text-sm leading-relaxed text-muted-foreground">
+                <div className="mt-5 space-y-3">
+                  {s.body.map((p, idx) => (
+                    <p key={idx} className="text-sm leading-relaxed text-muted-foreground font-normal">
                       {p}
                     </p>
                   ))}
@@ -164,18 +178,31 @@ function DocsPage() {
               </section>
             ))}
 
-            <div className="rounded-2xl border border-border bg-foreground text-background p-6 sm:p-8">
-              <h2 className="font-display font-black text-2xl tracking-tight">Ready to start?</h2>
-              <p className="mt-2 text-sm opacity-80">
-                Open the app, pick an account type and fund your in-app wallet.
+            {/* Quick Action Footer */}
+            <div className="rounded-2xl border border-border bg-foreground text-background p-6 sm:p-8 shadow-lg">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider opacity-80 mb-1">
+                <Cpu className="h-4 w-4" /> Ready to Build
+              </div>
+              <h2 className="font-display font-black text-2xl tracking-tight">Enter the WorkChain Ecosystem</h2>
+              <p className="mt-2 text-sm opacity-85 max-w-xl leading-relaxed">
+                Connect your wallet, verify your sovereign .work identity, and begin hiring or taking on on-chain escrow work.
               </p>
-              <HostLink
-                to="/dashboard"
-                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-background text-foreground px-4 py-2 text-sm font-bold hover:-translate-y-px transition"
-              >
-                {address ? 'Dashboard' : 'Launch app'} <ArrowRight className="h-4 w-4" />
-              </HostLink>
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <HostLink
+                  to="/dashboard"
+                  className="inline-flex items-center gap-2 rounded-xl bg-background text-foreground px-5 py-2.5 text-xs font-black uppercase tracking-wider hover:-translate-y-px hover:shadow-md transition"
+                >
+                  {address ? "Open Dashboard" : "Launch App"} <ArrowRight className="h-4 w-4" />
+                </HostLink>
+                <Link
+                  to="/jobs"
+                  className="inline-flex items-center gap-2 rounded-xl border border-background/30 px-5 py-2.5 text-xs font-black uppercase tracking-wider text-background hover:bg-background/10 transition"
+                >
+                  Explore Jobs →
+                </Link>
+              </div>
             </div>
+
           </div>
         </div>
       </div>

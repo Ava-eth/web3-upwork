@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { ErrandVideoRecorder } from "@/components/errand-video-recorder";
 import { BurnerChat } from "@/components/burner-chat";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
@@ -94,22 +95,37 @@ function JobDetailPage() {
       setMessage("");
       setBid("");
       setError(null);
+      toast.success("Proposal submitted successfully!");
       qc.invalidateQueries({ queryKey: ["proposals", jobId] });
       qc.invalidateQueries({ queryKey: ["apply-cost", address, jobId] });
       qc.invalidateQueries({ queryKey: ["custodial-wallet", address] });
     },
-    onError: (e: Error) => setError(e.message),
+    onError: (e: Error) => {
+      setError(e.message);
+      toast.error(e.message, { duration: 5000 });
+    },
   });
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isConnected || !address) {
+      toast.error("Please connect your Web3 wallet first to apply for this job.");
       openWalletError();
       return;
     }
-    const bidNum = Number(bid);
+
+    if (!role.isFreelancer && !role.canApply) {
+      const roleMsg = "Only Freelancer accounts can submit proposals. Please switch or choose Freelancer in your dashboard.";
+      toast.error(roleMsg, { duration: 5000 });
+      setError(roleMsg);
+      return;
+    }
+
+    const bidNum = Number(bid || job?.budget_usdc || 0);
     if (!message.trim() || !Number.isFinite(bidNum) || bidNum < 0) {
-      setError("Please enter a message and a valid bid.");
+      const msg = "Please enter a message and a valid bid.";
+      toast.error(msg);
+      setError(msg);
       return;
     }
 
@@ -117,7 +133,9 @@ function JobDetailPage() {
     try {
       const status = await getUserAbstractStakingStatus(address);
       if (!status.perks.canApplyJobs) {
-        setError(`Abstract Staking Requirement: Hold/stake at least ${status.thresholds.stake_apply_jobs_threshold} WORK tokens on WorkChain L2 to unlock job application proposals! (Current holdings: ${status.totalWorkHeld.toFixed(1)} WORK)`);
+        const stakeMsg = `Humanity Level Check: You need to hold or stake at least ${status.thresholds.stake_apply_jobs_threshold} WORK tokens on WorkChain L2 to unlock job applications! (Current holdings: ${status.totalWorkHeld.toFixed(1)} WORK)`;
+        toast.error(stakeMsg, { duration: 6000 });
+        setError(stakeMsg);
         return;
       }
     } catch {

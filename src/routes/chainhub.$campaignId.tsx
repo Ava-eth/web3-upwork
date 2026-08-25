@@ -2,7 +2,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useAccount, useWriteContract, useSwitchChain } from "wagmi";
-import { ArrowLeft, Trophy, Clock, CheckCircle2, XCircle, Upload, Lock, ShieldCheck, Sparkles, Coins, RefreshCw, CheckCircle, Zap, Award } from "lucide-react";
+import { ArrowLeft, Trophy, Clock, CheckCircle2, XCircle, Upload, Lock, ShieldCheck, Target, Activity, Compass, Coins, RefreshCw, CheckCircle, Zap, Award } from "lucide-react";
 import { toast } from "sonner";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { UserConnectButton } from "@/components/wallet-error-modal";
@@ -264,7 +264,7 @@ function QuestDetailView() {
           {/* Tasks List */}
           <div className="space-y-4">
             <h2 className="text-xl font-black font-display text-foreground uppercase tracking-wide flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-primary" /> Quest Tasks & Objectives ({tasks.length})
+              <Target className="h-5 w-5 text-primary" /> Quest Tasks & Objectives ({tasks.length})
             </h2>
 
             {tasks.length === 0 ? (

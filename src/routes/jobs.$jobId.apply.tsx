@@ -61,25 +61,47 @@ function JobApplyPage() {
       qc.invalidateQueries({ queryKey: ["apply-cost", address, jobId] });
       navigate({ to: "/jobs/$jobId", params: { jobId } });
     },
-    onError: (e: Error) => setError(e.message),
+    onError: (e: Error) => {
+      setError(e.message);
+      toast.error(e.message, { duration: 5000 });
+    },
   });
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isConnected || !address) {
+      toast.error("Please connect your Web3 wallet first to apply for jobs.");
       openWalletError();
       return;
     }
+
+    if (!role.isFreelancer && !role.canApply) {
+      const roleMsg = "Only Freelancer accounts can submit proposals. Please switch or choose Freelancer in your dashboard.";
+      toast.error(roleMsg, {
+        action: { label: "Go to Dashboard", onClick: () => navigate({ to: "/dashboard" }) },
+        duration: 5000,
+      });
+      setError(roleMsg);
+      return;
+    }
+
     const bidNum = Number(bid || job?.budget_usdc || 0);
     if (!message.trim() || !Number.isFinite(bidNum) || bidNum < 0) {
-      setError("Please enter a valid cover message and bid amount.");
+      const msg = "Please enter a valid cover message and bid amount.";
+      toast.error(msg);
+      setError(msg);
       return;
     }
 
     try {
       const status = await getUserAbstractStakingStatus(address);
       if (!status.perks.canApplyJobs) {
-        setError(`Abstract Staking Requirement: Hold/stake at least ${status.thresholds.stake_apply_jobs_threshold} WORK tokens on WorkChain L2 to submit proposals! (Current holdings: ${status.totalWorkHeld.toFixed(1)} WORK)`);
+        const stakeMsg = `Humanity Level Check: You need to hold or stake at least ${status.thresholds.stake_apply_jobs_threshold} WORK tokens on WorkChain L2 to unlock job applications! (Current holdings: ${status.totalWorkHeld.toFixed(1)} WORK)`;
+        toast.error(stakeMsg, {
+          action: { label: "Stake WORK", onClick: () => navigate({ to: "/dashboard/staking" }) },
+          duration: 6000,
+        });
+        setError(stakeMsg);
         return;
       }
     } catch {

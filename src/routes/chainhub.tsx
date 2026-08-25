@@ -4,7 +4,7 @@ import { useState, useMemo } from "react";
 import { useAccount } from "wagmi";
 import {
   Search, Trophy, Shield, CheckCircle2, Clock, ArrowRight,
-  Sparkles, Award, Coins, Flame, UserCheck, Lock, RefreshCw,
+  Target, Activity, Compass, Award, Coins, Flame, UserCheck, Lock, RefreshCw,
   LayoutGrid, List, ArrowUpRight, Zap, Globe, Briefcase, User
 } from "lucide-react";
 import { ResponsiveLayout } from "@/components/responsive-layout";
@@ -456,7 +456,7 @@ function ChainHubQuestPage() {
                 <div className="rounded-2xl border border-slate-200/80 dark:border-border/60 bg-white dark:bg-[#121620] p-6 space-y-4 shadow-sm">
                   <h3 className="font-black text-sm uppercase tracking-wider text-foreground border-b border-slate-100 dark:border-border/40 pb-3 flex items-center justify-between">
                     <span>USER PROGRESS</span>
-                    <Sparkles className="h-4 w-4 text-primary" />
+                    <Activity className="h-4 w-4 text-primary" />
                   </h3>
 
                   <div className="space-y-3 text-xs">
