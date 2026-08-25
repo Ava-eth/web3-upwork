@@ -35,11 +35,11 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
     <div className="min-h-screen bg-background flex flex-col">
       <AccountTypeGate />
       {/* Desktop Navigation */}
-      <header className="hidden xl:block sticky top-0 z-40 bg-background/85 backdrop-blur border-b border-border">
+      <header className="hidden xl:block sticky top-0 z-40 bg-background/80 backdrop-blur-md border-b border-border/80 shadow-xs">
         <div className="mx-auto max-w-7xl px-6">
           <div className="flex items-center justify-between h-16 gap-8">
             <Link to="/" className="flex items-center gap-2 shrink-0">
-              <img src={logoAsset.url} alt="WorkChain" className="h-8 w-auto" />
+              <img src="/workchain-logo.png" alt="WorkChain" className="h-8 w-auto bg-black p-1 rounded-xl" />
             </Link>
 
             <nav className="flex items-center gap-6 text-sm font-semibold">

@@ -57,10 +57,10 @@ export function MobileNavigation() {
   return (
     <>
       {/* Mobile Header */}
-      <header className="xl:hidden sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur">
+      <header className="xl:hidden sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-md">
         <div className="flex h-14 items-center justify-between px-4 sm:h-16">
           <Link to="/" className="flex items-center gap-2" onClick={closeMenu}>
-            <img src={logoAsset.url} alt="WorkChain" className="h-6 w-auto sm:h-7" />
+            <img src="/workchain-logo.png" alt="WorkChain" className="h-7 w-auto bg-black p-1 rounded-xl" />
           </Link>
 
           <div className="flex items-center gap-2">

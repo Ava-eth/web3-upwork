@@ -22,6 +22,7 @@ import {
   Search,
   PlusCircle,
   Send,
+  Coins,
 } from "lucide-react";
 import { useAdminList } from "@/lib/admin-config";
 import { supabase } from "@/integrations/supabase/client";
@@ -29,6 +30,8 @@ import { shortAddress } from "@/lib/marketplace";
 import { WNS_ABI, WNS_ADDRESS, WNS_CHAIN_ID, feeFor, normalizeLabel, getPricePerYear, YEAR_SECONDS } from "@/lib/wns";
 import { L2, l2Client, addChainToWallet } from "@/lib/l2-chain";
 import { FAUCET_ADDRESS, FAUCET_ABI, FAUCET_CHAIN_ID } from "@/lib/faucet";
+import { getProStakeThreshold, setProStakeThreshold } from "@/lib/premium";
+import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
 interface DashboardStats {
@@ -42,7 +45,7 @@ interface DashboardStats {
   completedJobs: number;
 }
 
-type TabKey = "overview" | "wns" | "faucet" | "chain" | "marketplace" | "appeals" | "users" | "infrastructure" | "alerts" | "admins";
+type TabKey = "overview" | "wns" | "faucet" | "staking" | "chain" | "marketplace" | "appeals" | "users" | "infrastructure" | "alerts" | "admins";
 
 export function UnifiedAdminDashboard() {
   const { address, chainId } = useAccount();
@@ -117,6 +120,7 @@ export function UnifiedAdminDashboard() {
     { key: "admins", label: "Admin Management", icon: <Shield className="h-4 w-4" /> },
     { key: "wns", label: "WNS Management", icon: <AtSign className="h-4 w-4" /> },
     { key: "faucet", label: "Faucet Control", icon: <DollarSign className="h-4 w-4" /> },
+    { key: "staking", label: "Staking & Pro Controls", icon: <Coins className="h-4 w-4" /> },
     { key: "chain", label: "Chain Status", icon: <Network className="h-4 w-4" /> },
     { key: "marketplace", label: "Marketplace", icon: <Briefcase className="h-4 w-4" /> },
     { key: "appeals", label: "Appeals", icon: <Gavel className="h-4 w-4" /> },
@@ -183,6 +187,7 @@ export function UnifiedAdminDashboard() {
         {activeTab === "admins" && <AdminManagementTab currentAddress={address} />}
         {activeTab === "wns" && <WNSManagementTab address={address} chainId={chainId} switchChain={switchChainAsync} writeContract={writeContractAsync} />}
         {activeTab === "faucet" && <FaucetControlTab address={address} chainId={chainId} switchChain={switchChainAsync} writeContract={writeContractAsync} />}
+        {activeTab === "staking" && <StakingControlTab />}
         {activeTab === "chain" && <ChainStatusTab />}
         {activeTab === "marketplace" && <MarketplaceTab stats={stats} />}
         {activeTab === "appeals" && <AppealsTab stats={stats} />}
@@ -1711,6 +1716,113 @@ function EventRow({ event, time }: { event: string; time: string }) {
     <div className="flex items-center justify-between text-sm">
       <span>{event}</span>
       <span className="text-muted-foreground">{time}</span>
+    </div>
+  );
+}
+
+function StakingControlTab() {
+  const [threshold, setThreshold] = useState(() => getProStakeThreshold().toString());
+  const [saving, setSaving] = useState(false);
+  const [totalStaked, setTotalStaked] = useState<number>(0);
+  const [proUserCount, setProUserCount] = useState<number>(0);
+
+  const loadStakingStats = async () => {
+    try {
+      const { data } = await supabase.from("profiles").select("work_staked, is_premium");
+      if (data) {
+        const sum = data.reduce((acc, p) => acc + Number(p.work_staked ?? 0), 0);
+        const proCount = data.filter((p) => p.is_premium).length;
+        setTotalStaked(sum);
+        setProUserCount(proCount);
+      }
+    } catch (e) {
+      console.error("Error loading staking stats:", e);
+    }
+  };
+
+  useEffect(() => {
+    loadStakingStats();
+  }, []);
+
+  const handleSaveThreshold = () => {
+    const val = Number(threshold);
+    if (isNaN(val) || val <= 0) {
+      return toast.error("Enter a valid positive WORK stake amount");
+    }
+    setSaving(true);
+    setProStakeThreshold(val);
+    toast.success(`Pro Tier WORK requirement set to ${val.toLocaleString()} WORK!`);
+    loadStakingStats();
+    setSaving(false);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="rounded-2xl border border-primary/30 bg-primary/5 p-6 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-bold flex items-center gap-2">
+            <Coins className="h-5 w-5 text-primary" /> Staking & Pro Tier Configuration
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Configure how much WORK tokens users must stake to automatically unlock Pro tier benefits.
+          </p>
+        </div>
+        <div className="px-4 py-2 rounded-xl bg-card border border-border text-center shrink-0">
+          <div className="text-xs text-muted-foreground uppercase font-bold">Active Pro Requirement</div>
+          <div className="text-xl font-black text-primary">{getProStakeThreshold().toLocaleString()} WORK</div>
+        </div>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <div className="rounded-2xl border border-border bg-card p-6 shadow-sm space-y-4">
+          <h3 className="font-bold text-base">Customize Pro Stake Requirement</h3>
+          <p className="text-xs text-muted-foreground">
+            Users who stake at or above this amount of WORK will unlock Pro status across the entire platform.
+          </p>
+          <div className="space-y-2">
+            <label className="text-xs font-bold uppercase text-muted-foreground">WORK Stake Amount for Pro</label>
+            <div className="flex gap-2">
+              <input
+                type="number"
+                value={threshold}
+                onChange={(e) => setThreshold(e.target.value)}
+                placeholder="e.g. 500"
+                className="flex-1 rounded-xl border border-border bg-background px-4 py-2.5 text-sm font-semibold outline-none focus:border-primary transition"
+              />
+              <Button onClick={handleSaveThreshold} disabled={saving} className="rounded-xl font-bold">
+                Save Requirement
+              </Button>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2 text-xs">
+            <span className="text-muted-foreground">Presets:</span>
+            {[100, 500, 1000, 3000, 5000].map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => setThreshold(preset.toString())}
+                className="px-2.5 py-1 rounded-lg border border-border hover:bg-muted font-mono transition"
+              >
+                {preset} WORK
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-border bg-card p-6 shadow-sm space-y-4">
+          <h3 className="font-bold text-base">Platform Staking Overview</h3>
+          <div className="grid grid-cols-2 gap-4 pt-2">
+            <div className="p-4 rounded-xl bg-muted/40 border border-border">
+              <div className="text-xs font-bold text-muted-foreground uppercase">Total Staked WORK</div>
+              <div className="mt-1 text-2xl font-black">{totalStaked.toLocaleString()} WORK</div>
+            </div>
+            <div className="p-4 rounded-xl bg-muted/40 border border-border">
+              <div className="text-xs font-bold text-muted-foreground uppercase">Active Pro Users</div>
+              <div className="mt-1 text-2xl font-black text-success">{proUserCount}</div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
