@@ -11,6 +11,7 @@ import {
   getCampaign, listTasks, listSubmissions, submitTask, reviewSubmission,
   CATEGORY_LABEL, CONTRIBUTION_LABEL, REWARD_LABEL,
 } from "@/lib/chainhub";
+import { claimCampaignReward } from "@/lib/distribution";
 
 export const Route = createFileRoute("/chainhub/$campaignId")({
   head: ({ params }) => ({
@@ -148,9 +149,31 @@ function CampaignDetail() {
                         <h3 className="mt-2 font-semibold">{t.title}</h3>
                         <p className="mt-1 text-sm text-muted-foreground whitespace-pre-wrap">{t.description}</p>
                       </div>
-                      <div className="shrink-0">
+                      <div className="shrink-0 flex items-center gap-2">
                         {already ? (
-                          <SubmissionBadge status={already.status} />
+                          <div className="flex items-center gap-2">
+                            <SubmissionBadge status={already.status} />
+                            {already.status === "approved" && (
+                              <button
+                                onClick={async () => {
+                                  try {
+                                    await claimCampaignReward({
+                                      campaignId: Number(campaignId),
+                                      participantAddress: address!,
+                                      rewardAmountCgt: t.reward_amount || 50,
+                                    });
+                                    toast.success(`Claimed ${t.reward_amount || 50} Native WORK CGT Reward!`);
+                                    qc.invalidateQueries({ queryKey: ["chainhub", "submissions", campaignId] });
+                                  } catch (e: any) {
+                                    toast.error(e?.message || "Failed to claim reward");
+                                  }
+                                }}
+                                className="px-3 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition"
+                              >
+                                Claim CGT Reward
+                              </button>
+                            )}
+                          </div>
                         ) : !address ? (
                           <UserConnectButton />
                         ) : isOwner ? (

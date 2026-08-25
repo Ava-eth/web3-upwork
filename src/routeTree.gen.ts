@@ -9,22 +9,6 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-<<<<<<< HEAD
-import { Route as WorkspaceRouteImport } from './routes/workspace'
-import { Route as WorkTokenRouteImport } from './routes/work-token'
-import { Route as TermsRouteImport } from './routes/terms'
-import { Route as PrivacyRouteImport } from './routes/privacy'
-import { Route as PostJobRouteImport } from './routes/post-job'
-import { Route as NetworkRouteImport } from './routes/network'
-import { Route as JobsRouteImport } from './routes/jobs'
-import { Route as GetWorkRouteImport } from './routes/get-work'
-import { Route as DocsRouteImport } from './routes/docs'
-import { Route as DashboardRouteImport } from './routes/dashboard'
-import { Route as ChainhubRouteImport } from './routes/chainhub'
-import { Route as ChainRouteImport } from './routes/chain'
-import { Route as AdminRouteImport } from './routes/admin'
-=======
->>>>>>> b75875f (fix(build): define BridgePanel, add wns_domain to Supabase types, fix names.tsx syntax, update banner logo display & bright sidebar theme)
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ChainRouteImport } from './routes/chain'
@@ -61,70 +45,9 @@ import { Route as DashboardWorkspaceRouteImport } from './routes/dashboard.works
 import { Route as JobsJobIdRouteImport } from './routes/jobs.$jobId'
 import { Route as ProfileAddressRouteImport } from './routes/profile.$address'
 
-<<<<<<< HEAD
-const WorkspaceRoute = WorkspaceRouteImport.update({
-  id: '/workspace',
-  path: '/workspace',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const WorkTokenRoute = WorkTokenRouteImport.update({
-  id: '/work-token',
-  path: '/work-token',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TermsRoute = TermsRouteImport.update({
-  id: '/terms',
-  path: '/terms',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PrivacyRoute = PrivacyRouteImport.update({
-  id: '/privacy',
-  path: '/privacy',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PostJobRoute = PostJobRouteImport.update({
-  id: '/post-job',
-  path: '/post-job',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const NetworkRoute = NetworkRouteImport.update({
-  id: '/network',
-  path: '/network',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const JobsRoute = JobsRouteImport.update({
-  id: '/jobs',
-  path: '/jobs',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const GetWorkRoute = GetWorkRouteImport.update({
-  id: '/get-work',
-  path: '/get-work',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DocsRoute = DocsRouteImport.update({
-  id: '/docs',
-  path: '/docs',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DashboardRoute = DashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ChainhubRoute = ChainhubRouteImport.update({
-  id: '/chainhub',
-  path: '/chainhub',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ChainRoute = ChainRouteImport.update({
-  id: '/chain',
-  path: '/chain',
-=======
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
->>>>>>> b75875f (fix(build): define BridgePanel, add wns_domain to Supabase types, fix names.tsx syntax, update banner logo display & bright sidebar theme)
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminRoute = AdminRouteImport.update({
@@ -540,96 +463,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-<<<<<<< HEAD
-    '/workspace': {
-      id: '/workspace'
-      path: '/workspace'
-      fullPath: '/workspace'
-      preLoaderRoute: typeof WorkspaceRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/work-token': {
-      id: '/work-token'
-      path: '/work-token'
-      fullPath: '/work-token'
-      preLoaderRoute: typeof WorkTokenRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/terms': {
-      id: '/terms'
-      path: '/terms'
-      fullPath: '/terms'
-      preLoaderRoute: typeof TermsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/privacy': {
-      id: '/privacy'
-      path: '/privacy'
-      fullPath: '/privacy'
-      preLoaderRoute: typeof PrivacyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/post-job': {
-      id: '/post-job'
-      path: '/post-job'
-      fullPath: '/post-job'
-      preLoaderRoute: typeof PostJobRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/network': {
-      id: '/network'
-      path: '/network'
-      fullPath: '/network'
-      preLoaderRoute: typeof NetworkRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/jobs': {
-      id: '/jobs'
-      path: '/jobs'
-      fullPath: '/jobs'
-      preLoaderRoute: typeof JobsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/get-work': {
-      id: '/get-work'
-      path: '/get-work'
-      fullPath: '/get-work'
-      preLoaderRoute: typeof GetWorkRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/docs': {
-      id: '/docs'
-      path: '/docs'
-      fullPath: '/docs'
-      preLoaderRoute: typeof DocsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/dashboard': {
-      id: '/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof DashboardRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/chainhub': {
-      id: '/chainhub'
-      path: '/chainhub'
-      fullPath: '/chainhub'
-      preLoaderRoute: typeof ChainhubRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/chain': {
-      id: '/chain'
-      path: '/chain'
-      fullPath: '/chain'
-      preLoaderRoute: typeof ChainRouteImport
-=======
     '/': {
       id: '/'
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
->>>>>>> b75875f (fix(build): define BridgePanel, add wns_domain to Supabase types, fix names.tsx syntax, update banner logo display & bright sidebar theme)
       parentRoute: typeof rootRouteImport
     }
     '/admin': {

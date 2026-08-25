@@ -28,6 +28,15 @@ import {
 import { shortAddress, normalizeAddress } from "@/lib/marketplace";
 import { openWalletError } from "@/components/wallet-error-modal";
 import { cn } from "@/lib/utils";
+import {
+  submitDeliverableProof,
+  approveClientDeliverable,
+  confirmFreelancerCompletion,
+  triggerMilestoneTimeoutAppeal,
+  cancelMilestoneWithAppeal,
+  uploadAppealProof,
+  listAppealProofs,
+} from "@/lib/onchain-escrow";
 
 type JobLike = {
   id: string;
@@ -452,6 +461,8 @@ export function EscrowPanel({ job, proposals }: { job: JobLike; proposals: Propo
 
       {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
 
+      <OnChainMilestoneSection jobId={job.id} isClient={isClient} isWorker={isWorker} userAddress={address} />
+
       {events.length > 0 && (
         <div className="mt-6 border-t border-border pt-4">
           <div className="text-xs font-bold uppercase text-muted-foreground">Escrow history</div>
@@ -506,6 +517,194 @@ function Action({
       <div className="font-semibold">{title}</div>
       <p className="text-sm text-muted-foreground">{hint}</p>
       {children}
+    </div>
+  );
+}
+
+export function OnChainMilestoneSection({ jobId, isClient, isWorker, userAddress }: { jobId: string; isClient: boolean; isWorker: boolean; userAddress?: string }) {
+  const [proofText, setProofText] = useState("");
+  const [cancelReasonText, setCancelReasonText] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const { data: milestone, refetch } = useQuery({
+    queryKey: ["milestone-escrow", jobId],
+    queryFn: async () => {
+      const { data } = await supabase.from("milestone_escrows").select("*").eq("job_id", jobId).single();
+      return data;
+    },
+    enabled: !!jobId,
+  });
+
+  const { data: proofs = [] } = useQuery({
+    queryKey: ["appeal-proofs", milestone?.milestone_id],
+    queryFn: () => listAppealProofs(milestone!.milestone_id),
+    enabled: !!milestone?.milestone_id && milestone?.status === "appealed",
+  });
+
+  if (!milestone) return null;
+
+  const handleClientApprove = async () => {
+    setSubmitting(true);
+    try {
+      await approveClientDeliverable(milestone.milestone_id);
+      refetch();
+    } catch (e: any) {
+      console.error(e);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleFreelancerConfirm = async () => {
+    setSubmitting(true);
+    try {
+      await confirmFreelancerCompletion(milestone.milestone_id);
+      refetch();
+    } catch (e: any) {
+      console.error(e);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCancelWithAppeal = async () => {
+    if (!cancelReasonText.trim()) return;
+    setSubmitting(true);
+    try {
+      await cancelMilestoneWithAppeal(milestone.milestone_id, cancelReasonText.trim());
+      setCancelReasonText("");
+      refetch();
+    } catch (e: any) {
+      console.error(e);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleUploadProof = async () => {
+    if (!proofText.trim() || !userAddress) return;
+    setSubmitting(true);
+    try {
+      const role = isClient ? "client" : isWorker ? "freelancer" : "arbiter";
+      await uploadAppealProof({
+        milestoneId: milestone.milestone_id,
+        submitterAddress: userAddress,
+        submitterRole: role,
+        proofText: proofText.trim(),
+      });
+      setProofText("");
+      refetch();
+    } catch (e: any) {
+      console.error(e);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="mt-6 rounded-2xl border border-primary/30 bg-primary/5 p-5 space-y-4">
+      <div className="flex items-center justify-between">
+        <h4 className="font-bold text-sm text-foreground flex items-center gap-2">
+          <ShieldCheck className="h-4 w-4 text-primary" /> On-Chain Milestone CGT Escrow
+        </h4>
+        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-primary/10 text-primary">
+          {milestone.status}
+        </span>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+        <div className="p-2.5 rounded-xl bg-card border border-border">
+          <div className="text-[10px] text-muted-foreground font-bold uppercase">Locked Balance</div>
+          <div className="font-black text-primary text-sm mt-0.5">{milestone.amount_cgt} CGT</div>
+        </div>
+        <div className="p-2.5 rounded-xl bg-card border border-border">
+          <div className="text-[10px] text-muted-foreground font-bold uppercase">Client Approval</div>
+          <div className={`font-bold text-sm mt-0.5 ${milestone.client_approved ? "text-emerald-500" : "text-muted-foreground"}`}>
+            {milestone.client_approved ? "APPROVED" : "PENDING"}
+          </div>
+        </div>
+        <div className="p-2.5 rounded-xl bg-card border border-border">
+          <div className="text-[10px] text-muted-foreground font-bold uppercase">Freelancer Confirm</div>
+          <div className={`font-bold text-sm mt-0.5 ${milestone.freelancer_confirmed ? "text-emerald-500" : "text-muted-foreground"}`}>
+            {milestone.freelancer_confirmed ? "CONFIRMED" : "PENDING"}
+          </div>
+        </div>
+        <div className="p-2.5 rounded-xl bg-card border border-border">
+          <div className="text-[10px] text-muted-foreground font-bold uppercase">Dispute Status</div>
+          <div className="font-bold text-sm mt-0.5 capitalize">{milestone.status}</div>
+        </div>
+      </div>
+
+      {/* 2-Step Approval Controls */}
+      {milestone.status === "in_progress" && (
+        <div className="p-4 rounded-xl bg-card border border-border space-y-3">
+          <div className="text-xs font-bold text-foreground">2-Step Milestone Release Workflow:</div>
+          <div className="flex flex-wrap items-center gap-3">
+            {isClient && !milestone.client_approved && (
+              <button onClick={handleClientApprove} disabled={submitting} className={btnSm}>
+                Step 1: Approve Deliverable
+              </button>
+            )}
+            {isWorker && milestone.client_approved && !milestone.freelancer_confirmed && (
+              <button onClick={handleFreelancerConfirm} disabled={submitting} className={`${btnSm} bg-emerald-600 hover:bg-emerald-700 text-white`}>
+                Step 2: Confirm & Claim {milestone.amount_cgt} CGT
+              </button>
+            )}
+            {isClient && !milestone.client_approved && (
+              <div className="w-full pt-2 border-t border-border space-y-2">
+                <div className="text-[11px] text-amber-600 font-semibold">Mid-Progress Cancellation (Opens Appeal):</div>
+                <input
+                  type="text"
+                  value={cancelReasonText}
+                  onChange={(e) => setCancelReasonText(e.target.value)}
+                  placeholder="Mandatory cancellation reason..."
+                  className={input}
+                />
+                <button onClick={handleCancelWithAppeal} disabled={submitting || !cancelReasonText.trim()} className={btnGhost}>
+                  Cancel with Mandatory Reason & Open Appeal
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* 3-Day Appeal Evidence Window */}
+      {milestone.status === "appealed" && (
+        <div className="p-4 rounded-xl bg-card border border-amber-500/30 bg-amber-500/5 space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-amber-600 flex items-center gap-1.5">
+              <Gavel className="h-4 w-4" /> 3-Day Appeal Proof Submission Window
+            </span>
+            <span className="text-[10px] text-muted-foreground">Admin will make final binding decision</span>
+          </div>
+
+          <div className="space-y-2">
+            <textarea
+              rows={2}
+              value={proofText}
+              onChange={(e) => setProofText(e.target.value)}
+              placeholder="Submit additional proof, links, or evidence for the admin arbiter..."
+              className={input}
+            />
+            <button onClick={handleUploadProof} disabled={submitting || !proofText.trim()} className={btnSm}>
+              Upload Appeal Evidence Proof
+            </button>
+          </div>
+
+          {proofs.length > 0 && (
+            <div className="pt-2 border-t border-border/60 space-y-1.5">
+              <div className="text-[11px] font-bold text-muted-foreground">Uploaded Evidence ({proofs.length}):</div>
+              {proofs.map((p) => (
+                <div key={p.id} className="p-2 rounded-lg bg-background border border-border text-[11px]">
+                  <span className="font-bold capitalize text-primary">{p.submitter_role}: </span>
+                  <span className="text-muted-foreground">{p.proof_text}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

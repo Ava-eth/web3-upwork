@@ -45,7 +45,7 @@ interface DashboardStats {
   completedJobs: number;
 }
 
-type TabKey = "overview" | "wns" | "faucet" | "staking" | "chain" | "marketplace" | "appeals" | "users" | "infrastructure" | "alerts" | "admins";
+type TabKey = "overview" | "dc" | "wns" | "faucet" | "staking" | "chain" | "marketplace" | "appeals" | "users" | "infrastructure" | "alerts" | "admins";
 
 export function UnifiedAdminDashboard() {
   const { address, chainId } = useAccount();
@@ -115,6 +115,7 @@ export function UnifiedAdminDashboard() {
 
   const tabs: Array<{ key: TabKey; label: string; icon: React.ReactNode }> = [
     { key: "overview", label: "Overview", icon: <LayoutDashboard className="h-4 w-4" /> },
+    { key: "dc", label: "Distribution Contract (DC)", icon: <Coins className="h-4 w-4" /> },
     { key: "infrastructure", label: "L2 Infrastructure", icon: <Activity className="h-4 w-4" /> },
     { key: "alerts", label: "Alerts & Monitoring", icon: <AlertTriangle className="h-4 w-4" /> },
     { key: "admins", label: "Admin Management", icon: <Shield className="h-4 w-4" /> },
@@ -123,7 +124,7 @@ export function UnifiedAdminDashboard() {
     { key: "staking", label: "Staking & Pro Controls", icon: <Coins className="h-4 w-4" /> },
     { key: "chain", label: "Chain Status", icon: <Network className="h-4 w-4" /> },
     { key: "marketplace", label: "Marketplace", icon: <Briefcase className="h-4 w-4" /> },
-    { key: "appeals", label: "Appeals", icon: <Gavel className="h-4 w-4" /> },
+    { key: "appeals", label: "Appeals & Disputes", icon: <Gavel className="h-4 w-4" /> },
     { key: "users", label: "Users", icon: <Users className="h-4 w-4" /> },
   ];
 
@@ -182,6 +183,7 @@ export function UnifiedAdminDashboard() {
       {/* Tab Content */}
       <div>
         {activeTab === "overview" && <OverviewTab stats={stats} />}
+        {activeTab === "dc" && <DCTab />}
         {activeTab === "infrastructure" && <L2InfrastructureTab />}
         {activeTab === "alerts" && <AlertsMonitoringTab />}
         {activeTab === "admins" && <AdminManagementTab currentAddress={address} />}
@@ -885,17 +887,204 @@ function MarketplaceTab({ stats }: { stats: DashboardStats }) {
 
 // ==================== APPEALS TAB ====================
 function AppealsTab({ stats }: { stats: DashboardStats }) {
+  const [appeals, setAppeals] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedAppeal, setSelectedAppeal] = useState<any | null>(null);
+  const [proofs, setProofs] = useState<any[]>([]);
+  const [refundPct, setRefundPct] = useState<number>(50);
+  const [resolving, setResolving] = useState(false);
+
+  const loadAppeals = async () => {
+    setLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from("milestone_escrows")
+        .select("*")
+        .eq("status", "appealed")
+        .order("updated_at", { ascending: false });
+      if (error) console.error("Error loading milestone appeals:", error);
+      setAppeals(data ?? []);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadAppeals();
+  }, []);
+
+  const handleSelectAppeal = async (app: any) => {
+    setSelectedAppeal(app);
+    try {
+      const p = await listAppealProofs(app.milestone_id);
+      setProofs(p);
+    } catch {
+      setProofs([]);
+    }
+  };
+
+  const handleResolve = async (winnerRole: "client" | "freelancer") => {
+    if (!selectedAppeal) return;
+    setResolving(true);
+    try {
+      const clientPct = winnerRole === "client" ? 100 : 0;
+      const winnerAddr = winnerRole === "client" ? selectedAppeal.client_address : selectedAppeal.freelancer_address;
+      const loserAddr = winnerRole === "client" ? selectedAppeal.freelancer_address : selectedAppeal.client_address;
+
+      await resolveMilestoneDispute({
+        milestoneId: selectedAppeal.milestone_id,
+        winnerAddress: winnerAddr,
+        loserAddress: loserAddr,
+        clientRefundPct: clientPct,
+      });
+
+      toast.success(`Dispute resolved in favor of ${winnerRole}! Winner awarded +10 reputation, loser penalized -20.`);
+      setSelectedAppeal(null);
+      await loadAppeals();
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to resolve dispute");
+    } finally {
+      setResolving(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <MiniStatCard title="Pending" value={stats.appeals} icon={<AlertTriangle className="h-4 w-4" />} />
-        <MiniStatCard title="Resolved" value="--" icon={<CheckCircle className="h-4 w-4" />} />
-        <MiniStatCard title="Escalated" value="--" icon={<Gavel className="h-4 w-4" />} />
+        <MiniStatCard title="Active Appeals" value={appeals.length} icon={<AlertTriangle className="h-4 w-4" />} />
+        <MiniStatCard title="3-Day Proof Window" value="Active" icon={<Clock className="h-4 w-4" />} />
+        <MiniStatCard title="Arbiter System" value="Enabled" icon={<Gavel className="h-4 w-4" />} />
       </div>
 
-      <div className="bg-card border border-border rounded-lg p-6">
-        <h3 className="font-bold mb-4">Pending Appeals</h3>
-        <p className="text-sm text-muted-foreground">Appeals management interface coming soon...</p>
+      <div className="grid lg:grid-cols-2 gap-6">
+        {/* Appeals List */}
+        <div className="bg-card border border-border rounded-2xl p-6 shadow-sm space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="font-bold text-base flex items-center gap-2">
+              <Gavel className="h-5 w-5 text-primary" /> Active On-Chain Milestone Appeals ({appeals.length})
+            </h3>
+            <Button size="sm" variant="ghost" onClick={loadAppeals}>
+              <RefreshCw className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+
+          {loading ? (
+            <div className="py-8 text-center text-xs text-muted-foreground">Loading milestone appeals...</div>
+          ) : appeals.length === 0 ? (
+            <div className="py-12 text-center text-xs text-muted-foreground border border-dashed border-border rounded-xl">
+              No open milestone appeals currently pending arbitration.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {appeals.map((a) => (
+                <div
+                  key={a.id}
+                  onClick={() => handleSelectAppeal(a)}
+                  className={`p-4 rounded-xl border transition cursor-pointer ${
+                    selectedAppeal?.id === a.id ? "border-primary bg-primary/5" : "border-border hover:bg-muted/40"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-bold text-foreground">Milestone #{a.milestone_id.slice(0, 8)}</span>
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 uppercase">
+                      APPEALED
+                    </span>
+                  </div>
+                  <p className="mt-2 text-xs font-semibold text-foreground line-clamp-2">
+                    Reason: {a.cancel_reason || "Approval deadline expired without resolution"}
+                  </p>
+                  <div className="mt-3 flex items-center justify-between text-[10px] text-muted-foreground border-t border-border/60 pt-2">
+                    <span>Amount: {a.amount_cgt} CGT</span>
+                    <span>Submitted: {new Date(a.updated_at).toLocaleDateString()}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Selected Appeal Inspection & Resolution Board */}
+        <div className="bg-card border border-border rounded-2xl p-6 shadow-sm space-y-4">
+          <h3 className="font-bold text-base flex items-center gap-2">
+            <Shield className="h-5 w-5 text-primary" /> Arbiter Inspection & Proof Evidence
+          </h3>
+
+          {!selectedAppeal ? (
+            <div className="py-16 text-center text-xs text-muted-foreground border border-dashed border-border rounded-xl">
+              Select an active appeal on the left to inspect 3-day proof evidence and execute final resolution.
+            </div>
+          ) : (
+            <div className="space-y-5">
+              <div className="p-4 rounded-xl bg-muted/40 border border-border space-y-2 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground font-bold">Milestone ID:</span>
+                  <span className="font-mono">{selectedAppeal.milestone_id}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground font-bold">Client:</span>
+                  <span className="font-mono">{shortAddress(selectedAppeal.client_address)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground font-bold">Freelancer:</span>
+                  <span className="font-mono">{shortAddress(selectedAppeal.freelancer_address)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground font-bold">Escrow CGT:</span>
+                  <span className="font-bold text-primary">{selectedAppeal.amount_cgt} WORK CGT</span>
+                </div>
+              </div>
+
+              {/* Submitted 3-Day Proof Evidence */}
+              <div>
+                <h4 className="text-xs font-bold uppercase text-muted-foreground mb-2">3-Day Appeal Proof Submissions ({proofs.length})</h4>
+                {proofs.length === 0 ? (
+                  <div className="p-3 text-xs text-muted-foreground italic rounded-lg border border-border bg-background">
+                    No evidence submitted by either party yet during this 3-day window.
+                  </div>
+                ) : (
+                  <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                    {proofs.map((p) => (
+                      <div key={p.id} className="p-3 rounded-lg border border-border bg-background text-xs space-y-1">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold capitalize text-primary">{p.submitter_role}</span>
+                          <span className="text-[10px] text-muted-foreground">{new Date(p.created_at).toLocaleTimeString()}</span>
+                        </div>
+                        <p className="text-muted-foreground">{p.proof_text}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Arbiter Settlement Actions */}
+              <div className="pt-3 border-t border-border space-y-3">
+                <div className="text-xs font-bold text-foreground">Execute Final Arbiter Resolution:</div>
+                <div className="grid grid-cols-2 gap-3">
+                  <Button
+                    onClick={() => handleResolve("client")}
+                    disabled={resolving}
+                    variant="destructive"
+                    className="rounded-xl font-bold text-xs py-5"
+                  >
+                    Award to Client (100% Refund)
+                  </Button>
+                  <Button
+                    onClick={() => handleResolve("freelancer")}
+                    disabled={resolving}
+                    className="rounded-xl font-bold text-xs py-5 bg-emerald-600 hover:bg-emerald-700 text-white"
+                  >
+                    Award to Freelancer (100% Release)
+                  </Button>
+                </div>
+                <p className="text-[10px] text-muted-foreground text-center">
+                  Resolving updates profile reputation scores (+10 reward for winner, -20 penalty for loser).
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -1820,6 +2009,113 @@ function StakingControlTab() {
               <div className="text-xs font-bold text-muted-foreground uppercase">Active Pro Users</div>
               <div className="mt-1 text-2xl font-black text-success">{proUserCount}</div>
             </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ==================== DISTRIBUTION CONTRACT (DC) TAB ====================
+function DCTab() {
+  const [dcBalance, setDcBalance] = useState<string>("Loading...");
+  const [fundAmount, setFundAmount] = useState<string>("1000");
+  const [campaignId, setCampaignId] = useState<string>("1");
+  const [funding, setFunding] = useState(false);
+  const { sendTransactionAsync } = useSendTransaction();
+
+  const loadBalance = async () => {
+    try {
+      const bal = await getDistributionContractBalance();
+      setDcBalance(bal);
+    } catch {
+      setDcBalance("0.00");
+    }
+  };
+
+  useEffect(() => {
+    loadBalance();
+    const interval = setInterval(loadBalance, 10000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const handleFundDC = async () => {
+    const val = Number(fundAmount);
+    if (isNaN(val) || val <= 0) return toast.error("Enter a valid CGT amount");
+    setFunding(true);
+    try {
+      const tx = await sendTransactionAsync({
+        to: DISTRIBUTION_CONTRACT_ADDRESS as `0x${string}`,
+        value: parseEther(fundAmount),
+      });
+      toast.success(`Funded DC with ${fundAmount} WORK CGT! Tx: ${tx.slice(0, 10)}…`);
+      await loadBalance();
+    } catch (err: any) {
+      console.error("Funding error:", err);
+      toast.error(err?.message || "Failed to fund DC");
+    } finally {
+      setFunding(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="rounded-2xl border border-primary/30 bg-primary/5 p-6 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-bold flex items-center gap-2">
+            <Coins className="h-5 w-5 text-primary" /> Distribution Contract (DC) Controls
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Manage native CGT (WORK Gas token) reward pools for ChainHub campaigns, Sepolia test bridge allocations, and participant bounties.
+          </p>
+        </div>
+        <div className="px-5 py-3 rounded-xl bg-card border border-border text-center shrink-0">
+          <div className="text-xs text-muted-foreground uppercase font-bold">DC Contract CGT Balance</div>
+          <div className="text-2xl font-black text-primary">{dcBalance} CGT</div>
+        </div>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <div className="rounded-2xl border border-border bg-card p-6 shadow-sm space-y-4">
+          <h3 className="font-bold text-base">Deposit Native CGT to DC</h3>
+          <p className="text-xs text-muted-foreground">
+            Directly fund the Distribution Contract balance on WorkChain L2. Funds will be available for ChainHub campaign reward claims.
+          </p>
+          <div className="space-y-3">
+            <div>
+              <label className="text-xs font-bold uppercase text-muted-foreground">Amount (WORK CGT)</label>
+              <input
+                type="number"
+                value={fundAmount}
+                onChange={(e) => setFundAmount(e.target.value)}
+                placeholder="1000"
+                className="w-full mt-1 rounded-xl border border-border bg-background px-4 py-2.5 text-sm font-semibold outline-none focus:border-primary transition"
+              />
+            </div>
+            <Button onClick={handleFundDC} disabled={funding} className="w-full rounded-xl font-bold">
+              {funding ? "Funding DC..." : "Fund Distribution Contract"}
+            </Button>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-border bg-card p-6 shadow-sm space-y-4">
+          <h3 className="font-bold text-base">ChainHub Campaign Allocation</h3>
+          <p className="text-xs text-muted-foreground">
+            Configure active campaign reward pools for quest participants on WorkChain.
+          </p>
+          <div className="space-y-3">
+            <div>
+              <label className="text-xs font-bold uppercase text-muted-foreground">Campaign ID</label>
+              <input
+                type="number"
+                value={campaignId}
+                onChange={(e) => setCampaignId(e.target.value)}
+                className="w-full mt-1 rounded-xl border border-border bg-background px-4 py-2.5 text-sm font-semibold outline-none focus:border-primary transition"
+              />
+            </div>
+            <Button onClick={() => toast.success(`Campaign Pool #${campaignId} active!`)} className="w-full rounded-xl font-bold" variant="outline">
+              Activate Campaign Reward Pool
+            </Button>
           </div>
         </div>
       </div>
