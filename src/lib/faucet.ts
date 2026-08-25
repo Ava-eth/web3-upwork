@@ -6,7 +6,7 @@
  * RPC: https://rpc.workchain.website
  */
 
-import { type Address } from "viem";
+import { getAddress, type Address } from "viem";
 import { l2Client, L2, assertContractDeployed, ContractUnavailableError } from "./l2-chain";
 
 

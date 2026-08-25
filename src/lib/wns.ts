@@ -5,7 +5,7 @@
  * must be canonicalized client-side before hashing or submitting.
  */
 
-import { keccak256, toBytes, formatEther, parseEther, type Address } from "viem";
+import { keccak256, toBytes, formatEther, parseEther, getAddress, type Address } from "viem";
 import { l2Client, L2, assertContractDeployed, ContractUnavailableError } from "./l2-chain";
 
 const env = (typeof import.meta !== "undefined" ? import.meta.env : {}) as Record<string, string | undefined>;
