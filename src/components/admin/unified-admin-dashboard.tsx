@@ -491,19 +491,14 @@ function WNSManagementTab({ address, chainId, switchChain, writeContract }: any)
       });
       toast.info(`Registering ${cleanLabel}.work to ${shortAddress(grantTargetWallet)}...`);
       
-      // Instantly sync domain profile to database
-      await syncWnsProfileIdentity(grantTargetWallet, cleanLabel);
-
-      try {
-        await Promise.race([
-          l2Client.waitForTransactionReceipt({ hash }),
-          new Promise((resolve) => setTimeout(resolve, 6000)),
-        ]);
-      } catch (e) {
-        console.warn("Receipt wait timeout, proceeding:", e);
+      const receipt = await l2Client.waitForTransactionReceipt({ hash });
+      if (receipt.status !== "success") {
+        throw new Error("Transaction reverted on-chain.");
       }
 
-      toast.success(`Successfully granted ${cleanLabel}.work to ${grantTargetWallet}!`);
+      await syncWnsProfileIdentity(grantTargetWallet, cleanLabel);
+
+      toast.success(`Successfully registered & shipped ${cleanLabel}.work to ${shortAddress(grantTargetWallet)} on-chain!`);
       setGrantLabel("");
       setGrantTargetWallet("");
     } catch (e: any) {

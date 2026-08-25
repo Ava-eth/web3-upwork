@@ -141,23 +141,22 @@ function WorkNameServicePage() {
     try {
       await ensureChain();
       const hash = await writeContractAsync(request);
-      toast.info("Transaction submitted to WorkChain L2. Confirming registration...");
+      toast.info("Transaction submitted to WorkChain L2. Waiting for on-chain block confirmation...");
 
-      // Instantly save domain identity to localStorage & Supabase profile upon tx submission
-      if (cleanLabel) {
-        rememberWnsLabel(cleanLabel);
-        await syncWnsProfileIdentity(address, cleanLabel);
-        setSavedLabels(getSavedWnsLabels());
+      // Wait for on-chain block receipt
+      const receipt = await l2Client.waitForTransactionReceipt({ hash });
+      if (receipt.status !== "success") {
+        throw new Error("Transaction reverted on-chain. Registration failed.");
       }
 
-      // Safe, non-blocking 6s timeout race for transaction receipt
-      try {
-        await Promise.race([
-          l2Client.waitForTransactionReceipt({ hash }),
-          new Promise((resolve) => setTimeout(resolve, 6000)),
-        ]);
-      } catch (e) {
-        console.warn("Receipt wait timeout, proceeding with UI refresh:", e);
+      // Verify domain state on-chain
+      if (cleanLabel) {
+        const record = await lookupName(cleanLabel);
+        if (record.taken && record.owner.toLowerCase() === address.toLowerCase()) {
+          rememberWnsLabel(cleanLabel);
+          await syncWnsProfileIdentity(address, cleanLabel);
+          setSavedLabels(getSavedWnsLabels());
+        }
       }
 
       await Promise.all([
@@ -196,7 +195,7 @@ function WorkNameServicePage() {
           value: exactFee,
           chainId: WNS_CHAIN_ID,
         },
-        `${record.name} registered successfully!`,
+        `${record.name} registered successfully on-chain!`,
         cleanLabel
       );
       setInput("");
