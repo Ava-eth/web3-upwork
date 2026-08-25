@@ -2864,7 +2864,7 @@ function ChainHubQuestManagerTab({ adminAddress }: { adminAddress: string }) {
                 <div className="flex items-center justify-between border-b border-border pb-3">
                   <div>
                     <h4 className="font-bold text-sm text-foreground uppercase tracking-wide flex items-center gap-2">
-                      <Sparkles className="h-4 w-4 text-emerald-500" /> NFT Badge Metadata & IPFS Collection Setup
+                      <Award className="h-4 w-4 text-emerald-500" /> NFT Badge Metadata & IPFS Collection Setup
                     </h4>
                     <p className="text-xs text-muted-foreground mt-0.5">
                       Configure on-chain NFT badge parameters, metadata traits, and deploy the collection to WorkChain L2.
