@@ -1261,6 +1261,7 @@ export type Database = {
           twitter: string | null
           updated_at: string
           website: string | null
+          wns_domain?: string | null
           work_balance: number
           work_staked: number
           work_unstaking: number
@@ -1302,6 +1303,7 @@ export type Database = {
           twitter?: string | null
           updated_at?: string
           website?: string | null
+          wns_domain?: string | null
           work_balance?: number
           work_staked?: number
           work_unstaking?: number
@@ -1343,6 +1345,7 @@ export type Database = {
           twitter?: string | null
           updated_at?: string
           website?: string | null
+          wns_domain?: string | null
           work_balance?: number
           work_staked?: number
           work_unstaking?: number

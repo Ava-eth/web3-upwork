@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { useAccount, useReadContracts, useSwitchChain, useWriteContract, useWaitForTransactionReceipt } from "wagmi";
+import { useAccount, useReadContracts, useSwitchChain, useWriteContract, useSendTransaction, useWaitForTransactionReceipt } from "wagmi";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, Droplets, Loader2, ShieldCheck, Wallet } from "lucide-react";
+import { parseEther } from "viem";
+import { ArrowDown, Droplets, Loader2, ShieldCheck, Wallet, ArrowDownUp } from "lucide-react";
 import { toast } from "sonner";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { UserConnectButton } from "@/components/wallet-error-modal";
@@ -21,7 +22,7 @@ import { CHAIN_LOGOS, fetchTokenPrices, fetchUniswapLogos, logoFor } from "@/lib
 import logoAsset from "@/assets/workchain-logo.png.asset.json";
 import { FAUCET_ABI, FAUCET_ADDRESS, FAUCET_CHAIN_ID, formatDripAmount, formatNextClaim, getFaucetInfo } from "@/lib/faucet";
 import { faucetClaim } from "@/lib/faucet.functions";
-import { L2, contractErrorKind } from "@/lib/l2-chain";
+import { L2, contractErrorKind, isBridgeConfigured } from "@/lib/l2-chain";
 
 export const Route = createFileRoute("/get-work")({
   head: () => ({
@@ -375,6 +376,100 @@ function SwapPanel() {
   );
 }
 
+function BridgePanel() {
+  const { address, isConnected, chainId } = useAccount();
+  const { switchChainAsync } = useSwitchChain();
+  const { sendTransactionAsync, isPending } = useSendTransaction();
+  const [direction, setDirection] = useState<"deposit" | "withdraw">("deposit");
+  const [amount, setAmount] = useState("");
+
+  const from = direction === "deposit" ? L2.l1 : { name: L2.name, chainId: L2.chainId };
+  const to = direction === "deposit" ? { name: L2.name, chainId: L2.chainId } : L2.l1;
+
+  const submit = async () => {
+    if (!isConnected || !address) return;
+    if (!isBridgeConfigured) return;
+    const value = Number(amount);
+    if (!Number.isFinite(value) || value <= 0) {
+      toast.error("Enter a valid amount.");
+      return;
+    }
+    try {
+      if (chainId !== from.chainId) await switchChainAsync({ chainId: from.chainId });
+      const hash = await sendTransactionAsync({
+        to: L2.bridgeAddress as `0x${string}`,
+        value: parseEther(amount),
+        chainId: from.chainId,
+      });
+      toast.success(`Bridge transaction submitted: ${hash.slice(0, 10)}…`);
+      setAmount("");
+    } catch (e: any) {
+      toast.error(e?.shortMessage ?? e?.message ?? "Bridge transaction failed.");
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h2 className="font-bold text-sm">{direction === "deposit" ? "Deposit to WorkChain" : "Withdraw to " + L2.l1.name}</h2>
+        <button
+          type="button"
+          onClick={() => setDirection((d) => (d === "deposit" ? "withdraw" : "deposit"))}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1 text-xs font-semibold hover:bg-muted transition"
+        >
+          <ArrowDownUp className="h-3.5 w-3.5" /> Switch direction
+        </button>
+      </div>
+
+      <div className="space-y-2 text-xs">
+        <div className="flex justify-between rounded-xl border border-border px-3 py-2">
+          <span className="text-muted-foreground font-bold uppercase">From</span>
+          <span className="font-semibold">{from.name} #{from.chainId}</span>
+        </div>
+        <div className="flex justify-between rounded-xl border border-border px-3 py-2">
+          <span className="text-muted-foreground font-bold uppercase">To</span>
+          <span className="font-semibold">{to.name} #{to.chainId}</span>
+        </div>
+      </div>
+
+      <div>
+        <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Amount</label>
+        <div className="mt-1 relative">
+          <input
+            type="number"
+            min={0}
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            placeholder="0.0"
+            className="w-full rounded-xl border border-border bg-background px-3 py-2 pr-16 text-sm font-semibold"
+          />
+          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground">
+            {L2.currency.symbol}
+          </span>
+        </div>
+      </div>
+
+      {!isConnected ? (
+        <UserConnectButton />
+      ) : (
+        <button
+          type="button"
+          onClick={submit}
+          disabled={!isBridgeConfigured || isPending || !amount}
+          className="w-full rounded-xl bg-primary text-primary-foreground px-4 py-3 text-sm font-bold disabled:opacity-40 shadow-sm transition"
+        >
+          {isPending ? "Confirming…" : direction === "deposit" ? "Deposit" : "Initiate Withdrawal"}
+        </button>
+      )}
+
+      {!isBridgeConfigured && (
+        <p className="text-xs text-muted-foreground">
+          Canonical bridge contract is awaiting deployment configuration.
+        </p>
+      )}
+    </div>
+  );
+}
 
 function FaucetPanel() {
   const { address, isConnected, chainId } = useAccount();

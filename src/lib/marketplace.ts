@@ -51,6 +51,7 @@ export type Profile = {
   guardians?: string[];
   recovery_time_lock_hours?: number;
   recovery_status?: string;
+  wns_domain?: string | null;
 };
 
 function normalizeProfile(raw: any): Profile {

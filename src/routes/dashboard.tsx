@@ -109,8 +109,7 @@ function DashboardLayout() {
               <div>
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
-                    <img src="/workchain-logo.png" alt="WorkChain" className="h-7 w-auto bg-black p-1 rounded-lg" />
-                    <span className="font-black text-lg">WorkChain</span>
+                    <img src="/workchain-logo.png" alt="WorkChain" className="h-8 w-auto max-w-[160px] object-contain dark:invert" />
                   </div>
                   <button onClick={() => setMobileSidebarOpen(false)} className="p-1 rounded-lg hover:bg-muted">
                     <X className="h-5 w-5" />
@@ -133,7 +132,7 @@ function DashboardLayout() {
         )}
 
         <div className="grid lg:grid-cols-[280px_1fr] gap-6 lg:gap-8">
-          {/* Desktop Mockup-Styled Dark Sidebar */}
+          {/* Desktop Mockup-Styled Bright Sidebar */}
           <aside className="hidden lg:block lg:sticky lg:top-24 h-max">
             <DashboardSidebar
               address={address}
@@ -179,7 +178,6 @@ function DashboardSidebar({
 }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
-  const [darkMode, setDarkMode] = useState(true);
 
   const displayName = wnsName || profile?.display_name || shortAddress(address);
   const avatarUrl = profile?.avatar_url;
@@ -199,42 +197,36 @@ function DashboardSidebar({
   ];
 
   return (
-    <div className="rounded-3xl border border-border bg-slate-950 text-slate-100 p-5 shadow-2xl space-y-6">
-      {/* Mockup Top Brand Header */}
-      <div className="flex items-center gap-3 px-2 pt-1">
-        <img src="/workchain-logo.png" alt="WorkChain" className="h-9 w-auto bg-black p-1 rounded-xl ring-1 ring-slate-800" />
-        <div>
-          <h2 className="font-display font-black text-lg text-white leading-tight">WorkChain</h2>
-          <p className="text-[11px] font-medium text-slate-400">Work. Earn. Grow.</p>
-        </div>
+    <div className="rounded-3xl border border-border bg-card text-card-foreground p-5 shadow-sm space-y-6">
+      {/* Banner Logo (No Duplicate Text, Bright Sidebar) */}
+      <div className="px-2 pt-1 pb-1">
+        <img src="/workchain-logo.png" alt="WorkChain" className="h-9 w-auto max-w-[200px] object-contain dark:invert" />
       </div>
 
-      {/* User Profile Card (Mockup Style) */}
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-3.5 flex items-center justify-between">
+      {/* User Profile Card */}
+      <div className="rounded-2xl border border-border bg-muted/40 p-3.5 flex items-center justify-between">
         <div className="flex items-center gap-3 min-w-0">
           <div className="relative shrink-0">
             {avatarUrl ? (
-              <img src={avatarUrl} alt={displayName} className="h-10 w-10 rounded-full object-cover ring-2 ring-blue-500/50" />
+              <img src={avatarUrl} alt={displayName} className="h-10 w-10 rounded-full object-cover ring-2 ring-primary/30" />
             ) : (
-              <div className="h-10 w-10 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold text-sm ring-2 ring-blue-500/30">
+              <div className="h-10 w-10 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold text-sm ring-2 ring-primary/20">
                 {displayName.slice(0, 2).toUpperCase()}
               </div>
             )}
-            <div className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-500 border-2 border-slate-900" />
+            <div className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-500 border-2 border-background" />
           </div>
 
           <div className="min-w-0">
             <div className="flex items-center gap-1">
-              <span className="font-bold text-xs text-slate-100 truncate">{displayName}</span>
-              <BadgeCheck className="h-3.5 w-3.5 text-blue-400 shrink-0" />
+              <span className="font-bold text-xs text-foreground truncate">{displayName}</span>
+              <BadgeCheck className="h-3.5 w-3.5 text-blue-500 shrink-0" />
             </div>
-            <span className="text-[10px] text-slate-400 block truncate">
+            <span className="text-[10px] text-muted-foreground block truncate">
               {ctx === "freelancer" ? "Verified Freelancer" : "Verified Client"}
             </span>
           </div>
         </div>
-
-        <ChevronDown className="h-4 w-4 text-slate-500 shrink-0" />
       </div>
 
       {/* Navigation List */}
@@ -248,8 +240,8 @@ function DashboardSidebar({
               onClick={() => onCloseMobile?.()}
               className={`flex items-center justify-between rounded-xl px-4 py-3 text-xs font-semibold transition-all ${
                 active
-                  ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/25 font-bold"
-                  : "text-slate-400 hover:bg-slate-900 hover:text-slate-100"
+                  ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md font-bold"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
               }`}
             >
               <div className="flex items-center gap-3">
@@ -261,44 +253,27 @@ function DashboardSidebar({
         })}
       </nav>
 
-      {/* Upgrade to Pro Card (Mockup Style - Linked to Staking) */}
+      {/* Upgrade to Pro Card */}
       {!isPremium && (
         <Link
           to="/dashboard/staking"
           onClick={() => onCloseMobile?.()}
-          className="group block rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/10 via-slate-900 to-slate-900 p-4 transition hover:border-amber-500/60"
+          className="group block rounded-2xl border border-amber-500/30 bg-amber-50/50 dark:bg-amber-950/20 p-4 transition hover:border-amber-500/60"
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-amber-500/20 text-amber-400">
+              <div className="p-2 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400">
                 <Crown className="h-4 w-4" />
               </div>
               <div>
-                <div className="text-xs font-bold text-slate-100">Upgrade to Pro</div>
-                <div className="text-[10px] text-slate-400">Stake {proThreshold.toLocaleString()} WORK</div>
+                <div className="text-xs font-bold text-foreground">Upgrade to Pro</div>
+                <div className="text-[10px] text-muted-foreground">Stake {proThreshold.toLocaleString()} WORK</div>
               </div>
             </div>
-            <ChevronRight className="h-4 w-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
+            <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:translate-x-0.5 transition-transform" />
           </div>
         </Link>
       )}
-
-      {/* Dark Mode Switch (Mockup Style) */}
-      <div className="flex items-center justify-between px-2 pt-2 border-t border-slate-900 text-xs">
-        <div className="flex items-center gap-2 text-slate-400 font-semibold">
-          {darkMode ? <Moon className="h-4 w-4 text-blue-400" /> : <Sun className="h-4 w-4 text-amber-400" />}
-          <span>Dark Mode</span>
-        </div>
-        <button
-          type="button"
-          onClick={() => setDarkMode(!darkMode)}
-          className={`w-11 h-6 flex items-center rounded-full p-1 transition-colors ${
-            darkMode ? "bg-blue-600 justify-end" : "bg-slate-800 justify-start"
-          }`}
-        >
-          <div className="w-4 h-4 rounded-full bg-white shadow-md" />
-        </button>
-      </div>
     </div>
   );
 }

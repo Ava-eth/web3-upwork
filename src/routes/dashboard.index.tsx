@@ -78,13 +78,13 @@ function DashboardOverview() {
 
         const { data: profilesData } = await supabase
           .from("profiles")
-          .select("address, display_name, wns_domain, avatar_url, is_verified")
+          .select("address, display_name, wns_domain, avatar_url, is_premium")
           .in("address", addresses);
 
-        return (profilesData ?? []).map((p) => ({
+        return (profilesData ?? []).map((p: any) => ({
           address: p.address,
           name: p.wns_domain || p.display_name || shortAddress(p.address),
-          verified: Boolean(p.is_verified),
+          verified: Boolean(p.is_premium),
           jobs: clientCounts[p.address.toLowerCase()] || 1,
         }));
       } catch {
