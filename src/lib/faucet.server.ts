@@ -73,31 +73,37 @@ export async function getFaucetStatus(wallet: string, ip: string): Promise<Fauce
 }
 
 export async function claimFaucet(wallet: string, ip: string) {
-  const status = await getFaucetStatus(wallet, ip);
-  if (!status.eligible) throw new Error(status.reason ?? "Not eligible");
+  try {
+    const status = await getFaucetStatus(wallet, ip);
+    if (!status.eligible) {
+      return { success: false, error: status.reason ?? "Not eligible to claim yet", claimed: 0, balance: 0, txHash: null };
+    }
 
-  const address = wallet.toLowerCase() as Address;
+    const address = wallet.toLowerCase() as Address;
 
-  // Execute gasless on-chain claim via server operator relayer
-  const txHash = await sendGaslessClaimOnChain(address);
+    // Execute gasless on-chain claim via server operator relayer
+    const txHash = await sendGaslessClaimOnChain(address);
 
-  const { data: profile } = await supabaseAdmin
-    .from("profiles")
-    .select("address, work_balance")
-    .eq("address", address)
-    .maybeSingle();
+    const { data: profile } = await supabaseAdmin
+      .from("profiles")
+      .select("address, work_balance")
+      .eq("address", address)
+      .maybeSingle();
 
-  const nextBalance = Number(profile?.work_balance ?? 0) + FAUCET_AMOUNT_WORK;
+    const nextBalance = Number(profile?.work_balance ?? 0) + FAUCET_AMOUNT_WORK;
 
-  if (profile) {
-    await supabaseAdmin.from("profiles").update({ work_balance: nextBalance }).eq("address", address);
-  } else {
-    await supabaseAdmin.from("profiles").insert({ address, work_balance: nextBalance });
+    if (profile) {
+      await supabaseAdmin.from("profiles").update({ work_balance: nextBalance }).eq("address", address);
+    } else {
+      await supabaseAdmin.from("profiles").insert({ address, work_balance: nextBalance });
+    }
+
+    await supabaseAdmin
+      .from("faucet_claims")
+      .insert({ wallet_address: address, ip_address: ip, amount_work: FAUCET_AMOUNT_WORK });
+
+    return { success: true, claimed: FAUCET_AMOUNT_WORK, balance: nextBalance, txHash };
+  } catch (e: any) {
+    return { success: false, error: e?.message ?? "Faucet claim failed", claimed: 0, balance: 0, txHash: null };
   }
-
-  await supabaseAdmin
-    .from("faucet_claims")
-    .insert({ wallet_address: address, ip_address: ip, amount_work: FAUCET_AMOUNT_WORK });
-
-  return { claimed: FAUCET_AMOUNT_WORK, balance: nextBalance, txHash };
 }

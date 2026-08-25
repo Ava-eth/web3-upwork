@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { useAccount, useWriteContract, useSwitchChain } from "wagmi";
+import { useAccount, useWriteContract, useSwitchChain, useSendTransaction } from "wagmi";
+import { formatEther, parseEther, isAddress, getAddress, type Address } from "viem";
 import { 
   LayoutDashboard,
   Users, 
@@ -19,12 +20,14 @@ import {
   RefreshCw,
   Save,
   Search,
+  PlusCircle,
+  Send,
 } from "lucide-react";
 import { isAdminAddress } from "@/lib/admin-config";
 import { supabase } from "@/integrations/supabase/client";
 import { shortAddress } from "@/lib/marketplace";
-import { WNS_ABI, WNS_ADDRESS, WNS_CHAIN_ID } from "@/lib/wns";
-import { L2 } from "@/lib/l2-chain";
+import { WNS_ABI, WNS_ADDRESS, WNS_CHAIN_ID, feeFor, normalizeLabel, getPricePerYear, YEAR_SECONDS } from "@/lib/wns";
+import { L2, l2Client, addChainToWallet } from "@/lib/l2-chain";
 import { FAUCET_ADDRESS, FAUCET_ABI, FAUCET_CHAIN_ID } from "@/lib/faucet";
 import { toast } from "sonner";
 
@@ -274,21 +277,124 @@ function OverviewTab({ stats }: { stats: DashboardStats }) {
 
 // ==================== WNS MANAGEMENT TAB ====================
 function WNSManagementTab({ address, chainId, switchChain, writeContract }: any) {
+  const [currentPrice, setCurrentPrice] = useState<string>("Loading...");
+  const [contractOwner, setContractOwner] = useState<string>("Loading...");
+  const [treasuryAddr, setTreasuryAddr] = useState<string>("Loading...");
   const [pricePerYear, setPricePerYear] = useState("");
-  const [cooldown, setCooldown] = useState("");
+  const [newTreasury, setNewTreasury] = useState("");
+  
+  // Admin Domain Grant / Migration Form state
+  const [grantLabel, setGrantLabel] = useState("");
+  const [grantTargetWallet, setGrantTargetWallet] = useState("");
+  const [grantDurationYears, setGrantDurationYears] = useState("1");
+
   const [loading, setLoading] = useState(false);
+
+  const loadWnsState = async () => {
+    try {
+      const price = await getPricePerYear().catch(() => parseEther("1"));
+      setCurrentPrice(`${formatEther(price)} WORK / year`);
+
+      const [owner, treasury] = await Promise.all([
+        l2Client.readContract({ address: WNS_ADDRESS, abi: WNS_ABI, functionName: "owner" }).catch(() => "Unknown"),
+        l2Client.readContract({ address: WNS_ADDRESS, abi: WNS_ABI, functionName: "treasury" }).catch(() => "Unknown"),
+      ]);
+
+      setContractOwner(owner as string);
+      setTreasuryAddr(treasury as string);
+    } catch (e) {
+      console.error("Error reading WNS state:", e);
+    }
+  };
+
+  useEffect(() => {
+    loadWnsState();
+  }, []);
 
   const handleUpdatePrice = async () => {
     if (!pricePerYear) return toast.error("Enter a price per year");
     setLoading(true);
     try {
       if (chainId !== WNS_CHAIN_ID) {
-        await switchChain({ chainId: WNS_CHAIN_ID });
+        try { await switchChain({ chainId: WNS_CHAIN_ID }); } catch { await addChainToWallet(); }
       }
-      // Note: This would need the actual admin function in the WNS contract
-      toast.info("WNS price update functionality - contract admin function needed");
-    } catch (error) {
-      toast.error("Failed to update WNS price");
+      const val = parseEther(pricePerYear);
+      const hash = await writeContract({
+        address: WNS_ADDRESS,
+        abi: WNS_ABI,
+        functionName: "setPricePerYear",
+        args: [val],
+        chainId: WNS_CHAIN_ID,
+      });
+      toast.info("Price update transaction submitted...");
+      await l2Client.waitForTransactionReceipt({ hash });
+      toast.success("WNS price per year updated successfully!");
+      setPricePerYear("");
+      loadWnsState();
+    } catch (e: any) {
+      toast.error(e?.shortMessage ?? e?.message ?? "Price update failed");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUpdateTreasury = async () => {
+    if (!isAddress(newTreasury)) return toast.error("Enter a valid treasury address");
+    setLoading(true);
+    try {
+      if (chainId !== WNS_CHAIN_ID) {
+        try { await switchChain({ chainId: WNS_CHAIN_ID }); } catch { await addChainToWallet(); }
+      }
+      const hash = await writeContract({
+        address: WNS_ADDRESS,
+        abi: WNS_ABI,
+        functionName: "setTreasury",
+        args: [getAddress(newTreasury)],
+        chainId: WNS_CHAIN_ID,
+      });
+      toast.info("Treasury update transaction submitted...");
+      await l2Client.waitForTransactionReceipt({ hash });
+      toast.success("WNS treasury address updated successfully!");
+      setNewTreasury("");
+      loadWnsState();
+    } catch (e: any) {
+      toast.error(e?.shortMessage ?? e?.message ?? "Treasury update failed");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAdminGrantDomain = async () => {
+    if (!grantLabel) return toast.error("Enter domain label (e.g. alice)");
+    if (!isAddress(grantTargetWallet)) return toast.error("Enter a valid target wallet address");
+    
+    const cleanLabel = normalizeLabel(grantLabel);
+    const durationSeconds = Math.max(1, parseInt(grantDurationYears || "1")) * YEAR_SECONDS;
+
+    setLoading(true);
+    try {
+      if (chainId !== WNS_CHAIN_ID) {
+        try { await switchChain({ chainId: WNS_CHAIN_ID }); } catch { await addChainToWallet(); }
+      }
+
+      const priceWei = await getPricePerYear();
+      const exactFee = feeFor(priceWei, durationSeconds);
+
+      const hash = await writeContract({
+        address: WNS_ADDRESS,
+        abi: WNS_ABI,
+        functionName: "register",
+        args: [cleanLabel, getAddress(grantTargetWallet), BigInt(durationSeconds)],
+        value: exactFee,
+        chainId: WNS_CHAIN_ID,
+      });
+      toast.info(`Registering ${cleanLabel}.work to ${shortAddress(grantTargetWallet)}...`);
+      await l2Client.waitForTransactionReceipt({ hash });
+      toast.success(`Successfully granted ${cleanLabel}.work to ${grantTargetWallet}!`);
+      setGrantLabel("");
+      setGrantTargetWallet("");
+    } catch (e: any) {
+      toast.error(e?.shortMessage ?? e?.message ?? "Domain grant failed");
     } finally {
       setLoading(false);
     }
@@ -297,44 +403,120 @@ function WNSManagementTab({ address, chainId, switchChain, writeContract }: any)
   return (
     <div className="space-y-6">
       <div className="bg-card border border-border rounded-lg p-6">
-        <h3 className="font-bold mb-4">WNS Contract Information</h3>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="font-bold">WNS Contract Information</h3>
+          <button onClick={loadWnsState} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1">
+            <RefreshCw className="h-3 w-3" /> Refresh
+          </button>
+        </div>
         <dl className="space-y-3 text-sm">
           <DetailRow label="Contract Address" value={WNS_ADDRESS} mono />
+          <DetailRow label="Current Price / Year" value={currentPrice} />
+          <DetailRow label="Contract Owner" value={contractOwner} mono />
+          <DetailRow label="Treasury Destination" value={treasuryAddr} mono />
           <DetailRow label="Chain ID" value={WNS_CHAIN_ID.toString()} />
-          <DetailRow label="Network" value="Workchain Testnet" />
-          <DetailRow label="RPC" value="https://rpc.workchain.website" mono />
+          <DetailRow label="RPC URL" value={L2.rpcUrl} mono />
         </dl>
       </div>
 
-      <div className="bg-card border border-border rounded-lg p-6">
-        <h3 className="font-bold mb-4">Update WNS Pricing</h3>
-        <div className="space-y-4">
+      {/* Admin Domain Grant & Migration Tool */}
+      <div className="bg-card border border-primary/40 rounded-lg p-6 space-y-4">
+        <div className="flex items-center gap-2 text-primary">
+          <PlusCircle className="h-5 w-5" />
+          <h3 className="font-bold text-foreground">Admin Domain Grant & Migration Tool</h3>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Register `.work` domains directly to any user wallet address (for testnet migration, VIPs, or manual grants).
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <label className="block text-sm font-medium mb-2">Price Per Year (WORK)</label>
+            <label className="block text-xs font-semibold mb-1">Domain Label</label>
+            <div className="flex items-center rounded-lg border border-border bg-background px-3 py-2">
+              <input
+                type="text"
+                value={grantLabel}
+                onChange={(e) => setGrantLabel(e.target.value)}
+                placeholder="alice"
+                className="w-full bg-transparent text-sm outline-none"
+              />
+              <span className="text-xs font-bold text-muted-foreground">.work</span>
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold mb-1">Target Wallet Address</label>
+            <input
+              type="text"
+              value={grantTargetWallet}
+              onChange={(e) => setGrantTargetWallet(e.target.value)}
+              placeholder="0x..."
+              className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm font-mono"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold mb-1">Duration (Years)</label>
+            <input
+              type="number"
+              min="1"
+              max="10"
+              value={grantDurationYears}
+              onChange={(e) => setGrantDurationYears(e.target.value)}
+              className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm"
+            />
+          </div>
+        </div>
+        <button
+          onClick={handleAdminGrantDomain}
+          disabled={loading}
+          className="w-full py-2.5 rounded-lg bg-primary text-primary-foreground font-bold text-sm hover:opacity-90 transition disabled:opacity-50 flex items-center justify-center gap-2"
+        >
+          {loading ? <RefreshCw className="h-4 w-4 animate-spin" /> : <PlusCircle className="h-4 w-4" />}
+          Grant & Register Domain
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="bg-card border border-border rounded-lg p-6 space-y-4">
+          <h3 className="font-bold">Update WNS Price Per Year</h3>
+          <div>
+            <label className="block text-xs font-semibold mb-1">New Price (WORK)</label>
             <input
               type="text"
               value={pricePerYear}
               onChange={(e) => setPricePerYear(e.target.value)}
-              placeholder="0.1"
-              className="w-full px-4 py-2 rounded-lg border border-border bg-background"
+              placeholder="1.0"
+              className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm"
             />
           </div>
           <button
             onClick={handleUpdatePrice}
             disabled={loading}
-            className="px-4 py-2 rounded-lg bg-primary text-primary-foreground font-semibold hover:opacity-90 transition disabled:opacity-50"
+            className="w-full py-2 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:opacity-90 transition disabled:opacity-50 flex items-center justify-center gap-2"
           >
-            {loading ? <RefreshCw className="h-4 w-4 animate-spin inline mr-2" /> : <Save className="h-4 w-4 inline mr-2" />}
-            Update Price
+            {loading ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            Update Contract Price
           </button>
         </div>
-      </div>
 
-      <div className="bg-card border border-border rounded-lg p-6">
-        <h3 className="font-bold mb-4">WNS Registry Stats</h3>
-        <div className="grid grid-cols-2 gap-4">
-          <MiniStatCard title="Total Registered" value="--" icon={<AtSign className="h-4 w-4" />} />
-          <MiniStatCard title="Last Registration" value="--" icon={<Clock className="h-4 w-4" />} />
+        <div className="bg-card border border-border rounded-lg p-6 space-y-4">
+          <h3 className="font-bold">Update Treasury Address</h3>
+          <div>
+            <label className="block text-xs font-semibold mb-1">New Treasury Address</label>
+            <input
+              type="text"
+              value={newTreasury}
+              onChange={(e) => setNewTreasury(e.target.value)}
+              placeholder="0x..."
+              className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm font-mono"
+            />
+          </div>
+          <button
+            onClick={handleUpdateTreasury}
+            disabled={loading}
+            className="w-full py-2 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:opacity-90 transition disabled:opacity-50 flex items-center justify-center gap-2"
+          >
+            {loading ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            Update Treasury
+          </button>
         </div>
       </div>
     </div>
@@ -343,29 +525,86 @@ function WNSManagementTab({ address, chainId, switchChain, writeContract }: any)
 
 // ==================== FAUCET CONTROL TAB ====================
 function FaucetControlTab({ address, chainId, switchChain, writeContract }: any) {
+  const { sendTransactionAsync } = useSendTransaction();
+  const [faucetBalance, setFaucetBalance] = useState<string>("Loading...");
+  const [currentDrip, setCurrentDrip] = useState<string>("Loading...");
+  const [currentCooldown, setCurrentCooldown] = useState<string>("Loading...");
   const [dripAmount, setDripAmount] = useState("");
   const [cooldownHours, setCooldownHours] = useState("");
+  const [depositAmount, setDepositAmount] = useState("");
   const [paused, setPaused] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  const loadFaucetState = async () => {
+    try {
+      const bal = await l2Client.getBalance({ address: FAUCET_ADDRESS });
+      setFaucetBalance(`${formatEther(bal)} WORK`);
+
+      const [drip, cd, isPaused] = await Promise.all([
+        l2Client.readContract({ address: FAUCET_ADDRESS, abi: FAUCET_ABI, functionName: "dripAmount" }).catch(() => 100000000000000000n),
+        l2Client.readContract({ address: FAUCET_ADDRESS, abi: FAUCET_ABI, functionName: "cooldown" }).catch(() => 86400n),
+        l2Client.readContract({ address: FAUCET_ADDRESS, abi: FAUCET_ABI, functionName: "paused" }).catch(() => false),
+      ]);
+
+      setCurrentDrip(`${formatEther(drip as bigint)} WORK`);
+      setCurrentCooldown(`${Number(cd as bigint) / 3600} hours`);
+      setPaused(Boolean(isPaused));
+    } catch (e) {
+      console.error("Error reading Faucet state:", e);
+    }
+  };
+
+  useEffect(() => {
+    loadFaucetState();
+  }, []);
+
+  const handleDepositFaucet = async () => {
+    if (!depositAmount || parseFloat(depositAmount) <= 0) return toast.error("Enter a valid deposit amount");
+    setLoading(true);
+    try {
+      if (chainId !== FAUCET_CHAIN_ID) {
+        try { await switchChain({ chainId: FAUCET_CHAIN_ID }); } catch { await addChainToWallet(); }
+      }
+      const val = parseEther(depositAmount);
+      const hash = await sendTransactionAsync({
+        to: FAUCET_ADDRESS,
+        value: val,
+        chainId: FAUCET_CHAIN_ID,
+      });
+      toast.info("Deposit transaction submitted...");
+      await l2Client.waitForTransactionReceipt({ hash });
+      toast.success(`Successfully deposited ${depositAmount} WORK into Faucet!`);
+      setDepositAmount("");
+      loadFaucetState();
+    } catch (e: any) {
+      toast.error(e?.shortMessage ?? e?.message ?? "Deposit failed");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleUpdateDrip = async () => {
     if (!dripAmount) return toast.error("Enter drip amount");
     setLoading(true);
     try {
       if (chainId !== FAUCET_CHAIN_ID) {
-        await switchChain({ chainId: FAUCET_CHAIN_ID });
+        try { await switchChain({ chainId: FAUCET_CHAIN_ID }); } catch { await addChainToWallet(); }
       }
-      const amount = BigInt(Math.floor(parseFloat(dripAmount) * 1e18));
-      await writeContract({
+      const amount = parseEther(dripAmount);
+      const hash = await writeContract({
         address: FAUCET_ADDRESS,
         abi: FAUCET_ABI,
         functionName: "setDripAmount",
         args: [amount],
         chainId: FAUCET_CHAIN_ID,
       });
-      toast.success("Drip amount updated");
-    } catch (error) {
-      toast.error("Failed to update drip amount");
+      toast.info("Drip update submitted...");
+      await l2Client.waitForTransactionReceipt({ hash });
+      toast.success("Drip amount updated successfully!");
+      setDripAmount("");
+      loadFaucetState();
+    } catch (error: any) {
+      toast.error(error?.shortMessage ?? error?.message ?? "Failed to update drip amount");
     } finally {
       setLoading(false);
     }
@@ -376,19 +615,23 @@ function FaucetControlTab({ address, chainId, switchChain, writeContract }: any)
     setLoading(true);
     try {
       if (chainId !== FAUCET_CHAIN_ID) {
-        await switchChain({ chainId: FAUCET_CHAIN_ID });
+        try { await switchChain({ chainId: FAUCET_CHAIN_ID }); } catch { await addChainToWallet(); }
       }
       const seconds = BigInt(parseInt(cooldownHours) * 3600);
-      await writeContract({
+      const hash = await writeContract({
         address: FAUCET_ADDRESS,
         abi: FAUCET_ABI,
         functionName: "setCooldown",
         args: [seconds],
         chainId: FAUCET_CHAIN_ID,
       });
-      toast.success("Cooldown updated");
-    } catch (error) {
-      toast.error("Failed to update cooldown");
+      toast.info("Cooldown update submitted...");
+      await l2Client.waitForTransactionReceipt({ hash });
+      toast.success("Cooldown updated successfully!");
+      setCooldownHours("");
+      loadFaucetState();
+    } catch (error: any) {
+      toast.error(error?.shortMessage ?? error?.message ?? "Failed to update cooldown");
     } finally {
       setLoading(false);
     }
@@ -398,19 +641,22 @@ function FaucetControlTab({ address, chainId, switchChain, writeContract }: any)
     setLoading(true);
     try {
       if (chainId !== FAUCET_CHAIN_ID) {
-        await switchChain({ chainId: FAUCET_CHAIN_ID });
+        try { await switchChain({ chainId: FAUCET_CHAIN_ID }); } catch { await addChainToWallet(); }
       }
-      await writeContract({
+      const hash = await writeContract({
         address: FAUCET_ADDRESS,
         abi: FAUCET_ABI,
         functionName: "setPaused",
         args: [!paused],
         chainId: FAUCET_CHAIN_ID,
       });
+      toast.info("Pause toggle submitted...");
+      await l2Client.waitForTransactionReceipt({ hash });
       setPaused(!paused);
-      toast.success(paused ? "Faucet resumed" : "Faucet paused");
-    } catch (error) {
-      toast.error("Failed to toggle pause state");
+      toast.success(paused ? "Faucet resumed!" : "Faucet paused!");
+      loadFaucetState();
+    } catch (error: any) {
+      toast.error(error?.shortMessage ?? error?.message ?? "Failed to toggle pause state");
     } finally {
       setLoading(false);
     }
@@ -419,64 +665,100 @@ function FaucetControlTab({ address, chainId, switchChain, writeContract }: any)
   return (
     <div className="space-y-6">
       <div className="bg-card border border-border rounded-lg p-6">
-        <h3 className="font-bold mb-4">Faucet Contract Information</h3>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="font-bold">Faucet Contract Information & Live Balance</h3>
+          <button onClick={loadFaucetState} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1">
+            <RefreshCw className="h-3 w-3" /> Refresh
+          </button>
+        </div>
         <dl className="space-y-3 text-sm">
+          <DetailRow label="Faucet Contract Balance" value={faucetBalance} />
+          <DetailRow label="Current Drip Amount" value={currentDrip} />
+          <DetailRow label="Current Cooldown" value={currentCooldown} />
+          <DetailRow label="Status" value={paused ? "⏸ Paused" : "🟢 Active"} />
           <DetailRow label="Contract Address" value={FAUCET_ADDRESS} mono />
           <DetailRow label="Chain ID" value={FAUCET_CHAIN_ID.toString()} />
-          <DetailRow label="Network" value="Workchain Testnet" />
         </dl>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-card border border-border rounded-lg p-6">
-          <h3 className="font-bold mb-4">Update Drip Amount</h3>
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium mb-2">Drip Amount (WORK)</label>
-              <input
-                type="text"
-                value={dripAmount}
-                onChange={(e) => setDripAmount(e.target.value)}
-                placeholder="0.1"
-                className="w-full px-4 py-2 rounded-lg border border-border bg-background"
-              />
-            </div>
-            <button
-              onClick={handleUpdateDrip}
-              disabled={loading}
-              className="w-full px-4 py-2 rounded-lg bg-primary text-primary-foreground font-semibold hover:opacity-90 transition disabled:opacity-50"
-            >
-              Update Drip
-            </button>
+      {/* Fund Faucet UI Card */}
+      <div className="bg-card border border-success/40 rounded-lg p-6 space-y-4">
+        <div className="flex items-center gap-2 text-success">
+          <Send className="h-5 w-5" />
+          <h3 className="font-bold text-foreground">Fund Faucet Contract (Deposit Native WORK)</h3>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Deposit testnet WORK tokens directly into the Faucet contract to ensure new users can claim tokens.
+        </p>
+        <div className="flex items-center gap-3">
+          <div className="relative flex-1">
+            <input
+              type="number"
+              step="0.1"
+              value={depositAmount}
+              onChange={(e) => setDepositAmount(e.target.value)}
+              placeholder="10.0"
+              className="w-full px-4 py-2.5 rounded-lg border border-border bg-background text-sm pr-16"
+            />
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 font-bold text-xs text-muted-foreground">WORK</span>
           </div>
+          <button
+            onClick={handleDepositFaucet}
+            disabled={loading}
+            className="px-6 py-2.5 rounded-lg bg-success text-white font-bold text-sm hover:opacity-90 transition disabled:opacity-50 flex items-center gap-2 shrink-0"
+          >
+            {loading ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+            Deposit WORK to Faucet
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="bg-card border border-border rounded-lg p-6 space-y-4">
+          <h3 className="font-bold">Update Drip Amount</h3>
+          <div>
+            <label className="block text-xs font-semibold mb-1">Drip Amount (WORK)</label>
+            <input
+              type="text"
+              value={dripAmount}
+              onChange={(e) => setDripAmount(e.target.value)}
+              placeholder="0.1"
+              className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm"
+            />
+          </div>
+          <button
+            onClick={handleUpdateDrip}
+            disabled={loading}
+            className="w-full py-2 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:opacity-90 transition disabled:opacity-50"
+          >
+            Update Drip
+          </button>
         </div>
 
-        <div className="bg-card border border-border rounded-lg p-6">
-          <h3 className="font-bold mb-4">Update Cooldown</h3>
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium mb-2">Cooldown (Hours)</label>
-              <input
-                type="text"
-                value={cooldownHours}
-                onChange={(e) => setCooldownHours(e.target.value)}
-                placeholder="24"
-                className="w-full px-4 py-2 rounded-lg border border-border bg-background"
-              />
-            </div>
-            <button
-              onClick={handleUpdateCooldown}
-              disabled={loading}
-              className="w-full px-4 py-2 rounded-lg bg-primary text-primary-foreground font-semibold hover:opacity-90 transition disabled:opacity-50"
-            >
-              Update Cooldown
-            </button>
+        <div className="bg-card border border-border rounded-lg p-6 space-y-4">
+          <h3 className="font-bold">Update Cooldown</h3>
+          <div>
+            <label className="block text-xs font-semibold mb-1">Cooldown (Hours)</label>
+            <input
+              type="text"
+              value={cooldownHours}
+              onChange={(e) => setCooldownHours(e.target.value)}
+              placeholder="24"
+              className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm"
+            />
           </div>
+          <button
+            onClick={handleUpdateCooldown}
+            disabled={loading}
+            className="w-full py-2 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:opacity-90 transition disabled:opacity-50"
+          >
+            Update Cooldown
+          </button>
         </div>
       </div>
 
       <div className="bg-card border border-border rounded-lg p-6">
-        <h3 className="font-bold mb-4">Faucet Control</h3>
+        <h3 className="font-bold mb-4">Pause / Resume Faucet</h3>
         <button
           onClick={handleTogglePause}
           disabled={loading}
@@ -493,10 +775,37 @@ function FaucetControlTab({ address, chainId, switchChain, writeContract }: any)
 
 // ==================== CHAIN STATUS TAB ====================
 function ChainStatusTab() {
+  const [blockNumber, setBlockNumber] = useState<string>("Loading...");
+  const [latency, setLatency] = useState<string>("Measuring...");
+
+  const checkChain = async () => {
+    const start = Date.now();
+    try {
+      const bn = await l2Client.getBlockNumber();
+      const end = Date.now();
+      setBlockNumber(`#${bn.toString()}`);
+      setLatency(`${end - start} ms`);
+    } catch {
+      setBlockNumber("RPC Unreachable");
+      setLatency("N/A");
+    }
+  };
+
+  useEffect(() => {
+    checkChain();
+    const interval = setInterval(checkChain, 5000);
+    return () => clearInterval(interval);
+  }, []);
+
   return (
     <div className="space-y-6">
       <div className="bg-card border border-border rounded-lg p-6">
-        <h3 className="font-bold mb-4">WorkChain L2 Status</h3>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="font-bold">WorkChain L2 Live Network Status</h3>
+          <button onClick={checkChain} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1">
+            <RefreshCw className="h-3 w-3" /> Refresh
+          </button>
+        </div>
         <dl className="space-y-3 text-sm">
           <DetailRow label="Chain ID" value={L2.chainId.toString()} />
           <DetailRow label="Network Name" value={L2.name} />
@@ -506,14 +815,9 @@ function ChainStatusTab() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <MiniStatCard title="Block Height" value="--" icon={<Network className="h-4 w-4" />} />
-        <MiniStatCard title="Gas Price" value="--" icon={<DollarSign className="h-4 w-4" />} />
-        <MiniStatCard title="TPS" value="--" icon={<Activity className="h-4 w-4" />} />
-      </div>
-
-      <div className="bg-card border border-border rounded-lg p-6">
-        <h3 className="font-bold mb-4">Recent Blocks</h3>
-        <p className="text-sm text-muted-foreground">Block explorer integration coming soon...</p>
+        <MiniStatCard title="Live Block Height" value={blockNumber} icon={<Network className="h-4 w-4" />} />
+        <MiniStatCard title="RPC Latency" value={latency} icon={<Activity className="h-4 w-4" />} />
+        <MiniStatCard title="Block Time" value="2.0 sec" icon={<Clock className="h-4 w-4" />} />
       </div>
     </div>
   );

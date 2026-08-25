@@ -1,32 +1,36 @@
 import { useEffect, useState } from "react";
-import { useDisconnect, useAccount } from "wagmi";
+import { useConnect, useDisconnect, useAccount } from "wagmi";
 import { useConnectModal, useAccountModal } from "@rainbow-me/rainbowkit";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ChevronDown, LogOut, User, Wallet } from "lucide-react";
+import { Loader2, ChevronDown, LogOut, User, Wallet } from "lucide-react";
 import { getProfile, shortAddress } from "@/lib/marketplace";
 import { fullName, getPreferredWnsLabel, lookupName } from "@/lib/wns";
-
-/**
- * Wallet UI. Connection is handled entirely by RainbowKit's modal, which knows
- * how to deep-link mobile wallets. Failures surface as a toast — there is no
- * blocking error modal anymore.
- */
 
 export function openWalletError(message?: string) {
   toast.error(message ?? "Connect your wallet to continue");
 }
 
-/** Universal wallet connect button. */
+/** Universal wallet connect button with fallback connector support. */
 export function UserConnectButton() {
   const { openConnectModal } = useConnectModal();
   const { openAccountModal } = useAccountModal();
   const { disconnectAsync } = useDisconnect();
-  const { isConnected, address } = useAccount();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const { connect, connectors } = useConnect();
+  const { isConnected, address, isConnecting, isReconnecting } = useAccount();
 
-  if (mounted && isConnected && address) {
+  const handleConnect = () => {
+    if (openConnectModal) {
+      openConnectModal();
+    } else if (connectors.length > 0) {
+      const injected = connectors.find((c) => c.id === "injected" || c.type === "injected") ?? connectors[0];
+      connect({ connector: injected });
+    } else {
+      toast.error("No wallet detected. Install MetaMask or open in a Web3 browser.");
+    }
+  };
+
+  if (isConnected && address) {
     return (
       <WalletAccountPill
         address={address}
@@ -36,15 +40,16 @@ export function UserConnectButton() {
     );
   }
 
+  const busy = isConnecting || isReconnecting;
+
   return (
     <button
       type="button"
-      onClick={() => openConnectModal?.()}
-      disabled={!mounted}
+      onClick={handleConnect}
       className="inline-flex items-center gap-2 rounded-xl bg-foreground px-4 py-2 text-sm font-bold text-background shadow-sm transition hover:-translate-y-px hover:shadow-md disabled:opacity-60"
     >
-      <Wallet className="h-4 w-4" />
-      <span>Connect</span>
+      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wallet className="h-4 w-4" />}
+      <span>{busy ? "Connecting..." : "Connect"}</span>
     </button>
   );
 }

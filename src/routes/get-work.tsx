@@ -398,6 +398,7 @@ function FaucetPanel() {
       if (!faucetInfo?.eligible) throw new Error("Not eligible to claim yet");
 
       const res = await faucetClaim({ data: { wallet: address } });
+      if (!res.success) throw new Error(res.error ?? "Faucet claim failed");
       return res;
     },
     onSuccess: (res) => {

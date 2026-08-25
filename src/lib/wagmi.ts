@@ -77,7 +77,7 @@ const connectors = connectorsForWallets(
 export const wagmiConfig = createConfig({
   connectors,
   chains: [mainnet, polygon, arbitrum, optimism, base, workchain],
-  ssr: true,
+  ssr: false,
   transports: {
     [mainnet.id]: http(),
     [polygon.id]: http(),
