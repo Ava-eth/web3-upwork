@@ -193,24 +193,29 @@ function DashboardSidebar({
     { to: "/dashboard/reputation", label: "Reputation", icon: <Star className="h-4.5 w-4.5" />, show: true },
     { to: "/dashboard/staking", label: "Staking", icon: <Coins className="h-4.5 w-4.5" />, show: true },
     { to: "/dashboard/names", label: "WNS Identity", icon: <AtSign className="h-4.5 w-4.5" />, show: true },
+    { to: "/dashboard/profile", label: "Edit Profile", icon: <User className="h-4.5 w-4.5" />, show: true },
     { to: "/dashboard/inbox", label: "Messages", icon: <MessageSquare className="h-4.5 w-4.5" />, show: true },
   ];
 
   return (
     <div className="rounded-3xl border border-border bg-card text-card-foreground p-5 shadow-sm space-y-6">
-      {/* Banner Logo (No Duplicate Text, Bright Sidebar) */}
+      {/* Bold Banner Logo */}
       <div className="px-2 pt-1 pb-1">
-        <img src="/workchain-logo.png" alt="WorkChain" className="h-9 w-auto max-w-[200px] object-contain dark:invert" />
+        <img src="/workchain-logo.png" alt="WorkChain" className="h-10 sm:h-12 w-auto max-w-[240px] object-contain dark:invert" />
       </div>
 
-      {/* User Profile Card */}
-      <div className="rounded-2xl border border-border bg-muted/40 p-3.5 flex items-center justify-between">
+      {/* User Profile Card (Clickable to Edit Profile) */}
+      <Link
+        to="/dashboard/profile"
+        onClick={() => onCloseMobile?.()}
+        className="group rounded-2xl border border-border bg-muted/40 p-3.5 flex items-center justify-between hover:border-primary/40 hover:bg-muted/70 transition"
+      >
         <div className="flex items-center gap-3 min-w-0">
           <div className="relative shrink-0">
             {avatarUrl ? (
-              <img src={avatarUrl} alt={displayName} className="h-10 w-10 rounded-full object-cover ring-2 ring-primary/30" />
+              <img src={avatarUrl} alt={displayName} className="h-10 w-10 rounded-full object-cover ring-2 ring-border" />
             ) : (
-              <div className="h-10 w-10 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold text-sm ring-2 ring-primary/20">
+              <div className="h-10 w-10 rounded-full bg-slate-800 text-slate-100 flex items-center justify-center font-bold text-sm ring-2 ring-border">
                 {displayName.slice(0, 2).toUpperCase()}
               </div>
             )}
@@ -220,14 +225,16 @@ function DashboardSidebar({
           <div className="min-w-0">
             <div className="flex items-center gap-1">
               <span className="font-bold text-xs text-foreground truncate">{displayName}</span>
-              <BadgeCheck className="h-3.5 w-3.5 text-blue-500 shrink-0" />
+              <BadgeCheck className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
             </div>
             <span className="text-[10px] text-muted-foreground block truncate">
               {ctx === "freelancer" ? "Verified Freelancer" : "Verified Client"}
             </span>
           </div>
         </div>
-      </div>
+
+        <Settings className="h-4 w-4 text-muted-foreground group-hover:rotate-45 transition-transform shrink-0" />
+      </Link>
 
       {/* Navigation List */}
       <nav className="space-y-1">
@@ -240,7 +247,7 @@ function DashboardSidebar({
               onClick={() => onCloseMobile?.()}
               className={`flex items-center justify-between rounded-xl px-4 py-3 text-xs font-semibold transition-all ${
                 active
-                  ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md font-bold"
+                  ? "bg-foreground text-background font-bold shadow-sm"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground"
               }`}
             >

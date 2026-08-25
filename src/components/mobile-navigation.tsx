@@ -60,7 +60,7 @@ export function MobileNavigation() {
       <header className="xl:hidden sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-md">
         <div className="flex h-14 items-center justify-between px-4 sm:h-16">
           <Link to="/" className="flex items-center gap-2" onClick={closeMenu}>
-            <img src="/workchain-logo.png" alt="WorkChain" className="h-7 w-auto max-w-[150px] object-contain dark:invert" />
+            <img src="/workchain-logo.png" alt="WorkChain" className="h-9 w-auto max-w-[200px] object-contain dark:invert" />
           </Link>
 
           <div className="flex items-center gap-2">

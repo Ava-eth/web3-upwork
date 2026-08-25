@@ -39,7 +39,7 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
         <div className="mx-auto max-w-7xl px-6">
           <div className="flex items-center justify-between h-16 gap-8">
             <Link to="/" className="flex items-center gap-2 shrink-0">
-              <img src="/workchain-logo.png" alt="WorkChain" className="h-8 w-auto max-w-[180px] object-contain dark:invert" />
+              <img src="/workchain-logo.png" alt="WorkChain" className="h-10 sm:h-11 w-auto max-w-[240px] object-contain dark:invert" />
             </Link>
 
             <nav className="flex items-center gap-6 text-sm font-semibold">
@@ -129,7 +129,7 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
           <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
             <div className="col-span-2">
               <Link to="/" className="inline-flex items-center gap-2">
-                <img src="/workchain-logo.png" alt="WorkChain" className="h-8 w-auto max-w-[180px] object-contain dark:invert" />
+                <img src="/workchain-logo.png" alt="WorkChain" className="h-10 sm:h-11 w-auto max-w-[240px] object-contain dark:invert" />
               </Link>
               <p className="mt-4 text-sm text-muted-foreground max-w-xs leading-relaxed">
                 The professional hiring infrastructure for Web3. Your wallet is your identity.

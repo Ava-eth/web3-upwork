@@ -135,19 +135,19 @@ function DashboardOverview() {
         <div className="h-24 w-full relative">
           <svg className="w-full h-full overflow-visible" viewBox="0 0 400 80" preserveAspectRatio="none">
             <defs>
-              <linearGradient id="violetGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#8B5CF6" stopOpacity="0.3" />
-                <stop offset="100%" stopColor="#8B5CF6" stopOpacity="0.0" />
+              <linearGradient id="greyGradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#64748B" stopOpacity="0.25" />
+                <stop offset="100%" stopColor="#64748B" stopOpacity="0.0" />
               </linearGradient>
             </defs>
             <path
               d="M0,50 Q40,35 80,45 T160,30 T240,40 T320,20 T400,10 L400,80 L0,80 Z"
-              fill="url(#violetGradient)"
+              fill="url(#greyGradient)"
             />
             <path
               d="M0,50 Q40,35 80,45 T160,30 T240,40 T320,20 T400,10"
               fill="none"
-              stroke="#7C3AED"
+              stroke="#64748B"
               strokeWidth="2.5"
               strokeLinecap="round"
             />
