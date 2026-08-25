@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as WorkspaceRouteImport } from './routes/workspace'
 import { Route as WorkTokenRouteImport } from './routes/work-token'
+import { Route as TermsRouteImport } from './routes/terms'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PostJobRouteImport } from './routes/post-job'
 import { Route as NetworkRouteImport } from './routes/network'
 import { Route as JobsRouteImport } from './routes/jobs'
@@ -51,6 +53,16 @@ const WorkspaceRoute = WorkspaceRouteImport.update({
 const WorkTokenRoute = WorkTokenRouteImport.update({
   id: '/work-token',
   path: '/work-token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PostJobRoute = PostJobRouteImport.update({
@@ -220,6 +232,8 @@ export interface FileRoutesByFullPath {
   '/jobs': typeof JobsRouteWithChildren
   '/network': typeof NetworkRoute
   '/post-job': typeof PostJobRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/work-token': typeof WorkTokenRoute
   '/workspace': typeof WorkspaceRoute
   '/chain/bridge': typeof ChainBridgeRoute
@@ -253,6 +267,8 @@ export interface FileRoutesByTo {
   '/jobs': typeof JobsRouteWithChildren
   '/network': typeof NetworkRoute
   '/post-job': typeof PostJobRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/work-token': typeof WorkTokenRoute
   '/workspace': typeof WorkspaceRoute
   '/chain/bridge': typeof ChainBridgeRoute
@@ -289,6 +305,8 @@ export interface FileRoutesById {
   '/jobs': typeof JobsRouteWithChildren
   '/network': typeof NetworkRoute
   '/post-job': typeof PostJobRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/work-token': typeof WorkTokenRoute
   '/workspace': typeof WorkspaceRoute
   '/chain/bridge': typeof ChainBridgeRoute
@@ -326,6 +344,8 @@ export interface FileRouteTypes {
     | '/jobs'
     | '/network'
     | '/post-job'
+    | '/privacy'
+    | '/terms'
     | '/work-token'
     | '/workspace'
     | '/chain/bridge'
@@ -359,6 +379,8 @@ export interface FileRouteTypes {
     | '/jobs'
     | '/network'
     | '/post-job'
+    | '/privacy'
+    | '/terms'
     | '/work-token'
     | '/workspace'
     | '/chain/bridge'
@@ -394,6 +416,8 @@ export interface FileRouteTypes {
     | '/jobs'
     | '/network'
     | '/post-job'
+    | '/privacy'
+    | '/terms'
     | '/work-token'
     | '/workspace'
     | '/chain/bridge'
@@ -430,6 +454,8 @@ export interface RootRouteChildren {
   JobsRoute: typeof JobsRouteWithChildren
   NetworkRoute: typeof NetworkRoute
   PostJobRoute: typeof PostJobRoute
+  PrivacyRoute: typeof PrivacyRoute
+  TermsRoute: typeof TermsRoute
   WorkTokenRoute: typeof WorkTokenRoute
   WorkspaceRoute: typeof WorkspaceRoute
   ProfileAddressRoute: typeof ProfileAddressRoute
@@ -449,6 +475,20 @@ declare module '@tanstack/react-router' {
       path: '/work-token'
       fullPath: '/work-token'
       preLoaderRoute: typeof WorkTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/post-job': {
@@ -758,6 +798,8 @@ const rootRouteChildren: RootRouteChildren = {
   JobsRoute: JobsRouteWithChildren,
   NetworkRoute: NetworkRoute,
   PostJobRoute: PostJobRoute,
+  PrivacyRoute: PrivacyRoute,
+  TermsRoute: TermsRoute,
   WorkTokenRoute: WorkTokenRoute,
   WorkspaceRoute: WorkspaceRoute,
   ProfileAddressRoute: ProfileAddressRoute,
