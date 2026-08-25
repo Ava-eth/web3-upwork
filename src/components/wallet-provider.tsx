@@ -6,7 +6,21 @@ import "@rainbow-me/rainbowkit/styles.css";
 export function WalletProvider({ children }: { children: React.ReactNode }) {
   return (
     <WagmiProvider config={wagmiConfig}>
-      <RainbowKitProvider theme={lightTheme({ accentColor: "#000000", borderRadius: "medium" })}>
+      <RainbowKitProvider
+        appInfo={{
+          appName: "WorkChain",
+          learnMoreUrl: "https://workchain.website",
+        }}
+        theme={lightTheme({
+          accentColor: "#000000",
+          accentColorForeground: "#ffffff",
+          borderRadius: "medium",
+          fontStack: "system",
+        })}
+        modalSize="compact"
+        coolMode
+        showRecentTransactions
+      >
         {children}
       </RainbowKitProvider>
     </WagmiProvider>

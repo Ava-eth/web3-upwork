@@ -28,22 +28,15 @@ const appName = "WorkChain";
 const projectId = WALLETCONNECT_PROJECT_ID;
 
 /**
- * WalletConnect only works with a real 32-char cloud project id. When the
- * placeholder is still in place we drop the connector entirely instead of
- * firing failing requests at the WalletConnect relay on every page load.
+ * Mobile deep-linking & WalletConnect v2 setup.
+ * Uses public open-source RPC endpoints and RainbowKit mobile wallet connectors.
  */
 const walletConnectEnabled = /^[0-9a-f]{32}$/i.test(projectId);
 
-/**
- * Mobile deep-linking: each of these wallet connectors ships with a
- * universal link / custom scheme. On mobile browsers RainbowKit will
- * open the wallet app directly (or App Store fallback) instead of just
- * showing a QR code. WalletConnect stays as the universal fallback.
- */
 const connectors = connectorsForWallets(
   [
     {
-      groupName: "Popular",
+      groupName: "Popular Wallets",
       wallets: [
         metaMaskWallet,
         trustWallet,
@@ -53,7 +46,7 @@ const connectors = connectorsForWallets(
       ],
     },
     {
-      groupName: "More wallets",
+      groupName: "More Mobile & Hardware Wallets",
       wallets: [
         phantomWallet,
         okxWallet,
@@ -71,19 +64,25 @@ const connectors = connectorsForWallets(
       ],
     },
   ],
-  { appName, projectId },
+  {
+    appName,
+    projectId,
+    appDescription: "Sovereign Network for the Web3 Labor Economy",
+    appUrl: "https://app.workchain.website",
+    appIcon: "https://app.workchain.website/workchain-logo.png",
+  },
 );
 
 export const wagmiConfig = createConfig({
   connectors,
-  chains: [mainnet, polygon, arbitrum, optimism, base, workchain],
+  chains: [workchain, base, arbitrum, optimism, polygon, mainnet],
   ssr: false,
   transports: {
-    [mainnet.id]: http(),
-    [polygon.id]: http(),
-    [arbitrum.id]: http(),
-    [optimism.id]: http(),
-    [base.id]: http(),
     [workchain.id]: http(L2.rpcUrl),
+    [base.id]: http("https://mainnet.base.org"),
+    [arbitrum.id]: http("https://arb1.arbitrum.io/rpc"),
+    [optimism.id]: http("https://mainnet.optimism.io"),
+    [polygon.id]: http("https://polygon-rpc.com"),
+    [mainnet.id]: http("https://cloudflare-eth.com"),
   },
 });
