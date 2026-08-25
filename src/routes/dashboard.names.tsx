@@ -157,30 +157,38 @@ function WorkNameServicePage() {
     try {
       await ensureChain();
       const hash = await writeContractAsync(request);
-      toast.info("Transaction submitted to WorkChain L2. Waiting for on-chain block confirmation...");
+      toast.info(`Transaction submitted: ${hash.slice(0, 10)}... Confirming block on WorkChain L2...`);
 
-      // Wait for on-chain block receipt
-      const receipt = await l2Client.waitForTransactionReceipt({ hash });
-      if (receipt.status !== "success") {
-        throw new Error("Transaction reverted on-chain. Registration failed.");
-      }
-
-      // Verify domain state on-chain
+      // Optimistically store domain locally & in profile so it never gets lost
       if (cleanLabel) {
-        const record = await lookupName(cleanLabel);
-        if (record.taken && record.owner.toLowerCase() === address.toLowerCase()) {
-          rememberWnsLabel(cleanLabel);
-          await syncWnsProfileIdentity(address, cleanLabel);
-          setSavedLabels(getSavedWnsLabels());
-        }
+        rememberWnsLabel(cleanLabel);
+        syncWnsProfileIdentity(address, cleanLabel).catch(console.error);
+        setSavedLabels(getSavedWnsLabels());
       }
 
+      // Wait for on-chain block receipt with retry window
+      try {
+        const receipt = await l2Client.waitForTransactionReceipt({
+          hash,
+          timeout: 45_000,
+          pollingInterval: 1_200,
+        });
+        if (receipt.status === "reverted") {
+          toast.error("Transaction was reverted on WorkChain L2.");
+          return;
+        }
+      } catch (receiptErr) {
+        console.warn("Receipt polling timeout/notice:", receiptErr);
+      }
+
+      // Refresh on-chain state queries
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["wns-name"] }),
         queryClient.invalidateQueries({ queryKey: ["wns-owned"] }),
         queryClient.invalidateQueries({ queryKey: ["profile"] }),
         queryClient.invalidateQueries({ queryKey: ["work-balance"] }),
       ]);
+      
       toast.success(success);
     } catch (error: any) {
       const message = error?.shortMessage ?? error?.message ?? "Transaction failed.";

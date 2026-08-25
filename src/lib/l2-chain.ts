@@ -64,7 +64,15 @@ export const workchain: Chain & { iconUrl?: string; iconBackground?: string } = 
   testnet: true,
 });
 
-export const l2Client = createPublicClient({ chain: workchain, transport: http(L2.rpcUrl, { timeout: 8_000, retryCount: 0 }) });
+export const l2Client = createPublicClient({
+  chain: workchain,
+  pollingInterval: 1_000,
+  transport: http(L2.rpcUrl, {
+    timeout: 30_000,
+    retryCount: 5,
+    retryDelay: 1_000,
+  }),
+});
 
 export type ChainStatus = {
   online: boolean;
