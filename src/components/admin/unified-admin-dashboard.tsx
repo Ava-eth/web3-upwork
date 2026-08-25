@@ -132,6 +132,12 @@ export function UnifiedAdminDashboard() {
     );
   }
 
+  const handleGlobalRefresh = async () => {
+    await loadStats();
+    window.dispatchEvent(new CustomEvent("workchain:admin-refresh"));
+    toast.success("Dashboard metrics & contract balances refreshed!");
+  };
+
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-6">
       {/* Header */}
@@ -141,11 +147,11 @@ export function UnifiedAdminDashboard() {
           <p className="text-muted-foreground mt-1">Monitor and manage WorkChain platform</p>
         </div>
         <button
-          onClick={loadStats}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border hover:bg-muted transition"
+          onClick={handleGlobalRefresh}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border hover:bg-muted transition text-sm font-semibold"
         >
           <RefreshCw className="h-4 w-4" />
-          <span className="hidden sm:inline">Refresh</span>
+          <span className="hidden sm:inline">Refresh All</span>
         </button>
       </div>
 
@@ -311,6 +317,13 @@ function WNSManagementTab({ address, chainId, switchChain, writeContract }: any)
 
   useEffect(() => {
     loadWnsState();
+    const handler = () => loadWnsState();
+    window.addEventListener("workchain:admin-refresh", handler);
+    const interval = setInterval(loadWnsState, 8000);
+    return () => {
+      window.removeEventListener("workchain:admin-refresh", handler);
+      clearInterval(interval);
+    };
   }, []);
 
   const handleUpdatePrice = async () => {
@@ -558,6 +571,13 @@ function FaucetControlTab({ address, chainId, switchChain, writeContract }: any)
 
   useEffect(() => {
     loadFaucetState();
+    const handler = () => loadFaucetState();
+    window.addEventListener("workchain:admin-refresh", handler);
+    const interval = setInterval(loadFaucetState, 8000);
+    return () => {
+      window.removeEventListener("workchain:admin-refresh", handler);
+      clearInterval(interval);
+    };
   }, []);
 
   const handleDepositFaucet = async () => {

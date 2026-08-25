@@ -86,14 +86,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "author", content: "WorkChain" },
       { property: "og:title", content: "WorkChain — Sovereign Network for the Web3 Labor Economy" },
       { property: "og:description", content: "A sovereign OP Stack L2 for work: portable reputation, WORK-token gas, chain-neutral settlement, and on-chain escrow coordination." },
-      { property: "og:type", content: "website" },
-      { property: "og:site_name", content: "WorkChain" },
+      { property: "og:image", content: "https://workchain.website/workchain-logo.png" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "WorkChain — Sovereign Network for the Web3 Labor Economy" },
       { name: "twitter:description", content: "A sovereign OP Stack L2 for work: portable reputation, WORK-token gas, chain-neutral settlement, and on-chain escrow coordination." },
-
+      { name: "twitter:image", content: "https://workchain.website/workchain-logo.png" },
     ],
     links: [
+      { rel: "icon", href: "/favicon.png", type: "image/png" },
+      { rel: "shortcut icon", href: "/workchain-logo.png", type: "image/png" },
       {
         rel: "stylesheet",
         href: appCss,

@@ -23,8 +23,8 @@ export const L2 = {
   chainId: Number(env["VITE_WORKCHAIN_CHAIN_ID"] ?? 1114),
   rpcUrl: env["VITE_WORKCHAIN_RPC_URL"] ?? "https://rpc.workchain.website",
   wsUrl: env["VITE_WORKCHAIN_WS_URL"] ?? "",
-  /** Blockscout is not published yet; empty means "no explorer". */
-  explorerUrl: env["VITE_WORKCHAIN_EXPLORER_URL"] ?? "",
+  /** Default block explorer endpoint for Workchain L2. */
+  explorerUrl: env["VITE_WORKCHAIN_EXPLORER_URL"] ?? "https://workchain.website/chain/explorer",
   /** WORK is the native gas token — PDF §2.2, deliberate and final. */
   currency: { name: "WORK", symbol: "WORK", decimals: 18 },
   l1: {
@@ -51,14 +51,16 @@ export const isUsingDefaultRpc =
   L2.rpcUrl === "https://rpc.workchain.network" ||
   L2.rpcUrl === "https://devnet-rpc.workchain.network";
 
-export const workchain: Chain = defineChain({
+export const workchain: Chain & { iconUrl?: string; iconBackground?: string } = defineChain({
   id: L2.chainId,
   name: L2.name,
   nativeCurrency: { ...L2.currency },
   rpcUrls: { default: { http: [L2.rpcUrl] } },
-  ...(isExplorerConfigured
-    ? { blockExplorers: { default: { name: `${L2.name} Explorer`, url: L2.explorerUrl } } }
-    : {}),
+  iconUrl: "/workchain-logo.png",
+  iconBackground: "#000000",
+  blockExplorers: {
+    default: { name: "WorkChain Explorer", url: L2.explorerUrl },
+  },
   testnet: true,
 });
 
