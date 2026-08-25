@@ -2639,37 +2639,87 @@ function ChainHubQuestManagerTab({ adminAddress }: { adminAddress: string }) {
                     <div className="text-base font-black text-amber-500">{selectedQuest.reward_pool_usdc} WORK</div>
                   </div>
                 </div>
+              </div>
 
-                {/* NFT Badge Collection Automated Deployment Button */}
-                <div className="pt-3 border-t border-border flex items-center justify-between gap-3 text-xs">
+              {/* Dedicated NFT Badge Metadata Setup & Deployment UI */}
+              <div className="rounded-2xl border border-border bg-card p-6 space-y-4 shadow-sm">
+                <div className="flex items-center justify-between border-b border-border pb-3">
                   <div>
-                    <div className="font-bold text-foreground">NFT Badge Collection Status</div>
-                    <div className="text-[11px] text-muted-foreground font-mono">Factory: {shortAddress(QUEST_BADGE_FACTORY_ADDRESS)}</div>
+                    <h4 className="font-bold text-sm text-foreground uppercase tracking-wide flex items-center gap-2">
+                      <Sparkles className="h-4 w-4 text-emerald-500" /> NFT Badge Metadata & IPFS Collection Setup
+                    </h4>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Configure on-chain NFT badge parameters, metadata traits, and deploy the collection to WorkChain L2.
+                    </p>
                   </div>
-                  <Button
-                    onClick={async () => {
-                      try {
-                        toast.info("Deploying NFT Badge collection on-chain via QuestBadgeFactory...");
-                        const bytesId = stringToBytes32(selectedQuest.id);
-                        const metadataURI = generateQuestBadgeMetadata(selectedQuest.title, `${selectedQuest.title} Badge`);
-                        const hash = await writeContractAsync({
-                          address: QUEST_BADGE_FACTORY_ADDRESS as `0x${string}`,
-                          abi: QUEST_BADGE_FACTORY_ABI,
-                          functionName: "createBadgeCollection",
-                          args: [bytesId, `${selectedQuest.title.slice(0, 16)} Badge`, "WBDG", metadataURI],
-                          chainId: L2.chainId,
-                        });
-                        toast.success(`NFT Badge Collection deployed on-chain! Tx: ${hash.slice(0, 10)}...`);
-                      } catch (err: any) {
-                        toast.error(err?.shortMessage || err?.message || "Failed to deploy collection or already deployed.");
-                      }
-                    }}
-                    size="sm"
-                    className="rounded-xl font-bold bg-emerald-600 hover:bg-emerald-700 text-white text-xs shrink-0"
-                  >
-                    Deploy NFT Badge Collection (IPFS)
-                  </Button>
+                  <span className="px-2.5 py-1 rounded text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+                    Factory: {shortAddress(QUEST_BADGE_FACTORY_ADDRESS)}
+                  </span>
                 </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <label className="font-bold text-muted-foreground uppercase">NFT Badge Name</label>
+                    <input
+                      type="text"
+                      defaultValue={`${selectedQuest.title} Pioneer Badge`}
+                      id="admin-badge-name"
+                      className="w-full mt-1 px-3 py-2 rounded-xl border border-border bg-background outline-none font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-bold text-muted-foreground uppercase">NFT Symbol</label>
+                    <input
+                      type="text"
+                      defaultValue="WBDG"
+                      id="admin-badge-symbol"
+                      className="w-full mt-1 px-3 py-2 rounded-xl border border-border bg-background outline-none font-mono uppercase font-bold"
+                    />
+                  </div>
+                </div>
+
+                <div className="text-xs">
+                  <label className="font-bold text-muted-foreground uppercase">IPFS Image Hash or Image URL</label>
+                  <input
+                    type="text"
+                    defaultValue="https://app.workchain.website/workchain-logo.png"
+                    id="admin-badge-image"
+                    placeholder="ipfs://bafybeig... or image URL"
+                    className="w-full mt-1 px-3 py-2 rounded-xl border border-border bg-background outline-none font-mono text-xs"
+                  />
+                </div>
+
+                <Button
+                  onClick={async () => {
+                    try {
+                      const nameEl = document.getElementById("admin-badge-name") as HTMLInputElement;
+                      const symEl = document.getElementById("admin-badge-symbol") as HTMLInputElement;
+                      const imgEl = document.getElementById("admin-badge-image") as HTMLInputElement;
+                      
+                      const badgeName = nameEl?.value || `${selectedQuest.title} Badge`;
+                      const badgeSymbol = symEl?.value || "WBDG";
+                      const imageUri = imgEl?.value || "https://app.workchain.website/workchain-logo.png";
+
+                      toast.info("Deploying Quest NFT Badge collection to WorkChain L2...");
+                      const bytesId = stringToBytes32(selectedQuest.id);
+                      const metadataURI = generateQuestBadgeMetadata(selectedQuest.title, badgeName, imageUri);
+
+                      const hash = await writeContractAsync({
+                        address: QUEST_BADGE_FACTORY_ADDRESS as `0x${string}`,
+                        abi: QUEST_BADGE_FACTORY_ABI,
+                        functionName: "createBadgeCollection",
+                        args: [bytesId, badgeName.slice(0, 32), badgeSymbol.slice(0, 8), metadataURI],
+                        chainId: L2.chainId,
+                      });
+                      toast.success(`NFT Collection Deployed on WorkChain L2! Tx: ${hash.slice(0, 10)}...`);
+                    } catch (err: any) {
+                      toast.error(err?.shortMessage || err?.message || "Failed to deploy collection or collection already exists.");
+                    }
+                  }}
+                  className="w-full rounded-xl font-bold py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs shadow-md"
+                >
+                  Deploy NFT Collection & Metadata to WorkChain L2
+                </Button>
               </div>
 
               {/* Add Task Step Form */}
@@ -2677,7 +2727,7 @@ function ChainHubQuestManagerTab({ adminAddress }: { adminAddress: string }) {
                 <h4 className="font-bold text-xs text-foreground uppercase tracking-wider">
                   + Add Task Step to Selected Quest
                 </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                   <div>
                     <label className="font-bold text-muted-foreground">Task Title</label>
                     <input
@@ -2697,6 +2747,22 @@ function ChainHubQuestManagerTab({ adminAddress }: { adminAddress: string }) {
                       placeholder="250"
                       className="w-full mt-1 px-3 py-2 rounded-xl border border-border bg-background outline-none font-bold"
                     />
+                  </div>
+                  <div>
+                    <label className="font-bold text-muted-foreground">Verification Method</label>
+                    <select
+                      value={contributionType}
+                      onChange={(e) => setContributionType(e.target.value as any)}
+                      className="w-full mt-1 px-3 py-2 rounded-xl border border-border bg-background outline-none font-semibold text-xs"
+                    >
+                      <option value="wns_domain">Hold WNS .work Domain (Auto)</option>
+                      <option value="pro_unlocked">Unlock Pro / Stake WORK (Auto)</option>
+                      <option value="apply_jobs">Apply for Jobs (Auto)</option>
+                      <option value="complete_job">Complete Escrow Job (Auto)</option>
+                      <option value="social_post">Social Post / Twitter (Auto)</option>
+                      <option value="github_pr">GitHub PR / Manual Proof</option>
+                      <option value="testing">Testing / General Proof</option>
+                    </select>
                   </div>
                 </div>
                 <div>
