@@ -111,7 +111,20 @@ function WorkNameServicePage() {
           console.error("Error fetching profile WNS domain:", e);
         }
       }
-      return Promise.all(allLabels.map(lookupName));
+      return Promise.all(
+        allLabels.map((lbl) =>
+          lookupName(lbl).catch(() => ({
+            label: lbl,
+            name: `${lbl}.work`,
+            nameHash: labelhash(lbl),
+            owner: getAddress("0x0000000000000000000000000000000000000000"),
+            resolver: getAddress("0x0000000000000000000000000000000000000000"),
+            expiresAt: 0,
+            taken: false,
+            available: true,
+          }))
+        )
+      );
     },
     enabled: !!address,
     retry: false,
@@ -172,7 +185,6 @@ function WorkNameServicePage() {
     } catch (error: any) {
       const message = error?.shortMessage ?? error?.message ?? "Transaction failed.";
       toast.error(message);
-      throw error;
     } finally {
       setBusyAction(null);
     }

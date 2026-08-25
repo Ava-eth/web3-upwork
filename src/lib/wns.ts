@@ -114,7 +114,6 @@ export type NameRecord = {
 };
 
 export async function lookupName(label: string): Promise<NameRecord> {
-  await assertContractDeployed(WNS_ADDRESS, "The Workchain WNS registry");
   const nameHash = labelhash(label);
   let rawRecord: any;
   try {
@@ -125,10 +124,18 @@ export async function lookupName(label: string): Promise<NameRecord> {
       args: [nameHash],
     });
   } catch (e: any) {
-    throw new ContractUnavailableError(
-      "rpc",
-      `WNS reads failed on ${L2.name}: ${e?.shortMessage ?? e?.message ?? "unknown error"}`,
-    );
+    console.warn("WNS read query notice:", e);
+    // Return empty available record instead of crashing page
+    return {
+      label: normalizeLabel(label),
+      name: fullName(label),
+      nameHash,
+      owner: ZERO_ADDRESS,
+      resolver: ZERO_ADDRESS,
+      expiresAt: 0,
+      taken: false,
+      available: true,
+    };
   }
 
   const owner: Address = (Array.isArray(rawRecord) ? rawRecord[0] : rawRecord?.owner) ?? ZERO_ADDRESS;

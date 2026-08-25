@@ -28,7 +28,7 @@ import {
   Landmark,
   Wallet,
 } from "lucide-react";
-import { useAdminList } from "@/lib/admin-config";
+import { useAdminList, BOOTSTRAP_ADMIN_WALLETS } from "@/lib/admin-config";
 import { supabase } from "@/integrations/supabase/client";
 import { shortAddress } from "@/lib/marketplace";
 import { WNS_ABI, WNS_ADDRESS, WNS_CHAIN_ID, feeFor, normalizeLabel, getPricePerYear, YEAR_SECONDS } from "@/lib/wns";
