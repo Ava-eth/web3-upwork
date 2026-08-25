@@ -35,6 +35,7 @@ import { WNS_ABI, WNS_ADDRESS, WNS_CHAIN_ID, feeFor, normalizeLabel, getPricePer
 import { L2, l2Client, addChainToWallet } from "@/lib/l2-chain";
 import { FAUCET_ADDRESS, FAUCET_ABI, FAUCET_CHAIN_ID } from "@/lib/faucet";
 import { getProStakeThreshold, setProStakeThreshold } from "@/lib/premium";
+import { updateStakingPerksSettings } from "@/lib/staking-perks";
 import { getDistributionContractBalance } from "@/lib/distribution";
 import { DISTRIBUTION_CONTRACT_ADDRESS, QUEST_BADGE_FACTORY_ADDRESS, QUEST_BADGE_FACTORY_ABI } from "@/config/contracts";
 import { stringToBytes32, generateQuestBadgeMetadata } from "@/lib/nft-badges";
@@ -2350,6 +2351,99 @@ function TreasuryMintingTab() {
         <p className="text-[10px] text-muted-foreground text-center">
           ⚠️ Minting increases total WORK supply on-chain. Use responsibly. Only the deployer wallet owner can authorize mints.
         </p>
+
+        {/* Customizable Staking Perks Thresholds Controls */}
+        <div className="pt-6 border-t border-border space-y-4">
+          <div className="flex items-center gap-2">
+            <Shield className="h-5 w-5 text-amber-500" />
+            <h3 className="font-bold text-base">Customizable Staking Perks & Thresholds</h3>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Configure minimum WORK token staking amounts required to unlock key platform perks, job applications, KYC verification, Pro features, and ChainHub reward claims.
+          </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div className="p-3.5 rounded-xl border border-border bg-background space-y-1">
+              <label className="font-bold text-foreground">Stake to Unlock Job Applications</label>
+              <div className="flex items-center gap-2 mt-1">
+                <input
+                  type="number"
+                  defaultValue={50}
+                  id="perk-apply-jobs"
+                  className="w-full px-3 py-2 rounded-lg border border-border bg-card font-bold text-sm outline-none"
+                />
+                <span className="font-mono font-bold text-muted-foreground">WORK</span>
+              </div>
+              <p className="text-[10px] text-muted-foreground">Freelancers must stake this amount to apply for client jobs.</p>
+            </div>
+
+            <div className="p-3.5 rounded-xl border border-border bg-background space-y-1">
+              <label className="font-bold text-foreground">Stake to Unlock KYC Verification Access</label>
+              <div className="flex items-center gap-2 mt-1">
+                <input
+                  type="number"
+                  defaultValue={100}
+                  id="perk-kyc"
+                  className="w-full px-3 py-2 rounded-lg border border-border bg-card font-bold text-sm outline-none"
+                />
+                <span className="font-mono font-bold text-muted-foreground">WORK</span>
+              </div>
+              <p className="text-[10px] text-muted-foreground">Users must stake this amount to request identity verification.</p>
+            </div>
+
+            <div className="p-3.5 rounded-xl border border-border bg-background space-y-1">
+              <label className="font-bold text-foreground">Stake to Unlock Pro/Premium Membership</label>
+              <div className="flex items-center gap-2 mt-1">
+                <input
+                  type="number"
+                  defaultValue={500}
+                  id="perk-pro"
+                  className="w-full px-3 py-2 rounded-lg border border-border bg-card font-bold text-sm outline-none"
+                />
+                <span className="font-mono font-bold text-muted-foreground">WORK</span>
+              </div>
+              <p className="text-[10px] text-muted-foreground">Unlocks Pro badge, zero service fees, and priority matching.</p>
+            </div>
+
+            <div className="p-3.5 rounded-xl border border-border bg-background space-y-1">
+              <label className="font-bold text-foreground">Stake to Claim ChainHub Quest Rewards</label>
+              <div className="flex items-center gap-2 mt-1">
+                <input
+                  type="number"
+                  defaultValue={25}
+                  id="perk-chainhub"
+                  className="w-full px-3 py-2 rounded-lg border border-border bg-card font-bold text-sm outline-none"
+                />
+                <span className="font-mono font-bold text-muted-foreground">WORK</span>
+              </div>
+              <p className="text-[10px] text-muted-foreground">Participants must stake this amount to claim on-chain quest rewards.</p>
+            </div>
+          </div>
+
+          <Button
+            onClick={async () => {
+              try {
+                const applyEl = document.getElementById("perk-apply-jobs") as HTMLInputElement;
+                const kycEl = document.getElementById("perk-kyc") as HTMLInputElement;
+                const proEl = document.getElementById("perk-pro") as HTMLInputElement;
+                const chEl = document.getElementById("perk-chainhub") as HTMLInputElement;
+
+                await updateStakingPerksSettings({
+                  stake_apply_jobs_threshold: Number(applyEl?.value) || 50,
+                  stake_kyc_threshold: Number(kycEl?.value) || 100,
+                  stake_pro_threshold: Number(proEl?.value) || 500,
+                  stake_chainhub_threshold: Number(chEl?.value) || 25,
+                });
+                toast.success("Customizable Staking Perks & Thresholds Saved!");
+              } catch (err: any) {
+                toast.error(err?.message || "Failed to update staking perks thresholds");
+              }
+            }}
+            className="w-full rounded-xl font-bold py-2.5 bg-primary text-primary-foreground text-xs shadow-md"
+          >
+            Save Staking Perks & Thresholds
+          </Button>
+        </div>
       </div>
     </div>
   );

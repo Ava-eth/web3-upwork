@@ -17,6 +17,8 @@ import { RoleNotice } from "@/components/role-notice";
 import { useAccountRole } from "@/hooks/use-account-role";
 import { useServerFn } from "@tanstack/react-start";
 import { applyToJob, applyCost } from "@/lib/wallet.functions";
+import { getStakingPerksSettings, checkUserStakingPerk } from "@/lib/staking-perks";
+import { supabase } from "@/integrations/supabase/client";
 
 
 export const Route = createFileRoute("/jobs/$jobId")({
@@ -97,7 +99,7 @@ function JobDetailPage() {
     onError: (e: Error) => setError(e.message),
   });
 
-  const onSubmit = (e: React.FormEvent) => {
+  const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isConnected || !address) {
       openWalletError();
@@ -108,6 +110,24 @@ function JobDetailPage() {
       setError("Please enter a message and a valid bid.");
       return;
     }
+
+    // Check customizable staking perks threshold for job applications
+    try {
+      const perks = await getStakingPerksSettings();
+      const requiredStake = perks.stake_apply_jobs_threshold || 50;
+
+      const { data: profile } = await supabase.from("profiles").select("pro_staked_amount").eq("wallet_address", address.toLowerCase()).maybeSingle();
+      const userStaked = Number(profile?.pro_staked_amount || 0);
+
+      const check = checkUserStakingPerk(userStaked, requiredStake);
+      if (!check.unlocked) {
+        setError(`Staking Perk Requirement: You must stake at least ${requiredStake} WORK tokens to unlock job application proposals! (Currently staked: ${userStaked} WORK)`);
+        return;
+      }
+    } catch {
+      // fallback
+    }
+
     submit.mutate({
       job_id: jobId,
       freelancer_address: address,
