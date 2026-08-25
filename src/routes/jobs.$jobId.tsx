@@ -280,14 +280,7 @@ function JobDetailPage() {
           </div>
         )}
 
-        {!isOwner && job.escrow_state !== "funded" && (
-          <div className="mt-10 rounded-2xl border border-dashed border-border p-6 text-sm text-muted-foreground">
-            Applications are closed until the client funds escrow. On WorkChain a job cannot receive
-            proposals before the money is locked — that is a contract requirement, not a UI convention.
-          </div>
-        )}
-
-        {!isOwner && job.escrow_state === "funded" && (!isConnected || role.canApply) && (
+        {!isOwner && job.status === "open" && (!isConnected || role.canApply) && (
 
           <form onSubmit={onSubmit} className="mt-10 rounded-2xl border border-border bg-card p-6">
             <h3 className="font-bold text-xl">Submit a proposal</h3>

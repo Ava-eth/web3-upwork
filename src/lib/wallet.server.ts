@@ -274,13 +274,12 @@ export async function applyToJobWithFee(input: {
 
   const { data: job } = await supabaseAdmin
     .from("jobs")
-    .select("escrow_state, bond_usd, client_address")
+    .select("escrow_state, bond_usd, client_address, status")
     .eq("id", input.jobId)
     .maybeSingle();
   if (!job) throw new Error("This job no longer exists.");
-  // §4.2 — a job cannot take applications until it is funded.
-  if (job.escrow_state !== "funded")
-    throw new Error("This job is not funded yet. Applications open once the client locks escrow.");
+  if (job.status !== "open")
+    throw new Error("Applications are closed for this job.");
 
   const { data: existing } = await supabaseAdmin
     .from("proposals")

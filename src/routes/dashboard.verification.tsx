@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAccount, useSignMessage } from "wagmi";
 import { useServerFn } from "@tanstack/react-start";
@@ -7,6 +7,9 @@ import { BadgeCheck, ShieldAlert, ShieldCheck, Loader2, Lock } from "lucide-reac
 import { getMyAttestation, issueKycAttestation, revokeKycAttestation } from "@/lib/kyc.functions";
 import { recalculateReputation } from "@/lib/reputation";
 import { cn } from "@/lib/utils";
+import { getUserAbstractStakingStatus } from "@/lib/staking-perks";
+import { getProfile } from "@/lib/marketplace";
+import { getPreferredWnsLabel } from "@/lib/wns";
 
 export const Route = createFileRoute("/dashboard/verification")({
   component: DashboardVerification,
@@ -57,7 +60,22 @@ function DashboardVerification() {
     enabled: !!address,
   });
 
-  const verified = attestation?.status === "active";
+  const { data: stakingStatus } = useQuery({
+    queryKey: ["abstract-staking-status", address],
+    queryFn: () => getUserAbstractStakingStatus(address!),
+    enabled: !!address,
+  });
+
+  const { data: profile } = useQuery({
+    queryKey: ["profile", address],
+    queryFn: () => getProfile(address!),
+    enabled: !!address,
+  });
+
+  const hasDomain = !!(profile?.display_name?.endsWith(".work") || getPreferredWnsLabel());
+  const kycStakingUnlocked = stakingStatus?.perks?.canAccessKyc ?? false;
+  const kycDone = attestation?.status === "active";
+  const isHumanityVerified = hasDomain && kycStakingUnlocked && kycDone;
 
   async function signAuth() {
     const message = `WORK CHAIN identity verification\naddress=${address}\nts=${Date.now()}`;
@@ -105,11 +123,76 @@ function DashboardVerification() {
 
   return (
     <div>
-      <h1 className="font-display font-black text-3xl md:text-4xl tracking-tight">Identity verification</h1>
-      <p className="mt-1 text-sm text-muted-foreground max-w-2xl">
-        A KYC attestation is a revocable, non-transferable record bound to this wallet. It is never required to bid
-        or hire — verified accounts simply win more contracts and score higher on reputation.
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="font-display font-black text-3xl md:text-4xl tracking-tight">Humanity Check & Verification</h1>
+          <p className="mt-1 text-sm text-muted-foreground max-w-2xl">
+            Pass the 3-step Humanity Check to achieve Verified status: own a .work domain, stake WORK tokens to unlock KYC, and complete your wallet-bound identity attestation.
+          </p>
+        </div>
+        {isHumanityVerified && (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 px-4 py-1.5 text-xs font-black uppercase text-emerald-500">
+            <ShieldCheck className="h-4 w-4" /> Humanity Verified
+          </span>
+        )}
+      </div>
+
+      {/* 3-Step Humanity Check Progress Tracker */}
+      {isConnected && (
+        <div className="mt-6 grid sm:grid-cols-3 gap-4">
+          {/* Step 1 */}
+          <div className={`p-4 rounded-2xl border ${hasDomain ? "border-emerald-500/30 bg-emerald-500/5" : "border-border bg-card"}`}>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase text-muted-foreground">Step 1: Identity</span>
+              {hasDomain ? (
+                <span className="text-xs font-bold text-emerald-500">✓ Completed</span>
+              ) : (
+                <span className="text-xs font-bold text-amber-500">Pending</span>
+              )}
+            </div>
+            <div className="mt-2 font-bold text-sm">Own a .work Domain</div>
+            <p className="mt-1 text-xs text-muted-foreground">Register or assign your sovereign WNS .work domain name.</p>
+            {!hasDomain && (
+              <Link to="/dashboard/names" className="mt-3 inline-block text-xs font-bold text-primary hover:underline">
+                Register .work Name →
+              </Link>
+            )}
+          </div>
+
+          {/* Step 2 */}
+          <div className={`p-4 rounded-2xl border ${kycStakingUnlocked ? "border-emerald-500/30 bg-emerald-500/5" : "border-border bg-card"}`}>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase text-muted-foreground">Step 2: Staking</span>
+              {kycStakingUnlocked ? (
+                <span className="text-xs font-bold text-emerald-500">✓ Unlocked</span>
+              ) : (
+                <span className="text-xs font-bold text-amber-500">Pending</span>
+              )}
+            </div>
+            <div className="mt-2 font-bold text-sm">Stake WORK to Unlock KYC</div>
+            <p className="mt-1 text-xs text-muted-foreground">Hold/Stake at least {stakingStatus?.thresholds?.stake_kyc_threshold ?? 100} WORK on WorkChain L2.</p>
+            {!kycStakingUnlocked && (
+              <Link to="/dashboard/staking" className="mt-3 inline-block text-xs font-bold text-primary hover:underline">
+                Stake WORK Tokens →
+              </Link>
+            )}
+          </div>
+
+          {/* Step 3 */}
+          <div className={`p-4 rounded-2xl border ${kycDone ? "border-emerald-500/30 bg-emerald-500/5" : "border-border bg-card"}`}>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase text-muted-foreground">Step 3: Verification</span>
+              {kycDone ? (
+                <span className="text-xs font-bold text-emerald-500">✓ Verified</span>
+              ) : (
+                <span className="text-xs font-bold text-amber-500">Pending</span>
+              )}
+            </div>
+            <div className="mt-2 font-bold text-sm">KYC Identity Attestation</div>
+            <p className="mt-1 text-xs text-muted-foreground">Sign and issue your wallet-bound cryptographic attestation below.</p>
+          </div>
+        </div>
+      )}
 
       {!isConnected && (
         <div className="mt-8 rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">
