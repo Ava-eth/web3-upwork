@@ -3,7 +3,7 @@ import { MobileNavigation } from "./mobile-navigation";
 import { Link, useHydrated, useRouterState } from "@tanstack/react-router";
 import { UserConnectButton } from "./wallet-error-modal";
 import { useAccount } from "wagmi";
-import { isAdminAddress } from "@/lib/admin-config";
+import { useAdminList } from "@/lib/admin-config";
 import { Twitter, Github, MessagesSquare, ChevronDown, Layers, Blocks, Coins, Trophy, Crown, Coins as CoinsIcon } from "lucide-react";
 import logoAsset from "@/assets/workchain-logo.png.asset.json";
 import { AccountTypeGate } from "./account-type-gate";
@@ -24,8 +24,9 @@ const PRODUCTS = [
 export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
   const { address } = useAccount();
   const hydrated = useHydrated();
+  const admins = useAdminList();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const isAdmin = address ? isAdminAddress(address) : false;
+  const isAdmin = Boolean(address && admins.includes(address.toLowerCase()));
   const [productsOpen, setProductsOpen] = useState(false);
   const onRoot = hydrated && isRootHost();
   const inDashboard = pathname.startsWith("/dashboard");
@@ -106,7 +107,7 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
                   to="/dashboard"
                   className="inline-flex items-center rounded-xl bg-foreground text-background whitespace-nowrap px-4 py-2 text-sm font-bold shadow-sm hover:shadow-md hover:-translate-y-px transition"
                 >
-                  {address ? 'Dashboard' : 'Launch app'}
+                  {hydrated && address ? 'Dashboard' : 'Launch app'}
                 </HostLink>
               )}
               <UserConnectButton />

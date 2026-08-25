@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { UserConnectButton } from "./wallet-error-modal";
 import { HostLink } from "./host-link";
-import { isAdminAddress } from "@/lib/admin-config";
+import { useAdminList } from "@/lib/admin-config";
 import { useAccountRole } from "@/hooks/use-account-role";
 import { isRootHost } from "@/lib/app-host";
 import logoAsset from "@/assets/workchain-logo.png.asset.json";
@@ -28,10 +28,11 @@ export function MobileNavigation() {
   const [isOpen, setIsOpen] = useState(false);
   const [productsOpen, setProductsOpen] = useState(true);
   const { address } = useAccount();
+  const admins = useAdminList();
   const role = useAccountRole();
   const router = useRouterState();
   const hydrated = useHydrated();
-  const isAdmin = address ? isAdminAddress(address) : false;
+  const isAdmin = Boolean(address && admins.includes(address.toLowerCase()));
   const onRoot = hydrated && isRootHost();
 
   const pathname = router.location.pathname;
@@ -153,7 +154,7 @@ export function MobileNavigation() {
                 onClick={closeMenu}
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground shadow-sm transition hover:shadow-md"
               >
-                <LayoutDashboard className="h-4 w-4" /> {address ? 'Dashboard' : 'Launch app'}
+                <LayoutDashboard className="h-4 w-4" /> {hydrated && address ? 'Dashboard' : 'Launch app'}
               </HostLink>
             )}
             <p className={`text-center text-xs text-muted-foreground ${pathname.startsWith("/dashboard") ? "mt-0" : "mt-3"}`}>© {new Date().getFullYear()} WorkChain</p>
