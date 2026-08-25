@@ -36,7 +36,8 @@ import { L2, l2Client, addChainToWallet } from "@/lib/l2-chain";
 import { FAUCET_ADDRESS, FAUCET_ABI, FAUCET_CHAIN_ID } from "@/lib/faucet";
 import { getProStakeThreshold, setProStakeThreshold } from "@/lib/premium";
 import { getDistributionContractBalance } from "@/lib/distribution";
-import { DISTRIBUTION_CONTRACT_ADDRESS } from "@/config/contracts";
+import { DISTRIBUTION_CONTRACT_ADDRESS, QUEST_BADGE_FACTORY_ADDRESS, QUEST_BADGE_FACTORY_ABI } from "@/config/contracts";
+import { stringToBytes32, generateQuestBadgeMetadata } from "@/lib/nft-badges";
 import { 
   listCampaigns, createCampaign, deleteCampaign, listTasks, createTask, 
   deleteTask, listSubmissions, reviewSubmission, type Campaign, type ChainhubTask, type Submission 
@@ -2624,7 +2625,7 @@ function ChainHubQuestManagerTab({ adminAddress }: { adminAddress: string }) {
             <div className="space-y-6">
               
               {/* Selected Quest Info */}
-              <div className="rounded-2xl border border-border bg-card p-6 space-y-3 shadow-sm">
+              <div className="rounded-2xl border border-border bg-card p-6 space-y-4 shadow-sm">
                 <div className="flex justify-between items-start">
                   <div>
                     <span className="px-2.5 py-0.5 rounded text-[10px] font-bold uppercase bg-primary/10 text-primary">
@@ -2637,6 +2638,37 @@ function ChainHubQuestManagerTab({ adminAddress }: { adminAddress: string }) {
                     <div className="text-[10px] text-muted-foreground font-bold uppercase">WORK Pool</div>
                     <div className="text-base font-black text-amber-500">{selectedQuest.reward_pool_usdc} WORK</div>
                   </div>
+                </div>
+
+                {/* NFT Badge Collection Automated Deployment Button */}
+                <div className="pt-3 border-t border-border flex items-center justify-between gap-3 text-xs">
+                  <div>
+                    <div className="font-bold text-foreground">NFT Badge Collection Status</div>
+                    <div className="text-[11px] text-muted-foreground font-mono">Factory: {shortAddress(QUEST_BADGE_FACTORY_ADDRESS)}</div>
+                  </div>
+                  <Button
+                    onClick={async () => {
+                      try {
+                        toast.info("Deploying NFT Badge collection on-chain via QuestBadgeFactory...");
+                        const bytesId = stringToBytes32(selectedQuest.id);
+                        const metadataURI = generateQuestBadgeMetadata(selectedQuest.title, `${selectedQuest.title} Badge`);
+                        const hash = await writeContractAsync({
+                          address: QUEST_BADGE_FACTORY_ADDRESS as `0x${string}`,
+                          abi: QUEST_BADGE_FACTORY_ABI,
+                          functionName: "createBadgeCollection",
+                          args: [bytesId, `${selectedQuest.title.slice(0, 16)} Badge`, "WBDG", metadataURI],
+                          chainId: L2.chainId,
+                        });
+                        toast.success(`NFT Badge Collection deployed on-chain! Tx: ${hash.slice(0, 10)}...`);
+                      } catch (err: any) {
+                        toast.error(err?.shortMessage || err?.message || "Failed to deploy collection or already deployed.");
+                      }
+                    }}
+                    size="sm"
+                    className="rounded-xl font-bold bg-emerald-600 hover:bg-emerald-700 text-white text-xs shrink-0"
+                  >
+                    Deploy NFT Badge Collection (IPFS)
+                  </Button>
                 </div>
               </div>
 

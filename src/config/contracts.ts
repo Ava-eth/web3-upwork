@@ -1,5 +1,6 @@
 export const DISTRIBUTION_CONTRACT_ADDRESS = "0x5FbDB2315678afecb367f032d93F642f64180aa3";
 export const WORK_ESCROW_FACTORY_ADDRESS = "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512";
+export const QUEST_BADGE_FACTORY_ADDRESS = "0xA30Da6DE97f68A80c433aBc03669106A70Bd4B3F";
 
 export const DISTRIBUTION_CONTRACT_ABI = [
   {
@@ -172,6 +173,39 @@ export const WORK_ESCROW_ABI = [
     inputs: [],
     name: "freelancerConfirmed",
     outputs: [{ internalType: "bool", name: "", type: "bool" }],
+    stateMutability: "view",
+    type: "function"
+  }
+] as const;
+
+export const QUEST_BADGE_FACTORY_ABI = [
+  {
+    inputs: [
+      { internalType: "bytes32", name: "questId", type: "bytes32" },
+      { internalType: "string", name: "name", type: "string" },
+      { internalType: "string", name: "symbol", type: "string" },
+      { internalType: "string", name: "baseURI", type: "string" }
+    ],
+    name: "createBadgeCollection",
+    outputs: [{ internalType: "address", name: "", type: "address" }],
+    stateMutability: "nonpayable",
+    type: "function"
+  },
+  {
+    inputs: [
+      { internalType: "bytes32", name: "questId", type: "bytes32" },
+      { internalType: "address", name: "recipient", type: "address" },
+      { internalType: "string", name: "metadataURI", type: "string" }
+    ],
+    name: "mintQuestBadge",
+    outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+    stateMutability: "nonpayable",
+    type: "function"
+  },
+  {
+    inputs: [{ internalType: "bytes32", name: "questId", type: "bytes32" }],
+    name: "getBadgeCollection",
+    outputs: [{ internalType: "address", name: "", type: "address" }],
     stateMutability: "view",
     type: "function"
   }

@@ -1,8 +1,8 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { useAccount } from "wagmi";
-import { ArrowLeft, Trophy, Clock, CheckCircle2, XCircle, Upload, Lock, ShieldCheck, Sparkles, Coins, RefreshCw, CheckCircle, Zap } from "lucide-react";
+import { useAccount, useWriteContract, useSwitchChain } from "wagmi";
+import { ArrowLeft, Trophy, Clock, CheckCircle2, XCircle, Upload, Lock, ShieldCheck, Sparkles, Coins, RefreshCw, CheckCircle, Zap, Award } from "lucide-react";
 import { toast } from "sonner";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { UserConnectButton } from "@/components/wallet-error-modal";
@@ -12,6 +12,9 @@ import {
   CATEGORY_LABEL, CONTRIBUTION_LABEL, REWARD_LABEL, type ChainhubTask,
 } from "@/lib/chainhub";
 import { claimCampaignReward } from "@/lib/distribution";
+import { stringToBytes32, generateQuestBadgeMetadata } from "@/lib/nft-badges";
+import { QUEST_BADGE_FACTORY_ADDRESS, QUEST_BADGE_FACTORY_ABI } from "@/config/contracts";
+import { L2, addChainToWallet } from "@/lib/l2-chain";
 import { Button } from "@/components/ui/button";
 import { WorkTokenIcon } from "./chainhub";
 
@@ -43,9 +46,12 @@ export const Route = createFileRoute("/chainhub/$campaignId")({
 
 function QuestDetailView() {
   const { campaignId } = Route.useParams();
-  const { address } = useAccount();
+  const { address, chainId } = useAccount();
   const { role } = useChainhubRole();
+  const { switchChainAsync } = useSwitchChain();
+  const { writeContractAsync } = useWriteContract();
   const qc = useQueryClient();
+
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [proofUrl, setProofUrl] = useState("");
   const [proofText, setProofText] = useState("");
@@ -131,19 +137,46 @@ function QuestDetailView() {
     },
   });
 
-  const handleClaimReward = async (taskId: string, rewardAmount: number) => {
-    if (!address) return toast.error("Connect wallet");
+  // Simultaneous Claim Flow (WORK Tokens + Quest NFT Badge Collection)
+  const handleClaimDualRewards = async (taskId: string, rewardAmount: number) => {
+    if (!address) return toast.error("Connect wallet first");
     setClaiming(taskId);
     try {
+      // Ensure L2 Chain (Chain ID 1114)
+      if (chainId !== L2.chainId) {
+        try {
+          await switchChainAsync({ chainId: L2.chainId });
+        } catch {
+          await addChainToWallet();
+        }
+      }
+
+      // Step 1: Claim WORK testnet tokens via DistributionContract (paying gas in native WORK)
+      toast.info("Step 1/2: Claiming WORK tokens from Distribution Contract...");
       await claimCampaignReward({
         campaignId: 1,
         participantAddress: address,
         rewardAmountCgt: rewardAmount || 250,
       });
-      toast.success(`Claimed ${rewardAmount || 250} WORK Tokens on-chain via Distribution Contract!`);
+      toast.success(`Step 1 Complete: Received ${rewardAmount || 250} WORK Tokens!`);
+
+      // Step 2: Mint NFT Badge via QuestBadgeFactory on-chain (paying gas in native WORK)
+      toast.info("Step 2/2: Minting Quest NFT Badge on-chain (Paying native WORK gas)...");
+      const bytesId = stringToBytes32(campaignId);
+      const metadataURI = generateQuestBadgeMetadata(campaign?.title || "Quest", "Pioneer Badge");
+
+      const nftTxHash = await writeContractAsync({
+        address: QUEST_BADGE_FACTORY_ADDRESS as `0x${string}`,
+        abi: QUEST_BADGE_FACTORY_ABI,
+        functionName: "mintQuestBadge",
+        args: [bytesId, address as `0x${string}`, metadataURI],
+        chainId: L2.chainId,
+      });
+
+      toast.success(`Step 2 Complete! Quest NFT Badge minted on-chain! Tx: ${nftTxHash.slice(0, 10)}...`);
       qc.invalidateQueries({ queryKey: ["chainhub", "submissions", campaignId] });
     } catch (err: any) {
-      toast.error(err?.message || "Failed to claim reward");
+      toast.error(err?.shortMessage || err?.message || "Failed to complete dual reward claim");
     } finally {
       setClaiming(null);
     }
@@ -205,12 +238,12 @@ function QuestDetailView() {
                 <div className="text-base font-black text-foreground">{campaign.participant_count || 12}</div>
               </div>
               <div>
-                <div className="text-[10px] uppercase font-bold text-muted-foreground">Submissions</div>
-                <div className="text-base font-black text-foreground">{campaign.submission_count || submissions.length}</div>
+                <div className="text-[10px] uppercase font-bold text-muted-foreground">NFT Badge Collection</div>
+                <div className="text-base font-black text-emerald-600 dark:text-emerald-400">QuestBadgeFactory</div>
               </div>
               <div>
-                <div className="text-[10px] uppercase font-bold text-muted-foreground">Settlement Contract</div>
-                <div className="text-base font-black text-primary">DistributionContract (DC)</div>
+                <div className="text-[10px] uppercase font-bold text-muted-foreground">Gas Settlement</div>
+                <div className="text-base font-black text-primary">Native WORK Token</div>
               </div>
             </div>
           </div>
@@ -240,7 +273,7 @@ function QuestDetailView() {
                             <span className="font-mono text-muted-foreground font-bold">Step #{idx + 1}</span>
                             <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-muted/40 text-[10px] font-bold uppercase">{CONTRIBUTION_LABEL[t.contribution_type] || t.contribution_type}</span>
                             <span className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[10px] font-bold flex items-center gap-1">
-                              <WorkTokenIcon className="h-3.5 w-3.5" /> {t.reward_amount || 250} WORK
+                              <WorkTokenIcon className="h-3.5 w-3.5" /> {t.reward_amount || 250} WORK + NFT Badge
                             </span>
                           </div>
                           <h3 className="text-base font-bold text-foreground">{t.title}</h3>
@@ -253,14 +286,14 @@ function QuestDetailView() {
                               <SubmissionBadge status={already.status} />
                               {isApproved && (
                                 <Button
-                                  onClick={() => handleClaimReward(t.id, t.reward_amount || 250)}
+                                  onClick={() => handleClaimDualRewards(t.id, t.reward_amount || 250)}
                                   disabled={claiming === t.id}
                                   className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md"
                                 >
                                   {claiming === t.id ? (
-                                    <><RefreshCw className="h-3 w-3 animate-spin mr-1" /> Claiming...</>
+                                    <><RefreshCw className="h-3.5 w-3.5 animate-spin mr-1" /> Claiming Dual Reward...</>
                                   ) : (
-                                    <><WorkTokenIcon className="h-4 w-4 mr-1" /> Claim WORK Reward</>
+                                    <><Award className="h-3.5 w-3.5 mr-1" /> Claim WORK Token + NFT Badge</>
                                   )}
                                 </Button>
                               )}
@@ -269,7 +302,7 @@ function QuestDetailView() {
                             <UserConnectButton />
                           ) : (
                             <div className="flex items-center gap-2">
-                              {/* 1-Click Auto Verify Button for automated tasks */}
+                              {/* 1-Click Auto Verify Button */}
                               <Button
                                 onClick={() => handleAutoVerify(t)}
                                 disabled={verifyingTask === t.id}
