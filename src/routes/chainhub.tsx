@@ -58,7 +58,7 @@ function ChainHubQuestPage() {
     queryKey: ["profile", address?.toLowerCase()],
     queryFn: async () => {
       if (!address) return null;
-      const { data } = await supabase.from("profiles").select("*").eq("wallet_address", address.toLowerCase()).maybeSingle();
+      const { data } = await supabase.from("profiles").select("*").eq("address", address.toLowerCase()).maybeSingle();
       return data;
     },
     enabled: !!address,

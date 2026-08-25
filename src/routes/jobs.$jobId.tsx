@@ -16,6 +16,7 @@ import { openWalletError } from "@/components/wallet-error-modal";
 import { RoleNotice } from "@/components/role-notice";
 import { useAccountRole } from "@/hooks/use-account-role";
 import { useServerFn } from "@tanstack/react-start";
+import { applyToJob, applyCost } from "@/lib/wallet.functions";
 import { getUserAbstractStakingStatus } from "@/lib/staking-perks";
 import { supabase } from "@/integrations/supabase/client";
 

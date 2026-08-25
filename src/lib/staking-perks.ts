@@ -30,7 +30,7 @@ export interface AbstractStakingStatus {
 /** Get current customizable staking perks thresholds from Supabase / cache */
 export async function getStakingPerksSettings(): Promise<StakingPerksSettings> {
   try {
-    const { data, error } = await supabase.from("platform_staking_settings").select("*");
+    const { data, error } = await (supabase as any).from("platform_staking_settings").select("*");
     if (error || !data || data.length === 0) {
       return DEFAULT_STAKING_PERKS;
     }
@@ -51,7 +51,7 @@ export async function updateStakingPerksSettings(newSettings: Partial<StakingPer
   const entries = Object.entries(newSettings);
   for (const [key, value] of entries) {
     if (value !== undefined) {
-      await supabase.from("platform_staking_settings").upsert({
+      await (supabase as any).from("platform_staking_settings").upsert({
         key,
         value: Number(value),
         updated_at: new Date().toISOString(),
@@ -88,15 +88,15 @@ export async function getUserAbstractStakingStatus(userAddress: string): Promise
     console.warn("Failed to fetch L2 balance for abstract staking:", err);
   }
 
-  // 2. Read recorded pro_staked_amount from profile DB
+  // 2. Read recorded work_staked from profile DB
   let dbStakedWork = 0;
   try {
     const { data } = await supabase
       .from("profiles")
-      .select("pro_staked_amount")
-      .eq("wallet_address", userAddress.toLowerCase())
+      .select("work_staked")
+      .eq("address", userAddress.toLowerCase())
       .maybeSingle();
-    dbStakedWork = Number(data?.pro_staked_amount || 0);
+    dbStakedWork = Number(data?.work_staked || 0);
   } catch (err) {
     console.warn("Failed to fetch profile for abstract staking:", err);
   }
@@ -111,12 +111,12 @@ export async function getUserAbstractStakingStatus(userAddress: string): Promise
     canClaimChainhub: totalWorkHeld >= thresholds.stake_chainhub_threshold,
   };
 
-  // Sync is_pro status to DB profile if Pro threshold met
+  // Sync is_premium status to DB profile if Pro threshold met
   if (perks.isPro) {
     supabase
       .from("profiles")
-      .update({ is_pro: true, updated_at: new Date().toISOString() })
-      .eq("wallet_address", userAddress.toLowerCase())
+      .update({ is_premium: true, updated_at: new Date().toISOString() })
+      .eq("address", userAddress.toLowerCase())
       .then(() => {});
   }
 
