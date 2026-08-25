@@ -31,7 +31,7 @@ import {
   YEAR_SECONDS,
   type NameRecord,
 } from "@/lib/wns";
-import { l2Client, L2, contractErrorKind, addChainToWallet } from "@/lib/l2-chain";
+import { l2Client, L2, contractErrorKind, addChainToWallet, truncateHash } from "@/lib/l2-chain";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/dashboard/names")({
