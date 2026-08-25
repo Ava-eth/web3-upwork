@@ -45,23 +45,28 @@ export const Route = createFileRoute("/get-work")({
 });
 
 function GetWorkPage() {
-  const [tab, setTab] = useState<"swap" | "faucet">("swap");
+  const [tab, setTab] = useState<"swap" | "bridge" | "faucet">("swap");
 
   return (
     <ResponsiveLayout>
-      <div className="mx-auto flex w-full max-w-[480px] flex-col justify-center px-4 py-10 sm:py-14 min-h-[calc(100vh-8rem)]">
+      <div className="mx-auto flex w-full max-w-[540px] flex-col justify-center px-4 py-10 sm:py-14 min-h-[calc(100vh-8rem)]">
         <div className="rounded-3xl border border-border bg-card shadow-[0_8px_30px_-12px_rgba(0,0,0,0.18)] overflow-hidden">
           <div className="border-b border-border px-5 pt-5 pb-4 text-center">
-            <h1 className="font-display font-black text-xl tracking-tight">Get WORK</h1>
+            <h1 className="font-display font-black text-xl tracking-tight">Get WORK Tokens</h1>
             <p className="mt-1 text-xs text-muted-foreground">
-              Swap from any settlement chain, or claim testnet WORK
+              Swap assets, bridge cross-chain, or claim test tokens
             </p>
             <div className="mt-4 inline-flex w-full rounded-2xl bg-muted/60 p-1">
               <TabButton active={tab === "swap"} onClick={() => setTab("swap")} icon={<ArrowDown className="h-4 w-4" />} label="Swap" />
-              <TabButton active={tab === "faucet"} onClick={() => setTab("faucet")} icon={<Droplets className="h-4 w-4" />} label="Faucet" />
+              <TabButton active={tab === "bridge"} onClick={() => setTab("bridge")} icon={<ArrowDown className="h-4 w-4 rotate-45" />} label="Bridge" />
+              <TabButton active={tab === "faucet"} onClick={() => setTab("faucet")} icon={<Droplets className="h-4 w-4" />} label="Claim Test Tokens" />
             </div>
           </div>
-          <div className="p-5">{tab === "swap" ? <SwapPanel /> : <FaucetPanel />}</div>
+          <div className="p-5">
+            {tab === "swap" && <SwapPanel />}
+            {tab === "bridge" && <BridgePanel />}
+            {tab === "faucet" && <FaucetPanel />}
+          </div>
         </div>
       </div>
     </ResponsiveLayout>
@@ -418,11 +423,10 @@ function FaucetPanel() {
       <div className="rounded-2xl bg-muted/50 p-4">
         <div className="flex items-center gap-2">
           <Droplets className="h-4 w-4 text-primary" />
-          <h2 className="font-display font-bold text-sm">WorkChain L2 Faucet</h2>
+          <h2 className="font-display font-bold text-sm">WorkChain Testnet Faucet</h2>
         </div>
         <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
-          Claim <strong>{dripDisplay} native WORK</strong> on Workchain Testnet (chainId 1114). On-chain cooldown:{" "}
-          <strong>{cooldownHours} hours</strong> per wallet. ⚡ <em>Gasless: no gas fees required.</em>
+          Claim <strong>{dripDisplay} testnet WORK tokens</strong> per wallet every {cooldownHours} hours.
         </p>
       </div>
 
@@ -473,7 +477,7 @@ function FaucetPanel() {
             className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-primary text-primary-foreground px-5 py-3.5 text-sm font-bold shadow-sm hover:shadow-md transition disabled:opacity-50"
           >
             {claim.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-            Claim {dripDisplay} testnet WORK (Gasless)
+            Claim Test Tokens
           </button>
         </>
       )}

@@ -58,17 +58,35 @@ function DashboardOverview() {
     queryKey: ["top-organizations"],
     queryFn: async () => {
       try {
-        const { data } = await supabase
+        const { data: jobsData } = await supabase
           .from("jobs")
-          .select("client_address")
+          .select("client_address, title")
           .eq("status", "open");
         
-        // Mockup showcase fallback data combined with live DB
-        return [
-          { name: "ChainX Labs", verified: true, jobs: 42, icon: "❖" },
-          { name: "Web3Tech", verified: true, jobs: 18, icon: "W" },
-          { name: "DeFi Alliance", verified: true, jobs: 9, icon: "◆" },
-        ];
+        if (!jobsData || jobsData.length === 0) return [];
+
+        const clientCounts: Record<string, number> = {};
+        jobsData.forEach((j) => {
+          if (j.client_address) {
+            const addr = j.client_address.toLowerCase();
+            clientCounts[addr] = (clientCounts[addr] || 0) + 1;
+          }
+        });
+
+        const addresses = Object.keys(clientCounts);
+        if (addresses.length === 0) return [];
+
+        const { data: profilesData } = await supabase
+          .from("profiles")
+          .select("address, display_name, wns_domain, avatar_url, is_verified")
+          .in("address", addresses);
+
+        return (profilesData ?? []).map((p) => ({
+          address: p.address,
+          name: p.wns_domain || p.display_name || shortAddress(p.address),
+          verified: Boolean(p.is_verified),
+          jobs: clientCounts[p.address.toLowerCase()] || 1,
+        }));
       } catch {
         return [];
       }
@@ -80,8 +98,8 @@ function DashboardOverview() {
   const firstName = displayName.split(".")[0].split(" ")[0];
 
   const escrow = Number(profile?.escrow_balance_usdc ?? 0);
-  const totalEarnings = escrow > 0 ? escrow : 4250.00;
-  const activeCount = jobs.filter(j => j.status === 'open').length || 8;
+  const totalEarnings = escrow;
+  const activeCount = jobs.filter(j => j.status === 'open').length;
 
   return (
     <div className="space-y-6">
@@ -91,7 +109,7 @@ function DashboardOverview() {
           Dashboard
         </h1>
         <p className="mt-1 text-sm text-muted-foreground flex items-center gap-1.5 font-medium">
-          Welcome back, {firstName}! <span className="inline-block animate-bounce">👋</span>
+          Welcome back, {firstName}! 👋
         </p>
       </div>
 
@@ -113,7 +131,7 @@ function DashboardOverview() {
           </div>
         </div>
 
-        {/* SVG Sparkline Graph (Mockup Style Violet Gradient) */}
+        {/* SVG Sparkline Graph */}
         <div className="h-24 w-full relative">
           <svg className="w-full h-full overflow-visible" viewBox="0 0 400 80" preserveAspectRatio="none">
             <defs>
@@ -122,12 +140,10 @@ function DashboardOverview() {
                 <stop offset="100%" stopColor="#8B5CF6" stopOpacity="0.0" />
               </linearGradient>
             </defs>
-            {/* Area */}
             <path
               d="M0,50 Q40,35 80,45 T160,30 T240,40 T320,20 T400,10 L400,80 L0,80 Z"
               fill="url(#violetGradient)"
             />
-            {/* Line */}
             <path
               d="M0,50 Q40,35 80,45 T160,30 T240,40 T320,20 T400,10"
               fill="none"
@@ -141,13 +157,9 @@ function DashboardOverview() {
         {/* Metrics Row */}
         <div className="grid grid-cols-2 gap-4 pt-2 border-t border-border">
           <div>
-            <div className="text-xs font-semibold text-muted-foreground">Total Earnings</div>
+            <div className="text-xs font-semibold text-muted-foreground">Total Escrow & Earnings</div>
             <div className="mt-1 text-2xl sm:text-3xl font-black font-display tracking-tight text-foreground">
               ${totalEarnings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </div>
-            <div className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full">
-              <TrendingUp className="h-3 w-3" />
-              <span>↗ 12.5%</span>
             </div>
           </div>
 
@@ -156,14 +168,11 @@ function DashboardOverview() {
             <div className="mt-1 text-2xl sm:text-3xl font-black font-display tracking-tight text-foreground">
               {activeCount}
             </div>
-            <div className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-blue-600 bg-blue-50 dark:bg-blue-950/40 px-2 py-0.5 rounded-full">
-              <span>↗ 2</span>
-            </div>
           </div>
         </div>
       </div>
 
-      {/* Mockup Grid: Recent Projects & Top Organizations */}
+      {/* Grid: Recent Projects & Top Organizations */}
       <div className="grid lg:grid-cols-2 gap-6">
         {/* Recent Projects Card */}
         <div className="rounded-3xl border border-border bg-card p-6 shadow-sm space-y-4">
@@ -175,62 +184,64 @@ function DashboardOverview() {
           </div>
 
           <div className="space-y-3">
-            <ProjectRow
-              icon="❖"
-              title="DeFi Dashboard Design"
-              client="ChainX Labs"
-              status="In Progress"
-              statusClass="bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400"
-            />
-            <ProjectRow
-              icon="◆"
-              title="Smart Contract Audit"
-              client="SecureDAO"
-              status="Review"
-              statusClass="bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-400"
-            />
-            <ProjectRow
-              icon="W"
-              title="Landing Page Develop."
-              client="Web3Tech"
-              status="Completed"
-              statusClass="bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
-            />
+            {jobs.length === 0 ? (
+              <div className="py-8 text-center text-xs text-muted-foreground">
+                No active projects found for this account.
+              </div>
+            ) : (
+              jobs.slice(0, 4).map((j) => (
+                <div key={j.id} className="flex items-center justify-between p-3 rounded-2xl border border-border hover:bg-muted/40 transition">
+                  <div className="min-w-0 flex-1">
+                    <h4 className="font-bold text-sm text-foreground truncate">{j.title}</h4>
+                    <p className="text-xs text-muted-foreground">Budget: ${Number(j.budget_usdc).toLocaleString()} USDC</p>
+                  </div>
+                  <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 capitalize shrink-0">
+                    {j.status}
+                  </span>
+                </div>
+              ))
+            )}
           </div>
         </div>
 
         {/* Top Organizations Card */}
         <div className="rounded-3xl border border-border bg-card p-6 shadow-sm space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="font-bold text-base text-foreground">Top Organizations</h2>
+            <h2 className="font-bold text-base text-foreground">Top Hiring Organizations</h2>
             <Link to="/jobs" className="text-xs font-bold text-primary hover:underline">
-              Browse All →
+              Browse Jobs →
             </Link>
           </div>
 
           <div className="space-y-3">
-            {topOrgs.map((org) => (
-              <div key={org.name} className="flex items-center justify-between p-3 rounded-2xl border border-border hover:bg-muted/40 transition">
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-xl bg-black text-white flex items-center justify-center font-bold text-sm shrink-0">
-                    {org.icon}
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-1 font-bold text-sm text-foreground">
-                      <span>{org.name}</span>
-                      {org.verified && <BadgeCheck className="h-4 w-4 text-blue-500 shrink-0" />}
-                    </div>
-                    <div className="text-xs text-muted-foreground">{org.jobs} Open Jobs</div>
-                  </div>
-                </div>
-                <Link
-                  to="/jobs"
-                  className="rounded-xl border border-border px-3 py-1.5 text-xs font-bold hover:bg-muted transition"
-                >
-                  View
-                </Link>
+            {topOrgs.length === 0 ? (
+              <div className="py-8 text-center text-xs text-muted-foreground">
+                No open hiring organizations found right now.
               </div>
-            ))}
+            ) : (
+              topOrgs.map((org) => (
+                <div key={org.name} className="flex items-center justify-between p-3 rounded-2xl border border-border hover:bg-muted/40 transition">
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold text-sm shrink-0">
+                      {org.name.slice(0, 2).toUpperCase()}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-1 font-bold text-sm text-foreground">
+                        <span>{org.name}</span>
+                        {org.verified && <BadgeCheck className="h-4 w-4 text-blue-500 shrink-0" />}
+                      </div>
+                      <div className="text-xs text-muted-foreground">{org.jobs} Open Jobs</div>
+                    </div>
+                  </div>
+                  <Link
+                    to="/jobs"
+                    className="rounded-xl border border-border px-3 py-1.5 text-xs font-bold hover:bg-muted transition"
+                  >
+                    View
+                  </Link>
+                </div>
+              ))
+            )}
           </div>
         </div>
       </div>

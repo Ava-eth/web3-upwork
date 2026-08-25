@@ -148,37 +148,42 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
             </div>
 
             <div>
-              <h3 className="font-bold mb-4 text-sm">Network</h3>
-              <ul className="space-y-2.5 text-sm text-muted-foreground">
-                <li><Link to="/network" className="hover:text-foreground transition">Architecture</Link></li>
+              <h3 className="font-bold mb-4 text-sm text-foreground">Network & L2</h3>
+              <ul className="space-y-2.5 text-sm text-muted-foreground font-medium">
+                <li><Link to="/network" className="hover:text-foreground transition">Network Overview</Link></li>
+                <li><Link to="/chain" className="hover:text-foreground transition">WorkChain L2 Status</Link></li>
                 <li><Link to="/work-token" className="hover:text-foreground transition">WORK Token</Link></li>
-                <li><HostLink to="/get-work" className="hover:text-foreground transition">Get WORK</HostLink></li>
-                <li><HostLink to="/chainhub" className="hover:text-foreground transition">ChainHub</HostLink></li>
+                <li><HostLink to="/get-work" className="hover:text-foreground transition">Get WORK Tokens</HostLink></li>
               </ul>
             </div>
 
             <div>
-              <h3 className="font-bold mb-4 text-sm">Marketplace</h3>
-              <ul className="space-y-2.5 text-sm text-muted-foreground">
-                <li><HostLink to="/jobs" className="hover:text-foreground transition">Browse jobs</HostLink></li>
-                <li><HostLink to="/post-job" className="hover:text-foreground transition">Post a job</HostLink></li>
-                <li><HostLink to="/dashboard" className="hover:text-foreground transition">Dashboard</HostLink></li>
+              <h3 className="font-bold mb-4 text-sm text-foreground">Marketplace</h3>
+              <ul className="space-y-2.5 text-sm text-muted-foreground font-medium">
+                <li><HostLink to="/jobs" className="hover:text-foreground transition">Browse Jobs</HostLink></li>
+                <li><HostLink to="/post-job" className="hover:text-foreground transition">Post a Job</HostLink></li>
+                <li><HostLink to="/dashboard" className="hover:text-foreground transition">User Dashboard</HostLink></li>
+                <li><HostLink to="/chainhub" className="hover:text-foreground transition">ChainHub Quests</HostLink></li>
               </ul>
             </div>
 
             <div>
-              <h3 className="font-bold mb-4 text-sm">Resources</h3>
-              <ul className="space-y-2.5 text-sm text-muted-foreground">
-                <li><Link to="/network" className="hover:text-foreground transition">Documentation</Link></li>
-                <li><a href="https://docs.workchain.network" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition">GitHub</a></li>
+              <h3 className="font-bold mb-4 text-sm text-foreground">Resources & Legal</h3>
+              <ul className="space-y-2.5 text-sm text-muted-foreground font-medium">
+                <li><Link to="/docs" className="hover:text-foreground transition">Documentation</Link></li>
+                <li><Link to="/privacy" className="hover:text-foreground transition">Privacy Policy</Link></li>
+                <li><Link to="/terms" className="hover:text-foreground transition">Terms of Service</Link></li>
                 <li><a href="https://discord.gg/RWHw3qQXX" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition">Community</a></li>
               </ul>
             </div>
           </div>
 
           <div className="mt-12 pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
-            <p>© {new Date().getFullYear()} WorkChain. All rights reserved.</p>
-            <p>Built for Web3 teams, by Web3 builders.</p>
+            <p>© {new Date().getFullYear()} WorkChain Protocol. All rights reserved.</p>
+            <div className="flex items-center gap-4">
+              <Link to="/privacy" className="hover:underline">Privacy Policy</Link>
+              <Link to="/terms" className="hover:underline">Terms of Service</Link>
+            </div>
           </div>
         </div>
       </footer>
