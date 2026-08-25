@@ -23,6 +23,10 @@ import {
   PlusCircle,
   Send,
   Coins,
+  Flame,
+  Hammer,
+  Landmark,
+  Wallet,
 } from "lucide-react";
 import { useAdminList } from "@/lib/admin-config";
 import { supabase } from "@/integrations/supabase/client";
@@ -31,6 +35,8 @@ import { WNS_ABI, WNS_ADDRESS, WNS_CHAIN_ID, feeFor, normalizeLabel, getPricePer
 import { L2, l2Client, addChainToWallet } from "@/lib/l2-chain";
 import { FAUCET_ADDRESS, FAUCET_ABI, FAUCET_CHAIN_ID } from "@/lib/faucet";
 import { getProStakeThreshold, setProStakeThreshold } from "@/lib/premium";
+import { getDistributionContractBalance } from "@/lib/distribution";
+import { DISTRIBUTION_CONTRACT_ADDRESS } from "@/config/contracts";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
@@ -45,7 +51,7 @@ interface DashboardStats {
   completedJobs: number;
 }
 
-type TabKey = "overview" | "dc" | "wns" | "faucet" | "staking" | "chain" | "marketplace" | "appeals" | "users" | "infrastructure" | "alerts" | "admins";
+type TabKey = "overview" | "dc" | "treasury" | "wns" | "faucet" | "staking" | "chain" | "marketplace" | "appeals" | "users" | "infrastructure" | "alerts" | "admins";
 
 export function UnifiedAdminDashboard() {
   const { address, chainId } = useAccount();
@@ -116,6 +122,7 @@ export function UnifiedAdminDashboard() {
   const tabs: Array<{ key: TabKey; label: string; icon: React.ReactNode }> = [
     { key: "overview", label: "Overview", icon: <LayoutDashboard className="h-4 w-4" /> },
     { key: "dc", label: "Distribution Contract (DC)", icon: <Coins className="h-4 w-4" /> },
+    { key: "treasury", label: "Treasury & Minting", icon: <Landmark className="h-4 w-4" /> },
     { key: "infrastructure", label: "L2 Infrastructure", icon: <Activity className="h-4 w-4" /> },
     { key: "alerts", label: "Alerts & Monitoring", icon: <AlertTriangle className="h-4 w-4" /> },
     { key: "admins", label: "Admin Management", icon: <Shield className="h-4 w-4" /> },
@@ -184,6 +191,7 @@ export function UnifiedAdminDashboard() {
       <div>
         {activeTab === "overview" && <OverviewTab stats={stats} />}
         {activeTab === "dc" && <DCTab />}
+        {activeTab === "treasury" && <TreasuryMintingTab />}
         {activeTab === "infrastructure" && <L2InfrastructureTab />}
         {activeTab === "alerts" && <AlertsMonitoringTab />}
         {activeTab === "admins" && <AdminManagementTab currentAddress={address} />}
@@ -2011,6 +2019,330 @@ function StakingControlTab() {
             </div>
           </div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+// ==================== TREASURY & MINTING TAB ====================
+const FEE_VAULT_ADDRESSES = {
+  baseFee: "0x4200000000000000000000000000000000000011" as const,
+  l1Fee: "0x4200000000000000000000000000000000000019" as const,
+  sequencerFee: "0x420000000000000000000000000000000000001A" as const,
+};
+const LIQUIDITY_CONTROLLER = "0x420000000000000000000000000000000000002a" as const;
+const DEPLOYER_ADDRESS = "0x8Df0934c360A534f720f9A1dbE2Cae780c05B432" as const;
+
+const FEE_VAULT_ABI = [
+  { inputs: [], name: "withdraw", outputs: [], stateMutability: "nonpayable", type: "function" },
+  { inputs: [], name: "RECIPIENT", outputs: [{ type: "address" }], stateMutability: "view", type: "function" },
+  { inputs: [], name: "MIN_WITHDRAWAL_AMOUNT", outputs: [{ type: "uint256" }], stateMutability: "view", type: "function" },
+  { inputs: [], name: "totalProcessed", outputs: [{ type: "uint256" }], stateMutability: "view", type: "function" },
+] as const;
+
+const LIQUIDITY_CONTROLLER_ABI = [
+  { inputs: [{ name: "to", type: "address" }, { name: "amount", type: "uint256" }], name: "mint", outputs: [], stateMutability: "nonpayable", type: "function" },
+  { inputs: [], name: "owner", outputs: [{ type: "address" }], stateMutability: "view", type: "function" },
+] as const;
+
+function TreasuryMintingTab() {
+  const { chainId } = useAccount();
+  const { switchChainAsync } = useSwitchChain();
+  const { writeContractAsync } = useWriteContract();
+  const { sendTransactionAsync } = useSendTransaction();
+
+  const [vaultBalances, setVaultBalances] = useState({ baseFee: "0", l1Fee: "0", sequencerFee: "0" });
+  const [deployerBalance, setDeployerBalance] = useState("0");
+  const [mintTo, setMintTo] = useState(DEPLOYER_ADDRESS);
+  const [mintAmount, setMintAmount] = useState("1000000");
+  const [loading, setLoading] = useState(false);
+  const [withdrawing, setWithdrawing] = useState<string | null>(null);
+
+  const loadBalances = async () => {
+    try {
+      const [baseFee, l1Fee, seqFee, deployer] = await Promise.all([
+        l2Client.getBalance({ address: FEE_VAULT_ADDRESSES.baseFee }),
+        l2Client.getBalance({ address: FEE_VAULT_ADDRESSES.l1Fee }),
+        l2Client.getBalance({ address: FEE_VAULT_ADDRESSES.sequencerFee }),
+        l2Client.getBalance({ address: DEPLOYER_ADDRESS }),
+      ]);
+      setVaultBalances({
+        baseFee: formatEther(baseFee),
+        l1Fee: formatEther(l1Fee),
+        sequencerFee: formatEther(seqFee),
+      });
+      setDeployerBalance(formatEther(deployer));
+    } catch (err) {
+      console.error("Error loading treasury balances:", err);
+    }
+  };
+
+  useEffect(() => {
+    loadBalances();
+    const interval = setInterval(loadBalances, 10000);
+    const handler = () => loadBalances();
+    window.addEventListener("workchain:admin-refresh", handler);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("workchain:admin-refresh", handler);
+    };
+  }, []);
+
+  const ensureL2Chain = async () => {
+    if (chainId !== L2.chainId) {
+      try {
+        await switchChainAsync({ chainId: L2.chainId });
+      } catch {
+        await addChainToWallet();
+      }
+    }
+  };
+
+  const handleWithdrawVault = async (vaultKey: keyof typeof FEE_VAULT_ADDRESSES, vaultLabel: string) => {
+    setWithdrawing(vaultKey);
+    try {
+      await ensureL2Chain();
+      const hash = await writeContractAsync({
+        address: FEE_VAULT_ADDRESSES[vaultKey],
+        abi: FEE_VAULT_ABI,
+        functionName: "withdraw",
+        chainId: L2.chainId,
+      });
+      toast.info(`${vaultLabel} withdrawal submitted...`);
+      await l2Client.waitForTransactionReceipt({ hash });
+      toast.success(`${vaultLabel} fees withdrawn to deployer!`);
+      loadBalances();
+    } catch (err: any) {
+      const msg = err?.shortMessage ?? err?.message ?? "Withdrawal failed";
+      if (msg.includes("MIN_WITHDRAWAL_AMOUNT")) {
+        toast.error(`${vaultLabel} balance below minimum withdrawal threshold (10 WORK).`);
+      } else {
+        toast.error(msg);
+      }
+    } finally {
+      setWithdrawing(null);
+    }
+  };
+
+  const handleBurnFees = async () => {
+    const totalWei = [vaultBalances.baseFee, vaultBalances.l1Fee, vaultBalances.sequencerFee]
+      .reduce((sum, v) => sum + parseFloat(v), 0);
+    if (totalWei <= 0) return toast.error("No accumulated fees to burn.");
+    setLoading(true);
+    try {
+      await ensureL2Chain();
+      // First withdraw all vaults, then send deployer's withdrawn amount to burn address
+      for (const [key, label] of [["baseFee", "Base Fee"], ["l1Fee", "L1 Fee"], ["sequencerFee", "Sequencer Fee"]] as const) {
+        const bal = parseFloat(vaultBalances[key]);
+        if (bal > 0) {
+          try {
+            const hash = await writeContractAsync({
+              address: FEE_VAULT_ADDRESSES[key],
+              abi: FEE_VAULT_ABI,
+              functionName: "withdraw",
+              chainId: L2.chainId,
+            });
+            await l2Client.waitForTransactionReceipt({ hash });
+          } catch {
+            // Skip vaults below minimum withdrawal
+          }
+        }
+      }
+      toast.success("Fee vaults withdrawn. Fees remain in deployer wallet. To burn, send manually to 0x000...dead.");
+      loadBalances();
+    } catch (err: any) {
+      toast.error(err?.shortMessage ?? err?.message ?? "Burn process failed");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleMint = async () => {
+    if (!mintAmount || parseFloat(mintAmount) <= 0) return toast.error("Enter a valid mint amount.");
+    if (!isAddress(mintTo)) return toast.error("Enter a valid recipient address.");
+    setLoading(true);
+    try {
+      await ensureL2Chain();
+      const weiAmount = parseEther(mintAmount);
+      const hash = await writeContractAsync({
+        address: LIQUIDITY_CONTROLLER,
+        abi: LIQUIDITY_CONTROLLER_ABI,
+        functionName: "mint",
+        args: [getAddress(mintTo), weiAmount],
+        chainId: L2.chainId,
+      });
+      toast.info(`Minting ${Number(mintAmount).toLocaleString()} WORK to ${shortAddress(mintTo)}...`);
+      await l2Client.waitForTransactionReceipt({ hash });
+      toast.success(`Successfully minted ${Number(mintAmount).toLocaleString()} WORK!`);
+      setMintAmount("1000000");
+      loadBalances();
+    } catch (err: any) {
+      const msg = err?.shortMessage ?? err?.message ?? "Mint failed";
+      if (msg.includes("Unauthorized")) {
+        toast.error("Mint failed: Only the LiquidityController owner can mint. Connect with the deployer wallet.");
+      } else {
+        toast.error(msg);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const vaultRows = [
+    { key: "baseFee" as const, label: "Base Fee Vault", address: FEE_VAULT_ADDRESSES.baseFee, balance: vaultBalances.baseFee, desc: "Accumulated EIP-1559 base fees from L2 transactions" },
+    { key: "l1Fee" as const, label: "L1 Fee Vault", address: FEE_VAULT_ADDRESSES.l1Fee, balance: vaultBalances.l1Fee, desc: "Accumulated L1 data availability submission fees" },
+    { key: "sequencerFee" as const, label: "Sequencer Fee Vault", address: FEE_VAULT_ADDRESSES.sequencerFee, balance: vaultBalances.sequencerFee, desc: "Accumulated sequencer priority tip fees" },
+  ];
+
+  const totalFees = vaultRows.reduce((sum, v) => sum + parseFloat(v.balance), 0);
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="rounded-2xl border border-primary/30 bg-primary/5 p-6 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-bold flex items-center gap-2">
+            <Landmark className="h-5 w-5 text-primary" /> Treasury & Minting Controls
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Manage fee vault withdrawals, token burns, and mint new native WORK tokens via the LiquidityController.
+          </p>
+        </div>
+        <div className="flex gap-3 shrink-0">
+          <div className="px-5 py-3 rounded-xl bg-card border border-border text-center">
+            <div className="text-xs text-muted-foreground uppercase font-bold">Deployer Balance</div>
+            <div className="text-xl font-black text-primary">{parseFloat(deployerBalance).toLocaleString(undefined, { maximumFractionDigits: 2 })} WORK</div>
+          </div>
+          <div className="px-5 py-3 rounded-xl bg-card border border-border text-center">
+            <div className="text-xs text-muted-foreground uppercase font-bold">Total Fees Accumulated</div>
+            <div className="text-xl font-black text-amber-500">{totalFees.toFixed(18)} WORK</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Fee Vaults */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="font-bold text-base flex items-center gap-2">
+            <Wallet className="h-5 w-5 text-amber-500" /> OP Stack Fee Vaults
+          </h3>
+          <div className="flex gap-2">
+            <button
+              onClick={loadBalances}
+              className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"
+            >
+              <RefreshCw className="h-3 w-3" /> Refresh
+            </button>
+            <Button
+              onClick={handleBurnFees}
+              disabled={loading || totalFees <= 0}
+              variant="destructive"
+              size="sm"
+              className="rounded-lg text-xs font-bold flex items-center gap-1.5"
+            >
+              <Flame className="h-3.5 w-3.5" />
+              Withdraw All Fees
+            </Button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          {vaultRows.map((vault) => (
+            <div key={vault.key} className="rounded-2xl border border-border bg-card p-5 shadow-sm space-y-3">
+              <div className="flex items-center justify-between">
+                <h4 className="font-bold text-sm">{vault.label}</h4>
+                <span className="text-[10px] font-mono text-muted-foreground">{shortAddress(vault.address)}</span>
+              </div>
+              <div className="p-3 rounded-xl bg-muted/40 border border-border">
+                <div className="text-xs text-muted-foreground uppercase font-bold">Balance</div>
+                <div className="text-lg font-black mt-0.5">
+                  {parseFloat(vault.balance) > 0.000001 ? parseFloat(vault.balance).toFixed(12) : vault.balance} WORK
+                </div>
+              </div>
+              <p className="text-[10px] text-muted-foreground">{vault.desc}</p>
+              <Button
+                onClick={() => handleWithdrawVault(vault.key, vault.label)}
+                disabled={withdrawing === vault.key || parseFloat(vault.balance) <= 0}
+                variant="outline"
+                size="sm"
+                className="w-full rounded-xl text-xs font-bold"
+              >
+                {withdrawing === vault.key ? (
+                  <><RefreshCw className="h-3 w-3 animate-spin mr-1.5" /> Withdrawing...</>
+                ) : (
+                  <><Send className="h-3 w-3 mr-1.5" /> Withdraw to Deployer</>
+                )}
+              </Button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Mint Section */}
+      <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-6 shadow-sm space-y-4">
+        <div className="flex items-center gap-2">
+          <Hammer className="h-5 w-5 text-emerald-500" />
+          <h3 className="font-bold text-base">Mint Native WORK Tokens</h3>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Mint new native WORK tokens via the LiquidityController (<span className="font-mono">{shortAddress(LIQUIDITY_CONTROLLER)}</span>).
+          Only the deployer/owner wallet can execute mints. Minted tokens are added to the total supply on WorkChain L2.
+        </p>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="text-xs font-bold uppercase text-muted-foreground">Recipient Address</label>
+            <input
+              type="text"
+              value={mintTo}
+              onChange={(e) => setMintTo(e.target.value)}
+              placeholder="0x..."
+              className="w-full mt-1 rounded-xl border border-border bg-background px-4 py-2.5 text-sm font-mono outline-none focus:border-primary transition"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-bold uppercase text-muted-foreground">Amount (WORK)</label>
+            <input
+              type="number"
+              value={mintAmount}
+              onChange={(e) => setMintAmount(e.target.value)}
+              placeholder="1000000"
+              className="w-full mt-1 rounded-xl border border-border bg-background px-4 py-2.5 text-sm font-semibold outline-none focus:border-primary transition"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {[1_000_000, 10_000_000, 100_000_000, 1_000_000_000].map((preset) => (
+            <button
+              key={preset}
+              onClick={() => setMintAmount(preset.toString())}
+              className={`px-3 py-1.5 rounded-lg border text-xs font-bold transition ${
+                mintAmount === preset.toString()
+                  ? "border-emerald-500 bg-emerald-500/10 text-emerald-600"
+                  : "border-border hover:bg-muted/40"
+              }`}
+            >
+              {(preset / 1_000_000).toLocaleString()}M
+            </button>
+          ))}
+        </div>
+
+        <Button
+          onClick={handleMint}
+          disabled={loading}
+          className="w-full rounded-xl font-bold py-5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm"
+        >
+          {loading ? (
+            <><RefreshCw className="h-4 w-4 animate-spin mr-2" /> Minting...</>
+          ) : (
+            <><Hammer className="h-4 w-4 mr-2" /> Mint {mintAmount ? Number(mintAmount).toLocaleString() : "0"} WORK to {mintTo ? shortAddress(mintTo) : "..."}</>
+          )}
+        </Button>
+
+        <p className="text-[10px] text-muted-foreground text-center">
+          ⚠️ Minting increases total WORK supply on-chain. Use responsibly. Only the deployer wallet owner can authorize mints.
+        </p>
       </div>
     </div>
   );
