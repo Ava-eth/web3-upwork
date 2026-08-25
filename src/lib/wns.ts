@@ -114,14 +114,14 @@ export type NameRecord = {
 export async function lookupName(label: string): Promise<NameRecord> {
   await assertContractDeployed(WNS_ADDRESS, "The Workchain WNS registry");
   const nameHash = labelhash(label);
-  let record: { owner: Address; resolver: Address; expiresAt: bigint };
+  let rawRecord: any;
   try {
-    record = (await l2Client.readContract({
+    rawRecord = await l2Client.readContract({
       address: WNS_ADDRESS,
       abi: WNS_ABI,
       functionName: "recordOf",
       args: [nameHash],
-    })) as { owner: Address; resolver: Address; expiresAt: bigint };
+    });
   } catch (e: any) {
     throw new ContractUnavailableError(
       "rpc",
@@ -129,15 +129,17 @@ export async function lookupName(label: string): Promise<NameRecord> {
     );
   }
 
-  const expiresAt = Number(record.expiresAt);
-  const taken = record.owner !== ZERO_ADDRESS && expiresAt * 1000 > Date.now();
+  const owner: Address = (Array.isArray(rawRecord) ? rawRecord[0] : rawRecord?.owner) ?? ZERO_ADDRESS;
+  const resolver: Address = (Array.isArray(rawRecord) ? rawRecord[1] : rawRecord?.resolver) ?? ZERO_ADDRESS;
+  const expiresAt = Number(Array.isArray(rawRecord) ? rawRecord[2] : rawRecord?.expiresAt ?? 0n);
+  const taken = owner !== ZERO_ADDRESS && expiresAt * 1000 > Date.now();
 
   return {
     label: normalizeLabel(label),
     name: fullName(label),
     nameHash,
-    owner: record.owner,
-    resolver: record.resolver,
+    owner,
+    resolver,
     expiresAt,
     taken,
     available: !taken,

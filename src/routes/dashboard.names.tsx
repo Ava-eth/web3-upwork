@@ -233,10 +233,9 @@ function WorkNameServicePage() {
                 </>
               ) : (
                 <>
-                  <p className="font-semibold text-destructive">Workchain RPC unreachable</p>
+                  <p className="font-semibold text-destructive">Workchain RPC error</p>
                   <p className="mt-1 text-muted-foreground">
-                    Availability could not be checked because the node at {L2.rpcUrl} did not respond. Registration stays
-                    disabled until the network answers.
+                    {search.error instanceof Error ? search.error.message : "Availability could not be checked."}
                   </p>
                   <Button variant="outline" size="sm" className="mt-3" onClick={() => search.refetch()}>
                     <RefreshCw className="h-4 w-4" /> Retry
