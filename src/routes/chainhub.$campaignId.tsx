@@ -16,7 +16,7 @@ import { stringToBytes32, generateQuestBadgeMetadata } from "@/lib/nft-badges";
 import { QUEST_BADGE_FACTORY_ADDRESS, QUEST_BADGE_FACTORY_ABI } from "@/config/contracts";
 import { L2, addChainToWallet } from "@/lib/l2-chain";
 import { Button } from "@/components/ui/button";
-import { WorkTokenIcon } from "./chainhub";
+import { WorkTokenIcon } from "@/components/work-token-icon";
 
 export const Route = createFileRoute("/chainhub/$campaignId")({
   head: ({ params }) => ({
