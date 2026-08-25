@@ -28,7 +28,7 @@ import {
   YEAR_SECONDS,
   type NameRecord,
 } from "@/lib/wns";
-import { l2Client, L2, contractErrorKind } from "@/lib/l2-chain";
+import { l2Client, L2, contractErrorKind, addChainToWallet } from "@/lib/l2-chain";
 
 export const Route = createFileRoute("/dashboard/names")({
   head: () => ({
@@ -96,7 +96,13 @@ function WorkNameServicePage() {
   );
 
   async function ensureChain() {
-    if (chainId !== WNS_CHAIN_ID) await switchChainAsync({ chainId: WNS_CHAIN_ID });
+    if (chainId !== WNS_CHAIN_ID) {
+      try {
+        await switchChainAsync({ chainId: WNS_CHAIN_ID });
+      } catch {
+        await addChainToWallet();
+      }
+    }
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -122,19 +128,22 @@ function WorkNameServicePage() {
 
   async function registerName(record: NameRecord) {
     if (!address || registrationFee === null) return;
+    const cleanLabel = normalizeLabel(record.label);
+    const exactFee = price.data ? feeFor(price.data, duration) : BigInt(registrationFee);
+
     await submitWrite(
       "register",
       {
         address: WNS_ADDRESS,
         abi: WNS_ABI,
         functionName: "register",
-        args: [record.label, getAddress(address), BigInt(duration)],
-        value: BigInt(registrationFee),
+        args: [cleanLabel, getAddress(address), BigInt(duration)],
+        value: exactFee,
         chainId: WNS_CHAIN_ID,
       },
       `${record.name} is registered.`,
     ).then(() => {
-      rememberWnsLabel(record.label);
+      rememberWnsLabel(cleanLabel);
       setSavedLabels(getSavedWnsLabels());
       setInput(""); // Clear input after successful registration
     }).catch(() => undefined);
@@ -142,6 +151,8 @@ function WorkNameServicePage() {
 
   async function renewName(record: NameRecord) {
     if (registrationFee === null) return;
+    const exactFee = price.data ? feeFor(price.data, duration) : BigInt(registrationFee);
+
     await submitWrite(
       `renew:${record.label}`,
       {
@@ -149,7 +160,7 @@ function WorkNameServicePage() {
         abi: WNS_ABI,
         functionName: "renew",
         args: [record.nameHash, BigInt(duration)],
-        value: BigInt(registrationFee),
+        value: exactFee,
         chainId: WNS_CHAIN_ID,
       },
       `${record.name} renewed.`,

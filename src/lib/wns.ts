@@ -160,9 +160,11 @@ export async function getPricePerYear(): Promise<bigint> {
   }
 }
 
-/** Contract charges pricePerYear * duration / 365 days, rounded down. */
+/** Contract charges pricePerYear * duration / 365 days, rounded up to ensure fee is satisfied. */
 export function feeFor(pricePerYear: bigint, durationSeconds: number): bigint {
-  return (pricePerYear * BigInt(durationSeconds)) / BigInt(YEAR_SECONDS);
+  const dur = BigInt(durationSeconds);
+  const year = BigInt(YEAR_SECONDS);
+  return (pricePerYear * dur + year - 1n) / year;
 }
 
 export function formatWorkAmount(wei: bigint): string {

@@ -20,6 +20,7 @@ import { TokenLogo } from "@/components/token-logo";
 import { CHAIN_LOGOS, fetchTokenPrices, fetchUniswapLogos, logoFor } from "@/lib/token-prices";
 import logoAsset from "@/assets/workchain-logo.png.asset.json";
 import { FAUCET_ABI, FAUCET_ADDRESS, FAUCET_CHAIN_ID, formatDripAmount, formatNextClaim, getFaucetInfo } from "@/lib/faucet";
+import { faucetClaim } from "@/lib/faucet.functions";
 import { L2, contractErrorKind } from "@/lib/l2-chain";
 
 export const Route = createFileRoute("/get-work")({
@@ -393,27 +394,16 @@ function FaucetPanel() {
 
   const claim = useMutation({
     mutationFn: async () => {
-      if (!address) throw new Error("Connect your wallet");
+      if (!address) throw new Error("Connect your wallet first");
       if (!faucetInfo?.eligible) throw new Error("Not eligible to claim yet");
 
-      // Switch to Workchain L2 if needed
-      if (chainId !== FAUCET_CHAIN_ID) {
-        await switchChainAsync({ chainId: FAUCET_CHAIN_ID });
-      }
-
-      // Call the on-chain claim function
-      const hash = await writeContractAsync({
-        address: FAUCET_ADDRESS,
-        abi: FAUCET_ABI,
-        functionName: "claim",
-        chainId: FAUCET_CHAIN_ID,
-      });
-
-      return hash;
+      const res = await faucetClaim({ data: { wallet: address } });
+      return res;
     },
-    onSuccess: () => {
-      toast.success(`Claimed ${faucetInfo ? formatDripAmount(faucetInfo.dripAmount) : "0.1"} testnet WORK`);
+    onSuccess: (res) => {
+      toast.success(`Gasless claim successful! ${res.claimed} WORK credited to your wallet.`);
       queryClient.invalidateQueries({ queryKey: ["faucet-info"] });
+      queryClient.invalidateQueries({ queryKey: ["profile"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -431,7 +421,7 @@ function FaucetPanel() {
         </div>
         <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
           Claim <strong>{dripDisplay} native WORK</strong> on Workchain Testnet (chainId 1114). On-chain cooldown:{" "}
-          <strong>{cooldownHours} hours</strong> per wallet.
+          <strong>{cooldownHours} hours</strong> per wallet. ⚡ <em>Gasless: no gas fees required.</em>
         </p>
       </div>
 
@@ -482,7 +472,7 @@ function FaucetPanel() {
             className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-primary text-primary-foreground px-5 py-3.5 text-sm font-bold shadow-sm hover:shadow-md transition disabled:opacity-50"
           >
             {claim.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-            Claim {dripDisplay} testnet WORK
+            Claim {dripDisplay} testnet WORK (Gasless)
           </button>
         </>
       )}

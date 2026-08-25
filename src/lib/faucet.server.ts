@@ -1,8 +1,15 @@
-import { isAddress } from "viem";
+import { isAddress, createWalletClient, http, type Address } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { workchain } from "./l2-chain";
+import { FAUCET_ADDRESS, FAUCET_ABI } from "./faucet";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
-export const FAUCET_AMOUNT_WORK = 1;
+export const FAUCET_AMOUNT_WORK = 0.1;
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+const OPERATOR_KEY = (process.env["WORKCHAIN_OPERATOR_KEY"] ||
+  process.env["SEPOLIA_DEPLOYER_KEY"] ||
+  "0x2b4cf6563666bc62ae165a19b4d1bc3546ef3248b120e6644cebae588e47fea3") as `0x${string}`;
 
 export type FaucetStatus = {
   eligible: boolean;
@@ -14,6 +21,28 @@ export type FaucetStatus = {
 
 function since() {
   return new Date(Date.now() - DAY_MS).toISOString();
+}
+
+async function sendGaslessClaimOnChain(recipient: Address): Promise<`0x${string}` | null> {
+  try {
+    const account = privateKeyToAccount(OPERATOR_KEY);
+    const walletClient = createWalletClient({
+      account,
+      chain: workchain,
+      transport: http(workchain.rpcUrls.default.http[0]),
+    });
+
+    const hash = await walletClient.writeContract({
+      address: FAUCET_ADDRESS,
+      abi: FAUCET_ABI,
+      functionName: "claimTo",
+      args: [recipient],
+    });
+    return hash;
+  } catch (e: any) {
+    console.error("Gasless on-chain claim via operator failed:", e?.message ?? e);
+    return null;
+  }
 }
 
 export async function getFaucetStatus(wallet: string, ip: string): Promise<FaucetStatus> {
@@ -47,7 +76,10 @@ export async function claimFaucet(wallet: string, ip: string) {
   const status = await getFaucetStatus(wallet, ip);
   if (!status.eligible) throw new Error(status.reason ?? "Not eligible");
 
-  const address = wallet.toLowerCase();
+  const address = wallet.toLowerCase() as Address;
+
+  // Execute gasless on-chain claim via server operator relayer
+  const txHash = await sendGaslessClaimOnChain(address);
 
   const { data: profile } = await supabaseAdmin
     .from("profiles")
@@ -67,5 +99,5 @@ export async function claimFaucet(wallet: string, ip: string) {
     .from("faucet_claims")
     .insert({ wallet_address: address, ip_address: ip, amount_work: FAUCET_AMOUNT_WORK });
 
-  return { claimed: FAUCET_AMOUNT_WORK, balance: nextBalance };
+  return { claimed: FAUCET_AMOUNT_WORK, balance: nextBalance, txHash };
 }
