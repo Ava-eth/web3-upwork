@@ -1,0 +1,5 @@
+# Cloudflare Pages / Workers Edge Redirect Rules
+# Handles clean URL redirects silently at Cloudflare edge to prevent client-side JS redirect loops
+
+/app https://app.workchain.website/dashboard 302
+/app/* https://app.workchain.website/:splat 302

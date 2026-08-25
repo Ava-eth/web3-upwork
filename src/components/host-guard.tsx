@@ -12,29 +12,16 @@ import { appUrl, isRootHost, isSitePath } from "@/lib/app-host";
 export function HostGuard() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
-  const { isConnected } = useAccount();
 
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    if (isRootHost()) {
-      // A connected wallet belongs on the product surface. Use one hard,
-      // cross-origin hand-off; the app host never runs this branch, preventing
-      // the dashboard redirect/reload loop.
-      if (isConnected) {
-        window.location.replace(appUrl("/dashboard"));
-        return;
-      }
-      if (!isSitePath(pathname)) {
-        window.location.replace(appUrl(pathname + window.location.search));
-      }
-      return;
-    }
-
+    // Prevent hard cross-origin window reloads that drop wagmi wallet state.
+    // Use clean SPA navigation on app subdomain landing.
     if (window.location.hostname === "app.workchain.website" && pathname === "/") {
       navigate({ to: "/dashboard", replace: true });
     }
-  }, [pathname, navigate, isConnected]);
+  }, [pathname, navigate]);
 
   return null;
 }
