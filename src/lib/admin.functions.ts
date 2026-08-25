@@ -71,13 +71,18 @@ export const listSupportSubmissions = createServerFn({ method: "POST" })
 // ---------- Admin wallet management ----------
 
 export const listAdmins = createServerFn({ method: "GET" }).handler(async () => {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data, error } = await supabaseAdmin
-    .from("admin_wallets")
-    .select("id, address, label, added_by, is_master, created_at")
-    .order("created_at", { ascending: true });
-  if (error) throw new Error(error.message);
-  return { admins: data ?? [] };
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
+      .from("admin_wallets")
+      .select("id, address, label, added_by, is_master, created_at")
+      .order("created_at", { ascending: true });
+    if (error) console.error("listAdmins DB error:", error.message);
+    return { admins: data ?? [] };
+  } catch (e: any) {
+    console.error("listAdmins error:", e?.message);
+    return { admins: [] };
+  }
 });
 
 export const addAdmin = createServerFn({ method: "POST" })
