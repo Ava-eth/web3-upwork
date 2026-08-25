@@ -4,7 +4,7 @@ import { Link, useHydrated, useRouterState } from "@tanstack/react-router";
 import { UserConnectButton } from "./wallet-error-modal";
 import { useAccount } from "wagmi";
 import { useAdminList } from "@/lib/admin-config";
-import { Twitter, Github, MessagesSquare, ChevronDown, Layers, Blocks, Coins, Trophy, Crown, Coins as CoinsIcon } from "lucide-react";
+import { Navigation, Twitter, Github, MessagesSquare, ChevronDown, Layers, Blocks, Coins, Trophy, Crown, Coins as CoinsIcon } from "lucide-react";
 import logoAsset from "@/assets/workchain-logo.png.asset.json";
 import { AccountTypeGate } from "./account-type-gate";
 import { HostLink } from "./host-link";
@@ -15,6 +15,7 @@ interface ResponsiveLayoutProps {
 }
 
 const PRODUCTS = [
+  { to: "/errands", label: "⚡ Errands", desc: "Geolocation time-sensitive local errands", icon: Navigation },
   { to: "/network", label: "Network", desc: "Architecture, validators, sovereignty model", icon: Layers },
   { to: "/chain", label: "WorkChain L2", desc: "Explorer, bridge and chain status", icon: Blocks },
   { to: "/work-token", label: "WORK Token", desc: "Supply, utility and gas economics", icon: Coins },
@@ -82,6 +83,9 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
                 </div>
               </div>
 
+              <HostLink to="/errands" className="whitespace-nowrap rounded-xl px-3 py-2 hover:bg-muted transition font-bold text-amber-600 flex items-center gap-1">
+                <Navigation className="h-4 w-4" /> Errands
+              </HostLink>
               <Link to="/docs" className="whitespace-nowrap rounded-xl px-3 py-2 hover:bg-muted transition" activeProps={{ className: "text-primary" }}>
                 Docs
               </Link>

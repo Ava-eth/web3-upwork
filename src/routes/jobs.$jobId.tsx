@@ -1,3 +1,5 @@
+import { ErrandVideoRecorder } from "@/components/errand-video-recorder";
+import { BurnerChat } from "@/components/burner-chat";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -220,6 +222,12 @@ function JobDetailPage() {
           <EscrowPanel job={job as never} proposals={proposals as never} />
         </div>
 
+        {((job as any).job_type === "errand" || job.tags.includes("errands")) && (
+          <div className="mt-8 space-y-6">
+            <BurnerChat jobId={job.id} isPremiumUser={true} />
+            <ErrandVideoRecorder jobId={job.id} />
+          </div>
+        )}
         <div className="mt-8">
           <ContractRoom jobId={job.id} />
         </div>

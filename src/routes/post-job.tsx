@@ -225,6 +225,7 @@ function PostJobPage() {
                   onChange={(e) => setJobType(e.target.value)}
                   className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
                 >
+                  <option value="errand">⚡ Errand (Geolocation / Time-Sensitive)</option>
                   <option value="freelance">Freelance/Contract</option>
                   <option value="full-time">Full-time</option>
                   <option value="part-time">Part-time</option>
