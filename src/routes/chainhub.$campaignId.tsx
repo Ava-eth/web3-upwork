@@ -1,7 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { useAccount, useWriteContract, useSwitchChain } from "wagmi";
+import { useAccount } from "wagmi";
 import { ArrowLeft, Trophy, Clock, CheckCircle2, XCircle, Upload, Lock, ShieldCheck, Sparkles, Coins, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { ResponsiveLayout } from "@/components/responsive-layout";
@@ -11,7 +11,7 @@ import {
   getCampaign, listTasks, listSubmissions, submitTask, reviewSubmission,
   CATEGORY_LABEL, CONTRIBUTION_LABEL, REWARD_LABEL,
 } from "@/lib/chainhub";
-import { claimCampaignReward, getDistributionContractBalance } from "@/lib/distribution";
+import { claimCampaignReward } from "@/lib/distribution";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/chainhub/$campaignId")({
@@ -135,28 +135,28 @@ function QuestDetailView() {
 
   return (
     <ResponsiveLayout>
-      <div className="min-h-screen bg-[#0A0D12] text-foreground py-8">
+      <div className="min-h-screen bg-slate-50/50 dark:bg-[#0B0F17] text-foreground py-8">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 space-y-6">
           
-          <Link to="/chainhub" className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-white transition">
+          <Link to="/chainhub" className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-primary transition">
             <ArrowLeft className="h-4 w-4" /> Back to Quests
           </Link>
 
           {/* Quest Banner Header */}
-          <div className="rounded-2xl border border-border/60 bg-[#121620] p-6 md:p-8 space-y-6 shadow-xl">
+          <div className="rounded-2xl border border-slate-200/80 dark:border-border/60 bg-white dark:bg-[#121620] p-6 md:p-8 space-y-6 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="space-y-1">
-                <span className="px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-wider bg-primary/10 text-primary border border-primary/20">
+                <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-primary/10 text-primary border border-primary/20">
                   {CATEGORY_LABEL[campaign.category]}
                 </span>
-                <h1 className="text-3xl md:text-4xl font-black font-display text-white uppercase tracking-tight mt-2">
+                <h1 className="text-3xl md:text-4xl font-black font-display text-foreground uppercase tracking-tight mt-2">
                   {campaign.title}
                 </h1>
               </div>
 
-              <div className="px-5 py-3 rounded-xl bg-card/60 border border-border/60 text-center shrink-0">
+              <div className="px-5 py-3 rounded-xl bg-slate-50 dark:bg-card/60 border border-slate-200 dark:border-border/60 text-center shrink-0">
                 <div className="text-[10px] uppercase font-bold text-muted-foreground">Reward Pool</div>
-                <div className="text-xl font-black text-amber-400">💎 {campaign.reward_summary || "1,000 $WORK"}</div>
+                <div className="text-xl font-black text-amber-600 dark:text-amber-400">💎 {campaign.reward_summary || "1,000 $WORK"}</div>
               </div>
             </div>
 
@@ -164,18 +164,18 @@ function QuestDetailView() {
               {campaign.description}
             </p>
 
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-6 border-t border-border/40 text-xs">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-6 border-t border-slate-100 dark:border-border/40 text-xs">
               <div>
                 <div className="text-[10px] uppercase font-bold text-muted-foreground">Total Tasks</div>
-                <div className="text-base font-black text-white">{tasks.length}</div>
+                <div className="text-base font-black text-foreground">{tasks.length}</div>
               </div>
               <div>
                 <div className="text-[10px] uppercase font-bold text-muted-foreground">Participants</div>
-                <div className="text-base font-black text-white">{campaign.participant_count || 12}</div>
+                <div className="text-base font-black text-foreground">{campaign.participant_count || 12}</div>
               </div>
               <div>
                 <div className="text-[10px] uppercase font-bold text-muted-foreground">Submissions</div>
-                <div className="text-base font-black text-white">{campaign.submission_count || submissions.length}</div>
+                <div className="text-base font-black text-foreground">{campaign.submission_count || submissions.length}</div>
               </div>
               <div>
                 <div className="text-[10px] uppercase font-bold text-muted-foreground">Settlement Contract</div>
@@ -186,12 +186,12 @@ function QuestDetailView() {
 
           {/* Tasks List */}
           <div className="space-y-4">
-            <h2 className="text-xl font-black font-display text-white uppercase tracking-wide flex items-center gap-2">
+            <h2 className="text-xl font-black font-display text-foreground uppercase tracking-wide flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-primary" /> Quest Tasks & Objectives ({tasks.length})
             </h2>
 
             {tasks.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-border/60 p-10 text-center bg-card/20 text-sm text-muted-foreground">
+              <div className="rounded-2xl border border-dashed border-slate-200 dark:border-border/60 p-10 text-center bg-white dark:bg-card/20 text-sm text-muted-foreground">
                 No individual task steps defined yet for this quest.
               </div>
             ) : (
@@ -202,17 +202,17 @@ function QuestDetailView() {
                   const isApproved = already?.status === "approved";
 
                   return (
-                    <div key={t.id} className="rounded-2xl border border-border/60 bg-[#121620] p-6 space-y-4 shadow-md">
+                    <div key={t.id} className="rounded-2xl border border-slate-200/80 dark:border-border/60 bg-white dark:bg-[#121620] p-6 space-y-4 shadow-sm">
                       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                         <div className="space-y-1 flex-1">
                           <div className="flex items-center gap-2 flex-wrap text-xs">
                             <span className="font-mono text-muted-foreground font-bold">Step #{idx + 1}</span>
-                            <span className="px-2 py-0.5 rounded bg-muted/40 text-[10px] font-bold uppercase">{CONTRIBUTION_LABEL[t.contribution_type]}</span>
-                            <span className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 text-[10px] font-bold flex items-center gap-1">
+                            <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-muted/40 text-[10px] font-bold uppercase">{CONTRIBUTION_LABEL[t.contribution_type]}</span>
+                            <span className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[10px] font-bold flex items-center gap-1">
                               💎 {t.reward_amount || 250} $WORK
                             </span>
                           </div>
-                          <h3 className="text-base font-bold text-white">{t.title}</h3>
+                          <h3 className="text-base font-bold text-foreground">{t.title}</h3>
                           <p className="text-xs text-muted-foreground">{t.description}</p>
                         </div>
 
@@ -239,7 +239,7 @@ function QuestDetailView() {
                           ) : (
                             <Button
                               onClick={() => setOpenTaskId(isOpen ? null : t.id)}
-                              className="px-4 py-2 rounded-xl bg-white text-black hover:bg-white/90 font-bold text-xs"
+                              className="px-4 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-black hover:bg-slate-800 font-bold text-xs"
                             >
                               <Upload className="h-3.5 w-3.5 mr-1" /> {isOpen ? "Cancel" : "Submit Proof"}
                             </Button>
@@ -249,7 +249,7 @@ function QuestDetailView() {
 
                       {/* Submission Input Form */}
                       {isOpen && (
-                        <div className="pt-4 border-t border-border/40 space-y-3">
+                        <div className="pt-4 border-t border-slate-100 dark:border-border/40 space-y-3">
                           <div>
                             <label className="text-[10px] font-bold uppercase text-muted-foreground">Proof URL (Tx hash, tweet, github PR, or link)</label>
                             <input
@@ -257,7 +257,7 @@ function QuestDetailView() {
                               value={proofUrl}
                               onChange={(e) => setProofUrl(e.target.value)}
                               placeholder="https://explorer.workchain.website/tx/0x..."
-                              className="w-full mt-1 px-3 py-2 rounded-xl border border-border/60 bg-[#0A0D12] text-xs font-mono outline-none focus:border-primary"
+                              className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-border/60 bg-slate-50 dark:bg-[#0A0D12] text-xs font-mono outline-none focus:border-primary"
                             />
                           </div>
                           <div>
@@ -267,7 +267,7 @@ function QuestDetailView() {
                               onChange={(e) => setProofText(e.target.value)}
                               rows={2}
                               placeholder="Add any extra notes or confirmation details..."
-                              className="w-full mt-1 px-3 py-2 rounded-xl border border-border/60 bg-[#0A0D12] text-xs outline-none focus:border-primary"
+                              className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-border/60 bg-slate-50 dark:bg-[#0A0D12] text-xs outline-none focus:border-primary"
                             />
                           </div>
                           <Button
@@ -286,21 +286,21 @@ function QuestDetailView() {
             )}
           </div>
 
-          {/* Admin Review Queue (If Admin/Owner viewing) */}
+          {/* Admin Review Queue */}
           {(isOwner || role === "organisation") && (
             <div className="pt-6 space-y-4">
-              <h2 className="text-lg font-black text-white uppercase tracking-wide flex items-center gap-2">
-                <ShieldCheck className="h-5 w-5 text-emerald-400" /> Review Submissions Queue ({submissions.length})
+              <h2 className="text-lg font-black text-foreground uppercase tracking-wide flex items-center gap-2">
+                <ShieldCheck className="h-5 w-5 text-emerald-500" /> Review Submissions Queue ({submissions.length})
               </h2>
 
               {submissions.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-border/60 p-8 text-center text-xs text-muted-foreground">
+                <div className="rounded-2xl border border-dashed border-slate-200 dark:border-border/60 p-8 text-center text-xs text-muted-foreground">
                   No submissions pending review for this quest.
                 </div>
               ) : (
                 <div className="space-y-3">
                   {submissions.map((s) => (
-                    <div key={s.id} className="rounded-2xl border border-border/60 bg-[#121620] p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 text-xs">
+                    <div key={s.id} className="rounded-2xl border border-slate-200 dark:border-border/60 bg-white dark:bg-[#121620] p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 text-xs shadow-sm">
                       <div className="space-y-1">
                         <div className="font-mono text-muted-foreground font-bold">Submitter: {s.submitter_address}</div>
                         {s.proof_url && (
@@ -308,7 +308,7 @@ function QuestDetailView() {
                             {s.proof_url}
                           </a>
                         )}
-                        {s.proof_text && <p className="text-white">{s.proof_text}</p>}
+                        {s.proof_text && <p className="text-foreground">{s.proof_text}</p>}
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
@@ -349,7 +349,7 @@ function QuestDetailView() {
 function SubmissionBadge({ status }: { status: "pending" | "approved" | "rejected" }) {
   if (status === "approved") {
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-bold uppercase">
+      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[10px] font-bold uppercase">
         <CheckCircle2 className="h-3 w-3" /> Approved
       </span>
     );
@@ -362,7 +362,7 @@ function SubmissionBadge({ status }: { status: "pending" | "approved" | "rejecte
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 text-[10px] font-bold uppercase">
+    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-[10px] font-bold uppercase">
       <Clock className="h-3 w-3" /> Pending Review
     </span>
   );

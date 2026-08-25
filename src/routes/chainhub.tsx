@@ -5,7 +5,7 @@ import { useAccount } from "wagmi";
 import {
   Search, Trophy, Shield, CheckCircle2, Clock, ArrowRight,
   Filter, Sparkles, Award, Coins, Flame, UserCheck, Bell, ChevronDown,
-  Layers, BarChart2, Star, Zap, Lock, RefreshCw, LayoutGrid
+  Layers, BarChart2, Star, Zap, Lock, RefreshCw, LayoutGrid, CheckCircle
 } from "lucide-react";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { UserConnectButton } from "@/components/wallet-error-modal";
@@ -108,23 +108,26 @@ function ChainHubQuestPage() {
 
   return (
     <ResponsiveLayout>
-      <div className="min-h-screen bg-[#0A0D12] text-foreground font-sans selection:bg-primary/20">
+      <div className="min-h-screen bg-slate-50/50 dark:bg-[#0B0F17] text-foreground font-sans selection:bg-primary/20">
         
-        {/* Navigation Bar matching Screenshot */}
-        <div className="border-b border-border/40 bg-[#0F131C]/90 backdrop-blur sticky top-0 z-20">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 flex items-center justify-between h-14 text-sm font-semibold">
-            <div className="flex items-center gap-6 overflow-x-auto no-scrollbar">
-              <span className="text-xs font-black tracking-wider uppercase text-primary flex items-center gap-1.5 shrink-0">
-                <Sparkles className="h-4 w-4" /> CHAINHUB
+        {/* Navigation Bar - Light & Modern */}
+        <div className="border-b border-slate-200 dark:border-border/60 bg-white/80 dark:bg-[#0F131C]/90 backdrop-blur sticky top-0 z-20 shadow-sm">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 flex items-center justify-between h-16 text-sm font-semibold">
+            <div className="flex items-center gap-8 overflow-x-auto no-scrollbar">
+              <span className="text-xs font-black tracking-wider uppercase text-primary flex items-center gap-2 shrink-0">
+                <div className="p-1.5 rounded-lg bg-primary/10 text-primary">
+                  <Sparkles className="h-4 w-4" />
+                </div>
+                CHAINHUB
               </span>
               <nav className="flex items-center gap-1 sm:gap-4 shrink-0">
                 {(["my_quests", "explore", "campaigns", "leaderboard", "analytics"] as SubTab[]).map(tab => (
                   <button
                     key={tab}
                     onClick={() => setActiveTab(tab)}
-                    className={`px-3 py-4 text-xs sm:text-sm font-bold uppercase tracking-wider transition border-b-2 ${
+                    className={`px-3 py-5 text-xs sm:text-sm font-bold uppercase tracking-wider transition border-b-2 ${
                       activeTab === tab
-                        ? "border-primary text-white"
+                        ? "border-primary text-primary"
                         : "border-transparent text-muted-foreground hover:text-foreground"
                     }`}
                   >
@@ -136,9 +139,9 @@ function ChainHubQuestPage() {
 
             <div className="flex items-center gap-3 shrink-0">
               {address ? (
-                <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-card border border-border/80 text-xs font-mono">
+                <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white dark:bg-card border border-slate-200 dark:border-border text-xs font-mono shadow-sm">
                   <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>{shortAddress(address)}</span>
+                  <span className="font-bold">{shortAddress(address)}</span>
                 </div>
               ) : (
                 <UserConnectButton />
@@ -148,7 +151,7 @@ function ChainHubQuestPage() {
         </div>
 
         {/* Main Workspace Container */}
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 sm:py-10">
           
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
             
@@ -156,12 +159,13 @@ function ChainHubQuestPage() {
             <div className="lg:col-span-3 space-y-6">
               
               {/* Header Title */}
-              <div>
-                <h1 className="text-3xl sm:text-4xl font-black font-display tracking-tight text-white uppercase">
+              <div className="bg-white dark:bg-[#121620] p-6 sm:p-8 rounded-2xl border border-slate-200/80 dark:border-border/60 shadow-sm relative overflow-hidden">
+                <div className="absolute right-0 top-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
+                <h1 className="text-3xl sm:text-4xl font-black font-display tracking-tight uppercase text-foreground">
                   {activeTab === "my_quests" ? "MY QUESTS" : activeTab.replace("_", " ").toUpperCase()}
                 </h1>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Explore and manage your web3 on-chain tasks & earn WORK testnet tokens via Distribution Contract.
+                <p className="mt-2 text-sm text-muted-foreground max-w-2xl">
+                  Explore and manage your web3 on-chain tasks, complete objectives, and earn native WORK testnet tokens directly from the Distribution Contract.
                 </p>
               </div>
 
@@ -172,8 +176,8 @@ function ChainHubQuestPage() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search quests by title, keywords or protocol..."
-                  className="w-full pl-11 pr-4 py-3 rounded-xl border border-border/60 bg-[#121622] text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary transition"
+                  placeholder="Search quests by title, protocol, or keywords..."
+                  className="w-full pl-11 pr-4 py-3.5 rounded-xl border border-slate-200 dark:border-border/60 bg-white dark:bg-[#121622] text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition shadow-sm"
                 />
               </div>
 
@@ -181,11 +185,11 @@ function ChainHubQuestPage() {
               {loadingCampaigns ? (
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                   {Array.from({ length: 3 }).map((_, i) => (
-                    <div key={i} className="h-64 rounded-2xl bg-card/40 border border-border/40 animate-pulse" />
+                    <div key={i} className="h-64 rounded-2xl bg-white/60 dark:bg-card/40 border border-slate-200 dark:border-border/40 animate-pulse" />
                   ))}
                 </div>
               ) : filteredCampaigns.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-border p-12 text-center bg-card/20">
+                <div className="rounded-2xl border border-dashed border-slate-200 dark:border-border p-12 text-center bg-white dark:bg-card/20 shadow-sm">
                   <Trophy className="h-8 w-8 mx-auto text-muted-foreground mb-3" />
                   <h3 className="font-bold text-base">No Quests Found</h3>
                   <p className="text-xs text-muted-foreground mt-1">Try adjusting your search query or filters.</p>
@@ -207,11 +211,14 @@ function ChainHubQuestPage() {
                     return (
                       <div
                         key={c.id}
-                        className="group flex flex-col justify-between rounded-2xl border border-border/60 bg-[#121620] p-6 hover:border-primary/60 transition-all duration-200 shadow-lg hover:shadow-primary/5"
+                        className="group flex flex-col justify-between rounded-2xl border border-slate-200/80 dark:border-border/60 bg-white dark:bg-[#121620] p-6 hover:border-primary/60 hover:shadow-xl transition-all duration-300 shadow-sm"
                       >
                         <div className="space-y-4">
                           <div>
-                            <h3 className="font-black font-display text-lg uppercase text-white tracking-wide group-hover:text-primary transition line-clamp-2">
+                            <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-primary/10 text-primary border border-primary/20 mb-2">
+                              {c.category || "QUEST"}
+                            </span>
+                            <h3 className="font-black font-display text-lg uppercase text-foreground tracking-wide group-hover:text-primary transition line-clamp-2">
                               {c.title}
                             </h3>
                             <p className="mt-1 text-xs text-muted-foreground line-clamp-2">
@@ -222,35 +229,35 @@ function ChainHubQuestPage() {
                           {/* Progress Bar */}
                           <div className="space-y-1.5 pt-2">
                             <div className="flex justify-between text-xs font-bold">
-                              <span className="text-white">{percentComplete}%</span>
+                              <span className="text-foreground">{percentComplete}%</span>
                               <span className="text-muted-foreground">
                                 {doneForThisCampaign}/{totalTasksCount} Tasks Done
                               </span>
                             </div>
-                            <div className="h-2 w-full rounded-full bg-muted/30 overflow-hidden">
+                            <div className="h-2.5 w-full rounded-full bg-slate-100 dark:bg-muted/30 overflow-hidden">
                               <div
-                                className="h-full bg-gradient-to-r from-primary/80 to-primary rounded-full transition-all duration-500"
+                                className="h-full bg-gradient-to-r from-primary to-primary/80 rounded-full transition-all duration-500"
                                 style={{ width: `${percentComplete}%` }}
                               />
                             </div>
                           </div>
 
                           {/* Rewards Section */}
-                          <div className="space-y-2 border-t border-border/40 pt-4 text-xs">
+                          <div className="space-y-2 border-t border-slate-100 dark:border-border/40 pt-4 text-xs">
                             <div className="font-bold text-muted-foreground uppercase tracking-wider text-[10px]">
                               Rewards
                             </div>
                             <div className="space-y-1.5">
-                              <div className="flex items-center gap-2 font-bold text-white">
-                                <span className="text-amber-400 font-extrabold text-sm">💎</span>
+                              <div className="flex items-center gap-2 font-black text-amber-600 dark:text-amber-400">
+                                <span className="text-sm">💎</span>
                                 <span>{c.reward_summary || "1,000 $WORK"}</span>
                               </div>
-                              <div className="flex items-center gap-2 text-muted-foreground">
+                              <div className="flex items-center gap-2 text-muted-foreground font-medium">
                                 <Award className="h-3.5 w-3.5 text-primary" />
                                 <span>Special Pioneer NFT Badge</span>
                               </div>
                             </div>
-                            <div className="text-[11px] text-muted-foreground pt-1 flex items-center gap-1">
+                            <div className="text-[11px] text-muted-foreground pt-1 flex items-center gap-1 font-semibold">
                               <Clock className="h-3 w-3 text-muted-foreground" /> Ends: {daysLeft} Days
                             </div>
                           </div>
@@ -263,7 +270,7 @@ function ChainHubQuestPage() {
                             params={{ campaignId: c.id }}
                             className="block w-full"
                           >
-                            <Button className="w-full py-2.5 rounded-xl font-black text-xs uppercase tracking-wider bg-white text-black hover:bg-white/90 transition shadow-md">
+                            <Button className="w-full py-2.5 rounded-xl font-black text-xs uppercase tracking-wider bg-slate-900 dark:bg-white text-white dark:text-black hover:bg-slate-800 dark:hover:bg-white/90 transition shadow-md">
                               View Details
                             </Button>
                           </Link>
@@ -274,14 +281,14 @@ function ChainHubQuestPage() {
                 </div>
               )}
 
-              {/* Filter Bar matching Screenshot */}
-              <div className="pt-4 flex flex-wrap items-center gap-4 text-xs border-t border-border/40">
+              {/* Filter Bar */}
+              <div className="pt-4 flex flex-wrap items-center gap-4 text-xs border-t border-slate-200 dark:border-border/40">
                 <div className="flex items-center gap-2">
                   <span className="font-bold uppercase text-muted-foreground">STATUS:</span>
                   <select
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value)}
-                    className="rounded-lg border border-border/60 bg-[#121622] px-3 py-1.5 font-semibold text-white outline-none focus:border-primary"
+                    className="rounded-lg border border-slate-200 dark:border-border/60 bg-white dark:bg-[#121622] px-3 py-1.5 font-semibold text-foreground outline-none focus:border-primary shadow-sm"
                   >
                     <option value="active">All Active</option>
                     <option value="all">All Quests</option>
@@ -294,7 +301,7 @@ function ChainHubQuestPage() {
                   <select
                     value={rewardFilter}
                     onChange={(e) => setRewardFilter(e.target.value)}
-                    className="rounded-lg border border-border/60 bg-[#121622] px-3 py-1.5 font-semibold text-white outline-none focus:border-primary"
+                    className="rounded-lg border border-slate-200 dark:border-border/60 bg-white dark:bg-[#121622] px-3 py-1.5 font-semibold text-foreground outline-none focus:border-primary shadow-sm"
                   >
                     <option value="all">Any</option>
                     <option value="work">WORK Tokens</option>
@@ -307,7 +314,7 @@ function ChainHubQuestPage() {
                   <select
                     value={typeFilter}
                     onChange={(e) => setTypeFilter(e.target.value)}
-                    className="rounded-lg border border-border/60 bg-[#121622] px-3 py-1.5 font-semibold text-white outline-none focus:border-primary"
+                    className="rounded-lg border border-slate-200 dark:border-border/60 bg-white dark:bg-[#121622] px-3 py-1.5 font-semibold text-foreground outline-none focus:border-primary shadow-sm"
                   >
                     <option value="all">All</option>
                     <option value="onchain">On-chain</option>
@@ -318,12 +325,12 @@ function ChainHubQuestPage() {
 
             </div>
 
-            {/* Right Sidebar matching Screenshot */}
+            {/* Right Sidebar */}
             <div className="space-y-6">
               
               {/* User Progress Widget */}
-              <div className="rounded-2xl border border-border/60 bg-[#121620] p-6 space-y-4 shadow-lg">
-                <h3 className="font-black text-sm uppercase tracking-wider text-white border-b border-border/40 pb-3 flex items-center justify-between">
+              <div className="rounded-2xl border border-slate-200/80 dark:border-border/60 bg-white dark:bg-[#121620] p-6 space-y-4 shadow-sm">
+                <h3 className="font-black text-sm uppercase tracking-wider text-foreground border-b border-slate-100 dark:border-border/40 pb-3 flex items-center justify-between">
                   <span>USER PROGRESS</span>
                   <Sparkles className="h-4 w-4 text-primary" />
                 </h3>
@@ -331,39 +338,39 @@ function ChainHubQuestPage() {
                 <div className="space-y-3 text-xs">
                   <div className="flex justify-between items-center py-1">
                     <span className="font-bold text-muted-foreground uppercase">PROFILE</span>
-                    <span className="font-mono font-bold text-white">{userHandle}</span>
+                    <span className="font-mono font-bold text-foreground">{userHandle}</span>
                   </div>
-                  <div className="flex justify-between items-center py-1 border-t border-border/30">
+                  <div className="flex justify-between items-center py-1 border-t border-slate-100 dark:border-border/30">
                     <span className="font-bold text-muted-foreground uppercase">LEVEL</span>
                     <span className="font-black text-base text-primary">{userLevel}</span>
                   </div>
-                  <div className="flex justify-between items-center py-1 border-t border-border/30">
+                  <div className="flex justify-between items-center py-1 border-t border-slate-100 dark:border-border/30">
                     <span className="font-bold text-muted-foreground uppercase">XP</span>
-                    <span className="font-bold text-white">{userXp.toLocaleString()}</span>
+                    <span className="font-bold text-foreground">{userXp.toLocaleString()}</span>
                   </div>
-                  <div className="flex justify-between items-center py-1 border-t border-border/30">
+                  <div className="flex justify-between items-center py-1 border-t border-slate-100 dark:border-border/30">
                     <span className="font-bold text-muted-foreground uppercase">QUESTS DONE</span>
-                    <span className="font-bold text-white">{totalQuestsDone}/{Math.max(campaigns.length, 3)}</span>
+                    <span className="font-bold text-foreground">{totalQuestsDone}/{Math.max(campaigns.length, 3)}</span>
                   </div>
                 </div>
               </div>
 
               {/* Upcoming Rewards Widget */}
-              <div className="rounded-2xl border border-border/60 bg-[#121620] p-6 space-y-3 shadow-lg">
-                <h3 className="font-black text-sm uppercase tracking-wider text-white border-b border-border/40 pb-3 flex items-center justify-between">
+              <div className="rounded-2xl border border-slate-200/80 dark:border-border/60 bg-white dark:bg-[#121620] p-6 space-y-3 shadow-sm">
+                <h3 className="font-black text-sm uppercase tracking-wider text-foreground border-b border-slate-100 dark:border-border/40 pb-3 flex items-center justify-between">
                   <span>UPCOMING REWARDS</span>
-                  <Trophy className="h-4 w-4 text-amber-400" />
+                  <Trophy className="h-4 w-4 text-amber-500" />
                 </h3>
 
                 {pendingSubmissions.length > 0 ? (
                   <div className="space-y-2">
                     {pendingSubmissions.map(s => (
-                      <div key={s.id} className="p-3 rounded-xl border border-border/40 bg-card/30 text-xs flex justify-between items-center">
+                      <div key={s.id} className="p-3 rounded-xl border border-slate-200 dark:border-border/40 bg-slate-50 dark:bg-card/30 text-xs flex justify-between items-center">
                         <div>
-                          <div className="font-bold text-white">Pending Approval</div>
+                          <div className="font-bold text-foreground">Pending Approval</div>
                           <div className="text-[10px] text-muted-foreground font-mono">{s.id.slice(0, 8)}</div>
                         </div>
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/10 text-amber-400 uppercase">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 uppercase">
                           Reviewing
                         </span>
                       </div>
