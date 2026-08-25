@@ -10,7 +10,7 @@ import {
   Clock,
   Shield
 } from "lucide-react";
-import { isAdminAddress } from "@/lib/admin-config";
+import { useAdminList } from "@/lib/admin-config";
 import { supabase } from "@/integrations/supabase/client";
 import { shortAddress } from "@/lib/marketplace";
 
@@ -35,6 +35,8 @@ interface ActivityItem {
 
 export function AdminDashboard() {
   const { address } = useAccount();
+  const admins = useAdminList();
+  const isAdmin = Boolean(address && admins.includes(address.toLowerCase()));
   const [stats, setStats] = useState<DashboardStats>({
     totalUsers: 0,
     totalJobs: 0,
@@ -50,11 +52,11 @@ export function AdminDashboard() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (address && isAdminAddress(address)) {
+    if (address && isAdmin) {
       loadStats();
       loadRecentActivity();
     }
-  }, [address]);
+  }, [address, isAdmin]);
 
   const loadStats = async () => {
     try {
@@ -165,7 +167,7 @@ export function AdminDashboard() {
     return date.toLocaleDateString();
   };
 
-  if (!address || !isAdminAddress(address)) {
+  if (!address || !isAdmin) {
     return (
       <div className="p-6 text-center">
         <AlertTriangle className="w-12 h-12 mx-auto text-destructive mb-4" />

@@ -23,7 +23,7 @@ import {
   PlusCircle,
   Send,
 } from "lucide-react";
-import { isAdminAddress } from "@/lib/admin-config";
+import { useAdminList } from "@/lib/admin-config";
 import { supabase } from "@/integrations/supabase/client";
 import { shortAddress } from "@/lib/marketplace";
 import { WNS_ABI, WNS_ADDRESS, WNS_CHAIN_ID, feeFor, normalizeLabel, getPricePerYear, YEAR_SECONDS } from "@/lib/wns";
@@ -46,6 +46,8 @@ type TabKey = "overview" | "wns" | "faucet" | "chain" | "marketplace" | "appeals
 
 export function UnifiedAdminDashboard() {
   const { address, chainId } = useAccount();
+  const admins = useAdminList();
+  const isAdmin = Boolean(address && admins.includes(address.toLowerCase()));
   const { switchChainAsync } = useSwitchChain();
   const { writeContractAsync } = useWriteContract();
   
@@ -63,10 +65,10 @@ export function UnifiedAdminDashboard() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (address && isAdminAddress(address)) {
+    if (address && isAdmin) {
       loadStats();
     }
-  }, [address]);
+  }, [address, isAdmin]);
 
   const loadStats = async () => {
     try {
@@ -98,7 +100,7 @@ export function UnifiedAdminDashboard() {
     }
   };
 
-  if (!address || !isAdminAddress(address)) {
+  if (!address || !isAdmin) {
     return (
       <div className="p-6 text-center">
         <AlertTriangle className="w-12 h-12 mx-auto text-destructive mb-4" />
