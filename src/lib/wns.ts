@@ -234,7 +234,7 @@ export async function syncWnsProfileIdentity(address: string, label: string): Pr
   try {
     const addr = address.toLowerCase();
     await supabase.from("profiles").upsert(
-      { address: addr, display_name: domain, wns_domain: domain },
+      { address: addr, display_name: domain, wns_domain: domain } as any,
       { onConflict: "address" }
     );
     window.dispatchEvent(new Event("workchain:wns-updated"));
