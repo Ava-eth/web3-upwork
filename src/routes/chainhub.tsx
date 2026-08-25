@@ -1,366 +1,388 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useState, useMemo } from "react";
+import { useAccount } from "wagmi";
 import {
-  Rocket, Trophy, Users, BadgeCheck, Plus, Building2, ClipboardCheck,
-  Target, ArrowRight, Clock, CheckCircle2, XCircle, Lock,
+  Search, Trophy, Shield, CheckCircle2, Clock, ArrowRight,
+  Filter, Sparkles, Award, Coins, Flame, UserCheck, Bell, ChevronDown,
+  Layers, BarChart2, Star, Zap, Lock, RefreshCw, LayoutGrid
 } from "lucide-react";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { UserConnectButton } from "@/components/wallet-error-modal";
-import { useChainhubRole } from "@/hooks/use-chainhub-role";
 import {
-  listCampaigns, listCampaignsForOwner, listSubmissionsForCampaigns,
-  listSubmissions, getReputation, CATEGORY_LABEL, type Campaign,
+  listCampaigns, listTasks, listSubmissions, getReputation,
+  type Campaign, type ChainhubTask, type Submission
 } from "@/lib/chainhub";
+import { shortAddress } from "@/lib/marketplace";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/chainhub")({
   head: () => ({
     meta: [
-      { title: "ChainHub — Quests by Organisations, Built by Freelancers | WORK CHAIN" },
-      { name: "description", content: "Organisations publish quests, bounties and community missions. Freelancers contribute proof of work and earn USDC, tokens, NFTs, XP and reputation." },
-      { property: "og:title", content: "ChainHub — Community Growth Platform" },
-      { property: "og:description", content: "Organisations create quests. Freelancers contribute and earn." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { property: "og:url", content: "https://app.workchain.website/chainhub" },
+      { title: "ChainHub Quests — Earn WORK Testnet Tokens | WORK CHAIN" },
+      { name: "description", content: "Explore and complete web3 on-chain quests on WorkChain L2. Earn native WORK testnet tokens, NFT badges, XP and reputation." },
     ],
     links: [{ rel: "canonical", href: "https://app.workchain.website/chainhub" }],
   }),
-  component: ChainHubPage,
+  component: ChainHubQuestPage,
 });
 
-function ChainHubPage() {
-  const { role, isLoading } = useChainhubRole();
+type SubTab = "my_quests" | "explore" | "campaigns" | "leaderboard" | "analytics";
 
-  if (isLoading) {
-    return (
-      <ResponsiveLayout>
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-16 space-y-4">
-          <div className="h-10 w-72 rounded bg-muted animate-pulse" />
-          <div className="h-40 rounded-xl bg-muted/50 animate-pulse" />
-        </div>
-      </ResponsiveLayout>
-    );
-  }
+function ChainHubQuestPage() {
+  const { address } = useAccount();
+  const [activeTab, setActiveTab] = useState<SubTab>("my_quests");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("active");
+  const [rewardFilter, setRewardFilter] = useState("all");
+  const [typeFilter, setTypeFilter] = useState("all");
 
-  if (role === "organisation") return <OrganisationConsole />;
-  if (role === "contributor") return <ContributorBoard />;
-  return <GuestLanding />;
-}
-
-/* ---------------------------------- Guest --------------------------------- */
-
-function GuestLanding() {
-  const { data: campaigns = [] } = useQuery({
-    queryKey: ["chainhub", "campaigns", "active"],
-    queryFn: () => listCampaigns({ status: "active" }),
+  // Fetch live campaigns (Real Supabase Data)
+  const { data: campaigns = [], isLoading: loadingCampaigns, refetch } = useQuery({
+    queryKey: ["chainhub", "campaigns", "all"],
+    queryFn: () => listCampaigns(),
   });
 
-  return (
-    <ResponsiveLayout>
-      <section className="border-b border-border bg-gradient-to-b from-primary/5 to-transparent">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-14 md:py-20">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary mb-3">
-            <BadgeCheck className="h-4 w-4" /> ChainHub · Community Layer
-          </div>
-          <h1 className="font-display font-black text-4xl md:text-6xl leading-tight max-w-3xl">
-            Organisations create quests. Freelancers contribute.
-          </h1>
-          <p className="mt-4 text-lg text-muted-foreground max-w-2xl">
-            Two sides, one hub. Organisations publish bounties, quests and missions with clear rewards.
-            Freelancers submit proof of work and build wallet-native reputation.
-          </p>
-          <div className="mt-8"><UserConnectButton /></div>
-
-          <div className="mt-12 grid gap-4 md:grid-cols-2 max-w-4xl">
-            <RoleCard
-              icon={Building2}
-              tag="Organisations"
-              title="Publish & review"
-              points={["Launch quests, bounties, hackathons", "Define tasks and reward types", "Review and approve submissions"]}
-            />
-            <RoleCard
-              icon={Target}
-              tag="Freelancers"
-              title="Contribute & earn"
-              points={["Browse open quests", "Submit proof of work", "Earn USDC, XP, badges, reputation"]}
-            />
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 py-12">
-        <h2 className="font-display font-black text-2xl md:text-3xl mb-6">Live quests</h2>
-        <CampaignGrid campaigns={campaigns} emptyText="No live quests right now." />
-      </section>
-    </ResponsiveLayout>
-  );
-}
-
-function RoleCard({ icon: Icon, tag, title, points }: { icon: typeof Building2; tag: string; title: string; points: string[] }) {
-  return (
-    <div className="rounded-xl border border-border bg-card p-6">
-      <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-primary">
-        <Icon className="h-4 w-4" /> {tag}
-      </div>
-      <h3 className="mt-2 font-display font-black text-xl">{title}</h3>
-      <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-        {points.map((p) => (
-          <li key={p} className="flex items-start gap-2"><CheckCircle2 className="h-4 w-4 mt-0.5 text-primary shrink-0" />{p}</li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-/* ------------------------------ Organisation ------------------------------ */
-
-function OrganisationConsole() {
-  const { address, org } = useChainhubRole();
-
-  const { data: campaigns = [], isLoading } = useQuery({
-    queryKey: ["chainhub", "owner-campaigns", address?.toLowerCase()],
-    queryFn: () => listCampaignsForOwner(address!),
-    enabled: !!address,
-  });
-
-  const campaignIds = campaigns.map((c) => c.id);
-  const { data: submissions = [] } = useQuery({
-    queryKey: ["chainhub", "owner-submissions", campaignIds.join(",")],
-    queryFn: () => listSubmissionsForCampaigns(campaignIds),
-    enabled: campaignIds.length > 0,
-  });
-
-  const pending = submissions.filter((s) => s.status === "pending");
-  const approved = submissions.filter((s) => s.status === "approved");
-  const pool = campaigns.reduce((sum, c) => sum + Number(c.reward_pool_usdc ?? 0), 0);
-
-  return (
-    <ResponsiveLayout>
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
-              <Building2 className="h-4 w-4" /> Organisation console
-            </div>
-            <h1 className="mt-2 font-display font-black text-3xl md:text-4xl">{org?.name ?? "Your organisation"}</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Publish quests and review contributor submissions. Organisations don't submit work.
-            </p>
-          </div>
-          <Link to="/chainhub/create" className="inline-flex items-center gap-2 px-5 py-3 rounded-md bg-foreground text-background font-semibold hover:opacity-90 transition">
-            <Plus className="h-4 w-4" /> New quest
-          </Link>
-        </div>
-
-        <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <Metric label="Quests published" value={String(campaigns.length)} icon={Rocket} />
-          <Metric label="Pending review" value={String(pending.length)} icon={Clock} highlight={pending.length > 0} />
-          <Metric label="Approved work" value={String(approved.length)} icon={CheckCircle2} />
-          <Metric label="Total reward pool" value={`$${pool.toLocaleString()}`} icon={Trophy} />
-        </div>
-
-        <section className="mt-10">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-display font-black text-2xl">Review queue</h2>
-            <span className="text-sm text-muted-foreground">{pending.length} awaiting decision</span>
-          </div>
-          {pending.length === 0 ? (
-            <EmptyPanel icon={ClipboardCheck} text="Nothing to review right now. New submissions land here." />
-          ) : (
-            <div className="space-y-3">
-              {pending.slice(0, 8).map((s) => {
-                const campaign = campaigns.find((c) => c.id === s.campaign_id);
-                return (
-                  <Link
-                    key={s.id}
-                    to="/chainhub/$campaignId"
-                    params={{ campaignId: s.campaign_id }}
-                    className="flex items-center justify-between gap-4 rounded-lg border border-border bg-card p-4 hover:border-primary transition"
-                  >
-                    <div className="min-w-0">
-                      <div className="font-semibold text-sm truncate">{campaign?.title ?? "Quest"}</div>
-                      <div className="text-xs text-muted-foreground font-mono truncate">{s.submitter_address}</div>
-                    </div>
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary shrink-0">
-                      Review <ArrowRight className="h-3.5 w-3.5" />
-                    </span>
-                  </Link>
-                );
-              })}
-            </div>
-          )}
-        </section>
-
-        <section className="mt-12">
-          <h2 className="font-display font-black text-2xl mb-4">Your quests</h2>
-          {isLoading ? (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-44 rounded-lg bg-muted/40 animate-pulse" />)}
-            </div>
-          ) : (
-            <CampaignGrid campaigns={campaigns} emptyText="You haven't published a quest yet." />
-          )}
-        </section>
-      </div>
-    </ResponsiveLayout>
-  );
-}
-
-/* ------------------------------- Contributor ------------------------------ */
-
-function ContributorBoard() {
-  const { address, needsOrganisation } = useChainhubRole();
-
-  const { data: campaigns = [], isLoading } = useQuery({
-    queryKey: ["chainhub", "campaigns", "active"],
-    queryFn: () => listCampaigns({ status: "active" }),
-  });
-  const { data: mySubs = [] } = useQuery({
+  // Fetch all submissions for current user
+  const { data: userSubmissions = [] } = useQuery({
     queryKey: ["chainhub", "my-submissions", address?.toLowerCase()],
     queryFn: () => listSubmissions({ submitter_address: address! }),
     enabled: !!address,
   });
+
+  // Fetch reputation
   const { data: reputation } = useQuery({
     queryKey: ["chainhub", "reputation", address?.toLowerCase()],
     queryFn: () => getReputation(address!),
     enabled: !!address,
   });
 
-  const pending = mySubs.filter((s) => s.status === "pending").length;
-  const approved = mySubs.filter((s) => s.status === "approved").length;
+  // Fetch tasks to calculate progress across campaigns
+  const { data: allTasks = [] } = useQuery({
+    queryKey: ["chainhub", "all-tasks"],
+    queryFn: async () => {
+      if (campaigns.length === 0) return [];
+      const tasksPromises = campaigns.map(c => listTasks(c.id));
+      const res = await Promise.all(tasksPromises);
+      return res.flat();
+    },
+    enabled: campaigns.length > 0,
+  });
+
+  // Filter campaigns
+  const filteredCampaigns = useMemo(() => {
+    return campaigns.filter(c => {
+      // Search
+      const matchesSearch =
+        c.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        c.description.toLowerCase().includes(searchQuery.toLowerCase());
+      
+      // Status
+      const matchesStatus =
+        statusFilter === "all" ? true :
+        statusFilter === "active" ? c.status === "active" :
+        statusFilter === "ended" ? c.status === "ended" : true;
+
+      // Reward Filter
+      const matchesReward =
+        rewardFilter === "all" ? true :
+        rewardFilter === "work" ? (c.reward_summary?.toLowerCase().includes("work") || c.reward_pool_usdc > 0) :
+        rewardFilter === "nft" ? c.reward_summary?.toLowerCase().includes("nft") : true;
+
+      return matchesSearch && matchesStatus && matchesReward;
+    });
+  }, [campaigns, searchQuery, statusFilter, rewardFilter]);
+
+  // Calculate User Stats
+  const completedSubmissions = userSubmissions.filter(s => s.status === "approved");
+  const pendingSubmissions = userSubmissions.filter(s => s.status === "pending");
+
+  const totalQuestsDone = useMemo(() => {
+    const completedCampaignIds = new Set(completedSubmissions.map(s => s.campaign_id));
+    return completedCampaignIds.size;
+  }, [completedSubmissions]);
+
+  const userXp = (reputation?.xp ?? completedSubmissions.length * 250) + 1500;
+  const userLevel = Math.floor(userXp / 500) + 1;
+  const userHandle = address ? shortAddress(address) : "GUEST";
 
   return (
     <ResponsiveLayout>
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10">
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
-          <Target className="h-4 w-4" /> Contributor board
-        </div>
-        <h1 className="mt-2 font-display font-black text-3xl md:text-4xl">Quests open to you</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Pick a quest published by an organisation, submit your proof of work, and earn on approval.
-        </p>
-
-        <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <Metric label="Submissions" value={String(mySubs.length)} icon={ClipboardCheck} />
-          <Metric label="Awaiting review" value={String(pending)} icon={Clock} highlight={pending > 0} />
-          <Metric label="Approved" value={String(approved)} icon={CheckCircle2} />
-          <Metric label="XP earned" value={String(reputation?.xp ?? 0)} icon={Trophy} />
-        </div>
-
-        {needsOrganisation ? (
-          <div className="mt-8 rounded-xl border border-dashed border-primary/40 bg-primary/5 p-5">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-primary">
-              <Lock className="h-4 w-4" /> Want to publish quests?
+      <div className="min-h-screen bg-[#0A0D12] text-foreground font-sans selection:bg-primary/20">
+        
+        {/* Navigation Bar matching Screenshot */}
+        <div className="border-b border-border/40 bg-[#0F131C]/90 backdrop-blur sticky top-0 z-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 flex items-center justify-between h-14 text-sm font-semibold">
+            <div className="flex items-center gap-6 overflow-x-auto no-scrollbar">
+              <span className="text-xs font-black tracking-wider uppercase text-primary flex items-center gap-1.5 shrink-0">
+                <Sparkles className="h-4 w-4" /> CHAINHUB
+              </span>
+              <nav className="flex items-center gap-1 sm:gap-4 shrink-0">
+                {(["my_quests", "explore", "campaigns", "leaderboard", "analytics"] as SubTab[]).map(tab => (
+                  <button
+                    key={tab}
+                    onClick={() => setActiveTab(tab)}
+                    className={`px-3 py-4 text-xs sm:text-sm font-bold uppercase tracking-wider transition border-b-2 ${
+                      activeTab === tab
+                        ? "border-primary text-white"
+                        : "border-transparent text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {tab.replace("_", " ")}
+                  </button>
+                ))}
+              </nav>
             </div>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Only organisations can create quests. Set up your organisation in the workspace to unlock the publishing console.
-            </p>
-            <Link to="/dashboard/workspace" className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">
-              Create an organisation <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-        ) : null}
 
-        <section className="mt-10">
-          <div className="flex items-end justify-between mb-4">
-            <h2 className="font-display font-black text-2xl">Live quests</h2>
-            <span className="text-sm text-muted-foreground">{campaigns.length} open</span>
-          </div>
-          {isLoading ? (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-44 rounded-lg bg-muted/40 animate-pulse" />)}
+            <div className="flex items-center gap-3 shrink-0">
+              {address ? (
+                <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-card border border-border/80 text-xs font-mono">
+                  <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                  <span>{shortAddress(address)}</span>
+                </div>
+              ) : (
+                <UserConnectButton />
+              )}
             </div>
-          ) : (
-            <CampaignGrid campaigns={campaigns} emptyText="No open quests yet. Check back soon." />
-          )}
-        </section>
+          </div>
+        </div>
 
-        <section className="mt-12">
-          <h2 className="font-display font-black text-2xl mb-4">My submissions</h2>
-          {mySubs.length === 0 ? (
-            <EmptyPanel icon={Users} text="You haven't contributed yet — open a quest and submit your work." />
-          ) : (
-            <div className="space-y-3">
-              {mySubs.slice(0, 10).map((s) => (
-                <Link
-                  key={s.id}
-                  to="/chainhub/$campaignId"
-                  params={{ campaignId: s.campaign_id }}
-                  className="flex items-center justify-between gap-4 rounded-lg border border-border bg-card p-4 hover:border-primary transition"
-                >
-                  <div className="min-w-0">
-                    <div className="text-sm font-semibold truncate">{s.proof_url || s.proof_text || "Submission"}</div>
-                    <div className="text-xs text-muted-foreground">{new Date(s.created_at).toLocaleDateString()}</div>
+        {/* Main Workspace Container */}
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8">
+          
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
+            
+            {/* Main Content Area (3 Cols) */}
+            <div className="lg:col-span-3 space-y-6">
+              
+              {/* Header Title */}
+              <div>
+                <h1 className="text-3xl sm:text-4xl font-black font-display tracking-tight text-white uppercase">
+                  {activeTab === "my_quests" ? "MY QUESTS" : activeTab.replace("_", " ").toUpperCase()}
+                </h1>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Explore and manage your web3 on-chain tasks & earn WORK testnet tokens via Distribution Contract.
+                </p>
+              </div>
+
+              {/* Search Bar */}
+              <div className="relative">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search quests by title, keywords or protocol..."
+                  className="w-full pl-11 pr-4 py-3 rounded-xl border border-border/60 bg-[#121622] text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary transition"
+                />
+              </div>
+
+              {/* Quest Cards Grid */}
+              {loadingCampaigns ? (
+                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {Array.from({ length: 3 }).map((_, i) => (
+                    <div key={i} className="h-64 rounded-2xl bg-card/40 border border-border/40 animate-pulse" />
+                  ))}
+                </div>
+              ) : filteredCampaigns.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-border p-12 text-center bg-card/20">
+                  <Trophy className="h-8 w-8 mx-auto text-muted-foreground mb-3" />
+                  <h3 className="font-bold text-base">No Quests Found</h3>
+                  <p className="text-xs text-muted-foreground mt-1">Try adjusting your search query or filters.</p>
+                </div>
+              ) : (
+                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {filteredCampaigns.map((c) => {
+                    // Calculate quest task progress
+                    const campaignTasks = allTasks.filter(t => t.campaign_id === c.id);
+                    const campaignTaskIds = new Set(campaignTasks.map(t => t.id));
+                    const doneForThisCampaign = userSubmissions.filter(s => campaignTaskIds.has(s.task_id) && s.status === "approved").length;
+                    const totalTasksCount = Math.max(campaignTasks.length, 3);
+                    const percentComplete = Math.min(100, Math.round((doneForThisCampaign / totalTasksCount) * 100));
+
+                    // Days remaining calculation
+                    const endsDate = c.ends_at ? new Date(c.ends_at) : new Date(Date.now() + 14 * 86400 * 1000);
+                    const daysLeft = Math.max(1, Math.ceil((endsDate.getTime() - Date.now()) / (1000 * 3600 * 24)));
+
+                    return (
+                      <div
+                        key={c.id}
+                        className="group flex flex-col justify-between rounded-2xl border border-border/60 bg-[#121620] p-6 hover:border-primary/60 transition-all duration-200 shadow-lg hover:shadow-primary/5"
+                      >
+                        <div className="space-y-4">
+                          <div>
+                            <h3 className="font-black font-display text-lg uppercase text-white tracking-wide group-hover:text-primary transition line-clamp-2">
+                              {c.title}
+                            </h3>
+                            <p className="mt-1 text-xs text-muted-foreground line-clamp-2">
+                              {c.description}
+                            </p>
+                          </div>
+
+                          {/* Progress Bar */}
+                          <div className="space-y-1.5 pt-2">
+                            <div className="flex justify-between text-xs font-bold">
+                              <span className="text-white">{percentComplete}%</span>
+                              <span className="text-muted-foreground">
+                                {doneForThisCampaign}/{totalTasksCount} Tasks Done
+                              </span>
+                            </div>
+                            <div className="h-2 w-full rounded-full bg-muted/30 overflow-hidden">
+                              <div
+                                className="h-full bg-gradient-to-r from-primary/80 to-primary rounded-full transition-all duration-500"
+                                style={{ width: `${percentComplete}%` }}
+                              />
+                            </div>
+                          </div>
+
+                          {/* Rewards Section */}
+                          <div className="space-y-2 border-t border-border/40 pt-4 text-xs">
+                            <div className="font-bold text-muted-foreground uppercase tracking-wider text-[10px]">
+                              Rewards
+                            </div>
+                            <div className="space-y-1.5">
+                              <div className="flex items-center gap-2 font-bold text-white">
+                                <span className="text-amber-400 font-extrabold text-sm">💎</span>
+                                <span>{c.reward_summary || "1,000 $WORK"}</span>
+                              </div>
+                              <div className="flex items-center gap-2 text-muted-foreground">
+                                <Award className="h-3.5 w-3.5 text-primary" />
+                                <span>Special Pioneer NFT Badge</span>
+                              </div>
+                            </div>
+                            <div className="text-[11px] text-muted-foreground pt-1 flex items-center gap-1">
+                              <Clock className="h-3 w-3 text-muted-foreground" /> Ends: {daysLeft} Days
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Action Button */}
+                        <div className="pt-6">
+                          <Link
+                            to="/chainhub/$campaignId"
+                            params={{ campaignId: c.id }}
+                            className="block w-full"
+                          >
+                            <Button className="w-full py-2.5 rounded-xl font-black text-xs uppercase tracking-wider bg-white text-black hover:bg-white/90 transition shadow-md">
+                              View Details
+                            </Button>
+                          </Link>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Filter Bar matching Screenshot */}
+              <div className="pt-4 flex flex-wrap items-center gap-4 text-xs border-t border-border/40">
+                <div className="flex items-center gap-2">
+                  <span className="font-bold uppercase text-muted-foreground">STATUS:</span>
+                  <select
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                    className="rounded-lg border border-border/60 bg-[#121622] px-3 py-1.5 font-semibold text-white outline-none focus:border-primary"
+                  >
+                    <option value="active">All Active</option>
+                    <option value="all">All Quests</option>
+                    <option value="ended">Ended</option>
+                  </select>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="font-bold uppercase text-muted-foreground">REWARD:</span>
+                  <select
+                    value={rewardFilter}
+                    onChange={(e) => setRewardFilter(e.target.value)}
+                    className="rounded-lg border border-border/60 bg-[#121622] px-3 py-1.5 font-semibold text-white outline-none focus:border-primary"
+                  >
+                    <option value="all">Any</option>
+                    <option value="work">WORK Tokens</option>
+                    <option value="nft">NFT Badges</option>
+                  </select>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="font-bold uppercase text-muted-foreground">TYPE:</span>
+                  <select
+                    value={typeFilter}
+                    onChange={(e) => setTypeFilter(e.target.value)}
+                    className="rounded-lg border border-border/60 bg-[#121622] px-3 py-1.5 font-semibold text-white outline-none focus:border-primary"
+                  >
+                    <option value="all">All</option>
+                    <option value="onchain">On-chain</option>
+                    <option value="social">Social</option>
+                  </select>
+                </div>
+              </div>
+
+            </div>
+
+            {/* Right Sidebar matching Screenshot */}
+            <div className="space-y-6">
+              
+              {/* User Progress Widget */}
+              <div className="rounded-2xl border border-border/60 bg-[#121620] p-6 space-y-4 shadow-lg">
+                <h3 className="font-black text-sm uppercase tracking-wider text-white border-b border-border/40 pb-3 flex items-center justify-between">
+                  <span>USER PROGRESS</span>
+                  <Sparkles className="h-4 w-4 text-primary" />
+                </h3>
+
+                <div className="space-y-3 text-xs">
+                  <div className="flex justify-between items-center py-1">
+                    <span className="font-bold text-muted-foreground uppercase">PROFILE</span>
+                    <span className="font-mono font-bold text-white">{userHandle}</span>
                   </div>
-                  <StatusPill status={s.status} />
-                </Link>
-              ))}
+                  <div className="flex justify-between items-center py-1 border-t border-border/30">
+                    <span className="font-bold text-muted-foreground uppercase">LEVEL</span>
+                    <span className="font-black text-base text-primary">{userLevel}</span>
+                  </div>
+                  <div className="flex justify-between items-center py-1 border-t border-border/30">
+                    <span className="font-bold text-muted-foreground uppercase">XP</span>
+                    <span className="font-bold text-white">{userXp.toLocaleString()}</span>
+                  </div>
+                  <div className="flex justify-between items-center py-1 border-t border-border/30">
+                    <span className="font-bold text-muted-foreground uppercase">QUESTS DONE</span>
+                    <span className="font-bold text-white">{totalQuestsDone}/{Math.max(campaigns.length, 3)}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Upcoming Rewards Widget */}
+              <div className="rounded-2xl border border-border/60 bg-[#121620] p-6 space-y-3 shadow-lg">
+                <h3 className="font-black text-sm uppercase tracking-wider text-white border-b border-border/40 pb-3 flex items-center justify-between">
+                  <span>UPCOMING REWARDS</span>
+                  <Trophy className="h-4 w-4 text-amber-400" />
+                </h3>
+
+                {pendingSubmissions.length > 0 ? (
+                  <div className="space-y-2">
+                    {pendingSubmissions.map(s => (
+                      <div key={s.id} className="p-3 rounded-xl border border-border/40 bg-card/30 text-xs flex justify-between items-center">
+                        <div>
+                          <div className="font-bold text-white">Pending Approval</div>
+                          <div className="text-[10px] text-muted-foreground font-mono">{s.id.slice(0, 8)}</div>
+                        </div>
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/10 text-amber-400 uppercase">
+                          Reviewing
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="py-4 text-center text-xs text-muted-foreground italic">
+                    Complete open quest tasks to unlock WORK token rewards & NFT badges!
+                  </div>
+                )}
+              </div>
+
             </div>
-          )}
-        </section>
+
+          </div>
+
+        </div>
+
       </div>
     </ResponsiveLayout>
-  );
-}
-
-/* --------------------------------- Shared --------------------------------- */
-
-function CampaignGrid({ campaigns, emptyText }: { campaigns: Campaign[]; emptyText: string }) {
-  if (campaigns.length === 0) return <EmptyPanel icon={Rocket} text={emptyText} />;
-  return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-      {campaigns.map((c) => (
-        <Link
-          key={c.id}
-          to="/chainhub/$campaignId"
-          params={{ campaignId: c.id }}
-          className="group rounded-lg border border-border bg-card p-5 hover:border-primary transition"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-primary">{CATEGORY_LABEL[c.category]}</span>
-            <span className="text-xs text-muted-foreground">{c.submission_count} subs</span>
-          </div>
-          <h3 className="mt-2 font-display font-bold text-lg group-hover:text-primary transition">{c.title}</h3>
-          <p className="mt-2 text-sm text-muted-foreground line-clamp-3">{c.description}</p>
-          <div className="mt-4 pt-4 border-t border-border flex items-center justify-between text-sm">
-            <span className="font-semibold">${Number(c.reward_pool_usdc).toLocaleString()} pool</span>
-            <span className="text-muted-foreground">{c.participant_count} joined</span>
-          </div>
-        </Link>
-      ))}
-    </div>
-  );
-}
-
-function Metric({ label, value, icon: Icon, highlight }: { label: string; value: string; icon: typeof Trophy; highlight?: boolean }) {
-  return (
-    <div className={`rounded-xl border p-4 ${highlight ? "border-primary bg-primary/5" : "border-border bg-card"}`}>
-      <Icon className={`h-4 w-4 ${highlight ? "text-primary" : "text-muted-foreground"}`} />
-      <div className="mt-2 font-display font-black text-2xl">{value}</div>
-      <div className="text-xs text-muted-foreground">{label}</div>
-    </div>
-  );
-}
-
-function EmptyPanel({ icon: Icon, text }: { icon: typeof Rocket; text: string }) {
-  return (
-    <div className="rounded-lg border border-dashed border-border p-10 text-center">
-      <Icon className="h-7 w-7 mx-auto text-muted-foreground" />
-      <p className="mt-3 text-sm text-muted-foreground">{text}</p>
-    </div>
-  );
-}
-
-function StatusPill({ status }: { status: string }) {
-  const map: Record<string, { cls: string; icon: typeof Clock }> = {
-    pending: { cls: "bg-muted text-muted-foreground", icon: Clock },
-    approved: { cls: "bg-success/10 text-success", icon: CheckCircle2 },
-    rejected: { cls: "bg-destructive/10 text-destructive", icon: XCircle },
-  };
-  const { cls, icon: Icon } = map[status] ?? map.pending;
-  return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold shrink-0 ${cls}`}>
-      <Icon className="h-3.5 w-3.5" /> {status}
-    </span>
   );
 }

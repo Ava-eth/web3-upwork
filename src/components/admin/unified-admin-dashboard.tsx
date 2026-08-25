@@ -37,6 +37,10 @@ import { FAUCET_ADDRESS, FAUCET_ABI, FAUCET_CHAIN_ID } from "@/lib/faucet";
 import { getProStakeThreshold, setProStakeThreshold } from "@/lib/premium";
 import { getDistributionContractBalance } from "@/lib/distribution";
 import { DISTRIBUTION_CONTRACT_ADDRESS } from "@/config/contracts";
+import { 
+  listCampaigns, createCampaign, deleteCampaign, listTasks, createTask, 
+  deleteTask, listSubmissions, reviewSubmission, type Campaign, type ChainhubTask, type Submission 
+} from "@/lib/chainhub";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
@@ -51,7 +55,7 @@ interface DashboardStats {
   completedJobs: number;
 }
 
-type TabKey = "overview" | "dc" | "treasury" | "wns" | "faucet" | "staking" | "chain" | "marketplace" | "appeals" | "users" | "infrastructure" | "alerts" | "admins";
+type TabKey = "overview" | "dc" | "treasury" | "chainhub" | "wns" | "faucet" | "staking" | "chain" | "marketplace" | "appeals" | "users" | "infrastructure" | "alerts" | "admins";
 
 export function UnifiedAdminDashboard() {
   const { address, chainId } = useAccount();
@@ -123,6 +127,7 @@ export function UnifiedAdminDashboard() {
     { key: "overview", label: "Overview", icon: <LayoutDashboard className="h-4 w-4" /> },
     { key: "dc", label: "Distribution Contract (DC)", icon: <Coins className="h-4 w-4" /> },
     { key: "treasury", label: "Treasury & Minting", icon: <Landmark className="h-4 w-4" /> },
+    { key: "chainhub", label: "ChainHub Quest Manager", icon: <Trophy className="h-4 w-4" /> },
     { key: "infrastructure", label: "L2 Infrastructure", icon: <Activity className="h-4 w-4" /> },
     { key: "alerts", label: "Alerts & Monitoring", icon: <AlertTriangle className="h-4 w-4" /> },
     { key: "admins", label: "Admin Management", icon: <Shield className="h-4 w-4" /> },
@@ -192,6 +197,7 @@ export function UnifiedAdminDashboard() {
         {activeTab === "overview" && <OverviewTab stats={stats} />}
         {activeTab === "dc" && <DCTab />}
         {activeTab === "treasury" && <TreasuryMintingTab />}
+        {activeTab === "chainhub" && <ChainHubQuestManagerTab adminAddress={address} />}
         {activeTab === "infrastructure" && <L2InfrastructureTab />}
         {activeTab === "alerts" && <AlertsMonitoringTab />}
         {activeTab === "admins" && <AdminManagementTab currentAddress={address} />}
@@ -2343,6 +2349,428 @@ function TreasuryMintingTab() {
         <p className="text-[10px] text-muted-foreground text-center">
           ⚠️ Minting increases total WORK supply on-chain. Use responsibly. Only the deployer wallet owner can authorize mints.
         </p>
+      </div>
+    </div>
+  );
+}
+
+// ==================== CHAINHUB QUEST MANAGER TAB ====================
+function ChainHubQuestManagerTab({ adminAddress }: { adminAddress: string }) {
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [selectedQuest, setSelectedQuest] = useState<Campaign | null>(null);
+  const [questTasks, setQuestTasks] = useState<ChainhubTask[]>([]);
+  const [submissions, setSubmissions] = useState<Submission[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [creatingQuest, setCreatingQuest] = useState(false);
+  const [creatingTask, setCreatingTask] = useState(false);
+
+  // New Quest Form
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [rewardSummary, setRewardSummary] = useState("1,000 $WORK + Special Pioneer NFT Badge");
+  const [rewardPoolWork, setRewardPoolWork] = useState("1000");
+
+  // New Task Form
+  const [taskTitle, setTaskTitle] = useState("");
+  const [taskDesc, setTaskDesc] = useState("");
+  const [taskReward, setTaskReward] = useState("250");
+  const [contributionType, setContributionType] = useState<any>("testing");
+
+  const loadAllQuestData = async () => {
+    setLoading(true);
+    try {
+      const data = await listCampaigns();
+      setCampaigns(data);
+      if (data.length > 0 && !selectedQuest) {
+        setSelectedQuest(data[0]);
+      }
+    } catch (err) {
+      console.error("Error loading quests:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadAllQuestData();
+  }, []);
+
+  useEffect(() => {
+    if (selectedQuest) {
+      loadQuestDetails(selectedQuest.id);
+    }
+  }, [selectedQuest?.id]);
+
+  const loadQuestDetails = async (questId: string) => {
+    try {
+      const [tList, sList] = await Promise.all([
+        listTasks(questId),
+        listSubmissions({ campaign_id: questId }),
+      ]);
+      setQuestTasks(tList);
+      setSubmissions(sList);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleCreateQuest = async () => {
+    if (!title || !description) return toast.error("Title and description are required.");
+    setCreatingQuest(true);
+    try {
+      const newQ = await createCampaign({
+        owner_address: adminAddress,
+        title,
+        description,
+        category: "quest",
+        reward_pool_usdc: Number(rewardPoolWork) || 1000,
+        reward_summary: rewardSummary,
+      });
+      toast.success("New Quest Created Successfully!");
+      setTitle(""); setDescription("");
+      await loadAllQuestData();
+      setSelectedQuest(newQ);
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to create quest");
+    } finally {
+      setCreatingQuest(false);
+    }
+  };
+
+  const handleDeleteQuest = async (questId: string) => {
+    if (!confirm("Are you sure you want to delete this quest?")) return;
+    try {
+      await deleteCampaign(questId);
+      toast.success("Quest deleted.");
+      setSelectedQuest(null);
+      await loadAllQuestData();
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to delete quest");
+    }
+  };
+
+  const handleAddTask = async () => {
+    if (!selectedQuest) return;
+    if (!taskTitle || !taskDesc) return toast.error("Task title and description are required.");
+    setCreatingTask(true);
+    try {
+      await createTask({
+        campaign_id: selectedQuest.id,
+        title: taskTitle,
+        description: taskDesc,
+        contribution_type: contributionType,
+        reward_type: "token",
+        reward_amount: Number(taskReward) || 250,
+      });
+      toast.success("Task Step Added!");
+      setTaskTitle(""); setTaskDesc("");
+      await loadQuestDetails(selectedQuest.id);
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to add task step");
+    } finally {
+      setCreatingTask(false);
+    }
+  };
+
+  const handleDeleteTask = async (taskId: string) => {
+    try {
+      await deleteTask(taskId);
+      toast.success("Task deleted.");
+      if (selectedQuest) await loadQuestDetails(selectedQuest.id);
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to delete task");
+    }
+  };
+
+  const handleReviewSubmission = async (subId: string, status: "approved" | "rejected") => {
+    try {
+      await reviewSubmission({
+        id: subId,
+        status,
+        reviewer_address: adminAddress,
+      });
+      toast.success(`Submission ${status}! Participant can now claim WORK tokens on-chain.`);
+      if (selectedQuest) await loadQuestDetails(selectedQuest.id);
+    } catch (err: any) {
+      toast.error(err?.message || "Review failed");
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="rounded-2xl border border-primary/30 bg-primary/5 p-6 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-bold flex items-center gap-2 text-foreground">
+            <Trophy className="h-5 w-5 text-primary" /> ChainHub Quest Manager & Task Engine
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Create on-chain web3 quests, define step-by-step tasks, and reward participants with native WORK tokens via Distribution Contract.
+          </p>
+        </div>
+        <Button onClick={loadAllQuestData} variant="outline" size="sm" className="rounded-xl text-xs font-bold shrink-0">
+          <RefreshCw className="h-3.5 w-3.5 mr-1" /> Refresh Quests
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        {/* Left Column: Create Quest & Quest List */}
+        <div className="space-y-6">
+          
+          {/* Create Quest Card */}
+          <div className="rounded-2xl border border-border bg-card p-5 space-y-4 shadow-sm">
+            <h3 className="font-bold text-sm text-foreground flex items-center gap-2">
+              <PlusCircle className="h-4 w-4 text-primary" /> Create New Admin Quest
+            </h3>
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="font-bold text-muted-foreground uppercase">Quest Title</label>
+                <input
+                  type="text"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g. WORKCHAIN DEFI EXPLORER"
+                  className="w-full mt-1 px-3 py-2 rounded-xl border border-border bg-background outline-none focus:border-primary font-semibold"
+                />
+              </div>
+              <div>
+                <label className="font-bold text-muted-foreground uppercase">Description</label>
+                <textarea
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  rows={2}
+                  placeholder="Describe the quest objectives and tasks..."
+                  className="w-full mt-1 px-3 py-2 rounded-xl border border-border bg-background outline-none focus:border-primary"
+                />
+              </div>
+              <div>
+                <label className="font-bold text-muted-foreground uppercase">Reward Summary</label>
+                <input
+                  type="text"
+                  value={rewardSummary}
+                  onChange={(e) => setRewardSummary(e.target.value)}
+                  className="w-full mt-1 px-3 py-2 rounded-xl border border-border bg-background outline-none focus:border-primary"
+                />
+              </div>
+              <div>
+                <label className="font-bold text-muted-foreground uppercase">WORK Token Pool Allocation</label>
+                <input
+                  type="number"
+                  value={rewardPoolWork}
+                  onChange={(e) => setRewardPoolWork(e.target.value)}
+                  className="w-full mt-1 px-3 py-2 rounded-xl border border-border bg-background outline-none focus:border-primary font-mono font-bold"
+                />
+              </div>
+              <Button
+                onClick={handleCreateQuest}
+                disabled={creatingQuest}
+                className="w-full rounded-xl font-bold py-2 bg-primary text-primary-foreground"
+              >
+                {creatingQuest ? "Creating..." : "Publish Admin Quest"}
+              </Button>
+            </div>
+          </div>
+
+          {/* Active Quests List */}
+          <div className="rounded-2xl border border-border bg-card p-5 space-y-3 shadow-sm">
+            <h3 className="font-bold text-sm text-foreground flex items-center justify-between">
+              <span>Live Quests ({campaigns.length})</span>
+            </h3>
+            
+            {loading ? (
+              <div className="text-xs text-muted-foreground py-4 text-center">Loading quests...</div>
+            ) : campaigns.length === 0 ? (
+              <div className="text-xs text-muted-foreground py-6 text-center italic border border-dashed border-border rounded-xl">
+                No active quests. Create one above!
+              </div>
+            ) : (
+              <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                {campaigns.map((c) => (
+                  <div
+                    key={c.id}
+                    onClick={() => setSelectedQuest(c)}
+                    className={`p-3 rounded-xl border transition cursor-pointer flex justify-between items-center text-xs ${
+                      selectedQuest?.id === c.id ? "border-primary bg-primary/10" : "border-border hover:bg-muted/40"
+                    }`}
+                  >
+                    <div>
+                      <div className="font-bold text-foreground line-clamp-1">{c.title}</div>
+                      <div className="text-[10px] text-amber-500 font-bold mt-0.5">💎 {c.reward_summary || "1,000 $WORK"}</div>
+                    </div>
+                    <Button
+                      onClick={(e) => { e.stopPropagation(); handleDeleteQuest(c.id); }}
+                      size="sm"
+                      variant="ghost"
+                      className="text-destructive h-7 w-7 p-0"
+                    >
+                      ✕
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+        </div>
+
+        {/* Right 2 Columns: Selected Quest Details, Tasks Engine & Review Queue */}
+        <div className="lg:col-span-2 space-y-6">
+          {!selectedQuest ? (
+            <div className="rounded-2xl border border-dashed border-border p-16 text-center bg-card text-xs text-muted-foreground">
+              Select or create a quest on the left to manage task steps and review participant proof submissions.
+            </div>
+          ) : (
+            <div className="space-y-6">
+              
+              {/* Selected Quest Info */}
+              <div className="rounded-2xl border border-border bg-card p-6 space-y-3 shadow-sm">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <span className="px-2.5 py-0.5 rounded text-[10px] font-bold uppercase bg-primary/10 text-primary">
+                      SELECTED QUEST
+                    </span>
+                    <h3 className="text-lg font-black text-foreground mt-1">{selectedQuest.title}</h3>
+                    <p className="text-xs text-muted-foreground">{selectedQuest.description}</p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="text-[10px] text-muted-foreground font-bold uppercase">WORK Pool</div>
+                    <div className="text-base font-black text-amber-500">{selectedQuest.reward_pool_usdc} WORK</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Add Task Step Form */}
+              <div className="rounded-2xl border border-border bg-card p-5 space-y-3 shadow-sm">
+                <h4 className="font-bold text-xs text-foreground uppercase tracking-wider">
+                  + Add Task Step to Selected Quest
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <label className="font-bold text-muted-foreground">Task Title</label>
+                    <input
+                      type="text"
+                      value={taskTitle}
+                      onChange={(e) => setTaskTitle(e.target.value)}
+                      placeholder="e.g. Register a .work Domain"
+                      className="w-full mt-1 px-3 py-2 rounded-xl border border-border bg-background outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-bold text-muted-foreground">WORK Reward</label>
+                    <input
+                      type="number"
+                      value={taskReward}
+                      onChange={(e) => setTaskReward(e.target.value)}
+                      placeholder="250"
+                      className="w-full mt-1 px-3 py-2 rounded-xl border border-border bg-background outline-none font-bold"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="font-bold text-muted-foreground text-xs">Task Instructions / Description</label>
+                  <textarea
+                    value={taskDesc}
+                    onChange={(e) => setTaskDesc(e.target.value)}
+                    rows={2}
+                    placeholder="Instructions for the freelancer/participant..."
+                    className="w-full mt-1 px-3 py-2 rounded-xl border border-border bg-background text-xs outline-none"
+                  />
+                </div>
+                <Button
+                  onClick={handleAddTask}
+                  disabled={creatingTask}
+                  className="w-full rounded-xl font-bold text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
+                >
+                  {creatingTask ? "Adding Step..." : "Add Task Step"}
+                </Button>
+              </div>
+
+              {/* Existing Task Steps */}
+              <div className="rounded-2xl border border-border bg-card p-5 space-y-3 shadow-sm">
+                <h4 className="font-bold text-xs text-foreground uppercase tracking-wider">
+                  Quest Task Steps ({questTasks.length})
+                </h4>
+                {questTasks.length === 0 ? (
+                  <div className="text-xs text-muted-foreground py-4 text-center italic">No tasks added to this quest yet.</div>
+                ) : (
+                  <div className="space-y-2">
+                    {questTasks.map((t, i) => (
+                      <div key={t.id} className="p-3 rounded-xl border border-border bg-background flex justify-between items-center text-xs">
+                        <div>
+                          <span className="font-bold text-muted-foreground mr-2">#{i + 1}</span>
+                          <span className="font-bold text-foreground">{t.title}</span>
+                          <span className="ml-2 font-bold text-amber-500">({t.reward_amount} WORK)</span>
+                          <p className="text-[11px] text-muted-foreground mt-0.5">{t.description}</p>
+                        </div>
+                        <Button
+                          onClick={() => handleDeleteTask(t.id)}
+                          size="sm"
+                          variant="ghost"
+                          className="text-destructive h-7 px-2"
+                        >
+                          Delete
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Review Submissions Queue */}
+              <div className="rounded-2xl border border-border bg-card p-5 space-y-3 shadow-sm">
+                <h4 className="font-bold text-xs text-foreground uppercase tracking-wider">
+                  Participant Submissions Review Queue ({submissions.length})
+                </h4>
+                {submissions.length === 0 ? (
+                  <div className="text-xs text-muted-foreground py-4 text-center italic">No submissions for this quest yet.</div>
+                ) : (
+                  <div className="space-y-2">
+                    {submissions.map((s) => (
+                      <div key={s.id} className="p-3 rounded-xl border border-border bg-background flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 text-xs">
+                        <div>
+                          <div className="font-mono text-muted-foreground font-bold">User: {shortAddress(s.submitter_address)}</div>
+                          {s.proof_url && <a href={s.proof_url} target="_blank" rel="noreferrer" className="text-primary underline font-mono text-[11px] block">{s.proof_url}</a>}
+                          {s.proof_text && <p className="text-foreground">{s.proof_text}</p>}
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                            s.status === "approved" ? "bg-emerald-500/10 text-emerald-500" :
+                            s.status === "rejected" ? "bg-destructive/10 text-destructive" :
+                            "bg-amber-500/10 text-amber-500"
+                          }`}>
+                            {s.status}
+                          </span>
+                          {s.status === "pending" && (
+                            <>
+                              <Button
+                                onClick={() => handleReviewSubmission(s.id, "approved")}
+                                size="sm"
+                                className="h-7 text-[10px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+                              >
+                                Approve
+                              </Button>
+                              <Button
+                                onClick={() => handleReviewSubmission(s.id, "rejected")}
+                                size="sm"
+                                variant="destructive"
+                                className="h-7 text-[10px] font-bold"
+                              >
+                                Reject
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+            </div>
+          )}
+        </div>
+
       </div>
     </div>
   );

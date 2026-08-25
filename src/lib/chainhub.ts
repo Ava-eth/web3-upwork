@@ -20,18 +20,18 @@ export type SubmissionStatus = "pending" | "approved" | "rejected";
 
 export type Campaign = {
   id: string;
-  organization_id: string;
+  organization_id?: string | null;
   owner_address: string;
   title: string;
   description: string;
   category: CampaignCategory;
-  banner_url: string | null;
+  banner_url?: string | null;
   reward_pool_usdc: number;
-  reward_summary: string | null;
+  reward_summary?: string | null;
   status: CampaignStatus;
   visibility: "public" | "private" | "allowlist";
-  starts_at: string | null;
-  ends_at: string | null;
+  starts_at?: string | null;
+  ends_at?: string | null;
   participant_count: number;
   submission_count: number;
   created_at: string;
@@ -46,8 +46,8 @@ export type ChainhubTask = {
   contribution_type: ContributionType;
   reward_type: RewardType;
   reward_amount: number;
-  reward_metadata: Record<string, unknown>;
-  submission_limit: number | null;
+  reward_metadata?: Record<string, unknown>;
+  submission_limit?: number | null;
   order_index: number;
   created_at: string;
   updated_at: string;
@@ -58,13 +58,13 @@ export type Submission = {
   task_id: string;
   campaign_id: string;
   submitter_address: string;
-  proof_url: string | null;
-  proof_text: string | null;
+  proof_url?: string | null;
+  proof_text?: string | null;
   status: SubmissionStatus;
-  reviewer_notes: string | null;
-  reviewer_address: string | null;
+  reviewer_notes?: string | null;
+  reviewer_address?: string | null;
   awarded_amount: number;
-  awarded_reward_type: string | null;
+  awarded_reward_type?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -100,7 +100,7 @@ export const CONTRIBUTION_LABEL: Record<ContributionType, string> = {
 };
 
 export const REWARD_LABEL: Record<RewardType, string> = {
-  usdc: "USDC", token: "Platform Tokens", nft_badge: "NFT Badge",
+  usdc: "USDC", token: "WORK Tokens", nft_badge: "NFT Badge",
   stars: "Stars", reputation: "Reputation Points", xp: "XP",
   role: "Exclusive Role", whitelist: "Whitelist Spot",
   internship: "Internship", job_invite: "Job Invitation",
@@ -123,7 +123,7 @@ export async function getCampaign(id: string) {
 }
 
 export async function createCampaign(input: {
-  organization_id: string;
+  organization_id?: string | null;
   owner_address: string;
   title: string;
   description: string;
@@ -145,6 +145,11 @@ export async function createCampaign(input: {
 
 export async function updateCampaignStatus(id: string, status: CampaignStatus) {
   const { error } = await supabase.from("chainhub_campaigns").update({ status }).eq("id", id);
+  if (error) throw error;
+}
+
+export async function deleteCampaign(id: string) {
+  const { error } = await supabase.from("chainhub_campaigns").delete().eq("id", id);
   if (error) throw error;
 }
 
@@ -224,14 +229,13 @@ export async function reviewSubmission(input: {
   if (error) throw error;
 }
 
-// Reputation
+// Reputation & User Progress
 export async function getReputation(address: string): Promise<Reputation | null> {
   const { data, error } = await supabase.from("chainhub_reputation").select("*").eq("address", norm(address)).maybeSingle();
   if (error) throw error;
   return data as Reputation | null;
 }
 
-/** All campaigns published by a given organisation owner wallet. */
 export async function listCampaignsForOwner(address: string) {
   const { data, error } = await supabase
     .from("chainhub_campaigns")
@@ -242,7 +246,6 @@ export async function listCampaignsForOwner(address: string) {
   return (data ?? []) as Campaign[];
 }
 
-/** Submissions across several campaigns (organisation review queue). */
 export async function listSubmissionsForCampaigns(campaignIds: string[]) {
   if (campaignIds.length === 0) return [] as Submission[];
   const { data, error } = await supabase

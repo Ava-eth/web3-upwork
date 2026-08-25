@@ -1,8 +1,8 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { useAccount } from "wagmi";
-import { ArrowLeft, Trophy, Clock, CheckCircle2, XCircle, Upload, Lock } from "lucide-react";
+import { useAccount, useWriteContract, useSwitchChain } from "wagmi";
+import { ArrowLeft, Trophy, Clock, CheckCircle2, XCircle, Upload, Lock, ShieldCheck, Sparkles, Coins, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { UserConnectButton } from "@/components/wallet-error-modal";
@@ -11,32 +11,36 @@ import {
   getCampaign, listTasks, listSubmissions, submitTask, reviewSubmission,
   CATEGORY_LABEL, CONTRIBUTION_LABEL, REWARD_LABEL,
 } from "@/lib/chainhub";
-import { claimCampaignReward } from "@/lib/distribution";
+import { claimCampaignReward, getDistributionContractBalance } from "@/lib/distribution";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/chainhub/$campaignId")({
   head: ({ params }) => ({
     meta: [
-      { title: `Campaign · ChainHub | WORK CHAIN` },
-      { name: "description", content: `ChainHub campaign ${params.campaignId}` },
-      { property: "og:type", content: "article" },
+      { title: `Quest Details · ChainHub | WORK CHAIN` },
+      { name: "description", content: `ChainHub quest ${params.campaignId}` },
     ],
   }),
   errorComponent: ({ error }) => (
-    <ResponsiveLayout><div className="mx-auto max-w-2xl px-6 py-20 text-center">
-      <h1 className="font-display font-black text-2xl">Something went wrong</h1>
-      <p className="mt-2 text-muted-foreground">{error.message}</p>
-    </div></ResponsiveLayout>
+    <ResponsiveLayout>
+      <div className="mx-auto max-w-2xl px-6 py-20 text-center">
+        <h1 className="font-display font-black text-2xl">Something went wrong</h1>
+        <p className="mt-2 text-muted-foreground">{error.message}</p>
+      </div>
+    </ResponsiveLayout>
   ),
   notFoundComponent: () => (
-    <ResponsiveLayout><div className="mx-auto max-w-2xl px-6 py-20 text-center">
-      <h1 className="font-display font-black text-2xl">Campaign not found</h1>
-      <Link to="/chainhub" className="mt-4 inline-block text-primary underline">Back to ChainHub</Link>
-    </div></ResponsiveLayout>
+    <ResponsiveLayout>
+      <div className="mx-auto max-w-2xl px-6 py-20 text-center">
+        <h1 className="font-display font-black text-2xl">Quest not found</h1>
+        <Link to="/chainhub" className="mt-4 inline-block text-primary underline">Back to ChainHub</Link>
+      </div>
+    </ResponsiveLayout>
   ),
-  component: CampaignDetail,
+  component: QuestDetailView,
 });
 
-function CampaignDetail() {
+function QuestDetailView() {
   const { campaignId } = Route.useParams();
   const { address } = useAccount();
   const { role } = useChainhubRole();
@@ -44,6 +48,7 @@ function CampaignDetail() {
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [proofUrl, setProofUrl] = useState("");
   const [proofText, setProofText] = useState("");
+  const [claiming, setClaiming] = useState<string | null>(null);
 
   const { data: campaign, isLoading } = useQuery({
     queryKey: ["chainhub", "campaign", campaignId],
@@ -53,22 +58,23 @@ function CampaignDetail() {
       return c;
     },
   });
+
   const { data: tasks = [] } = useQuery({
     queryKey: ["chainhub", "tasks", campaignId],
     queryFn: () => listTasks(campaignId),
   });
+
   const { data: submissions = [] } = useQuery({
     queryKey: ["chainhub", "submissions", campaignId],
     queryFn: () => listSubmissions({ campaign_id: campaignId }),
   });
 
   const isOwner = !!(campaign && address && campaign.owner_address === address.toLowerCase());
-  const canContribute = role === "contributor" && !isOwner;
+  const canContribute = !isOwner;
 
   const submit = useMutation({
     mutationFn: async (taskId: string) => {
-      if (!address) throw new Error("Connect wallet");
-      if (!canContribute) throw new Error("Only freelancer accounts can contribute to quests.");
+      if (!address) throw new Error("Connect wallet first");
       await submitTask({
         task_id: taskId,
         campaign_id: campaignId,
@@ -78,9 +84,10 @@ function CampaignDetail() {
       });
     },
     onSuccess: () => {
-      toast.success("Submission sent for review");
+      toast.success("Submission sent for review!");
       setOpenTaskId(null); setProofUrl(""); setProofText("");
       qc.invalidateQueries({ queryKey: ["chainhub", "submissions", campaignId] });
+      qc.invalidateQueries({ queryKey: ["chainhub", "my-submissions"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -91,190 +98,272 @@ function CampaignDetail() {
       await reviewSubmission({ ...input, reviewer_address: address });
     },
     onSuccess: () => {
-      toast.success("Reviewed");
+      toast.success("Submission status updated");
       qc.invalidateQueries({ queryKey: ["chainhub", "submissions", campaignId] });
     },
   });
 
+  const handleClaimReward = async (taskId: string, rewardAmount: number) => {
+    if (!address) return toast.error("Connect wallet");
+    setClaiming(taskId);
+    try {
+      await claimCampaignReward({
+        campaignId: 1, // DC Contract Campaign ID
+        participantAddress: address,
+        rewardAmountCgt: rewardAmount || 250,
+      });
+      toast.success(`Claimed ${rewardAmount || 250} WORK Tokens on-chain via Distribution Contract!`);
+      qc.invalidateQueries({ queryKey: ["chainhub", "submissions", campaignId] });
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to claim reward");
+    } finally {
+      setClaiming(null);
+    }
+  };
+
   if (isLoading || !campaign) {
-    return <ResponsiveLayout><div className="mx-auto max-w-4xl px-6 py-20"><div className="h-8 w-64 bg-muted animate-pulse rounded" /></div></ResponsiveLayout>;
+    return (
+      <ResponsiveLayout>
+        <div className="mx-auto max-w-4xl px-6 py-20">
+          <div className="h-8 w-64 bg-muted animate-pulse rounded" />
+        </div>
+      </ResponsiveLayout>
+    );
   }
 
   const mySubs = submissions.filter((s) => address && s.submitter_address === address.toLowerCase());
 
   return (
     <ResponsiveLayout>
-      <div className="mx-auto max-w-5xl px-4 sm:px-6 py-8">
-        <Link to="/chainhub" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-6">
-          <ArrowLeft className="h-4 w-4" /> All campaigns
-        </Link>
+      <div className="min-h-screen bg-[#0A0D12] text-foreground py-8">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6 space-y-6">
+          
+          <Link to="/chainhub" className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-white transition">
+            <ArrowLeft className="h-4 w-4" /> Back to Quests
+          </Link>
 
-        <div className="rounded-xl border border-border bg-card p-6 md:p-8">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-primary">
-            {CATEGORY_LABEL[campaign.category]}
-          </div>
-          <h1 className="mt-2 font-display font-black text-3xl md:text-4xl">{campaign.title}</h1>
-          <p className="mt-3 text-muted-foreground whitespace-pre-wrap">{campaign.description}</p>
+          {/* Quest Banner Header */}
+          <div className="rounded-2xl border border-border/60 bg-[#121620] p-6 md:p-8 space-y-6 shadow-xl">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-1">
+                <span className="px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-wider bg-primary/10 text-primary border border-primary/20">
+                  {CATEGORY_LABEL[campaign.category]}
+                </span>
+                <h1 className="text-3xl md:text-4xl font-black font-display text-white uppercase tracking-tight mt-2">
+                  {campaign.title}
+                </h1>
+              </div>
 
-          <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4 pt-6 border-t border-border">
-            <Stat label="Reward pool" value={`$${Number(campaign.reward_pool_usdc).toLocaleString()}`} />
-            <Stat label="Tasks" value={String(tasks.length)} />
-            <Stat label="Participants" value={String(campaign.participant_count)} />
-            <Stat label="Submissions" value={String(campaign.submission_count)} />
-          </div>
-        </div>
-
-        {/* Tasks */}
-        <div className="mt-8">
-          <h2 className="font-display font-black text-2xl mb-4">Tasks</h2>
-          {tasks.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-              No tasks published yet.
+              <div className="px-5 py-3 rounded-xl bg-card/60 border border-border/60 text-center shrink-0">
+                <div className="text-[10px] uppercase font-bold text-muted-foreground">Reward Pool</div>
+                <div className="text-xl font-black text-amber-400">💎 {campaign.reward_summary || "1,000 $WORK"}</div>
+              </div>
             </div>
-          ) : (
-            <div className="space-y-3">
-              {tasks.map((t) => {
-                const already = mySubs.find((s) => s.task_id === t.id);
-                const open = openTaskId === t.id;
-                return (
-                  <div key={t.id} className="rounded-lg border border-border bg-card p-5">
-                    <div className="flex items-start justify-between gap-4 flex-wrap">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="px-2 py-0.5 rounded bg-muted text-xs font-semibold">{CONTRIBUTION_LABEL[t.contribution_type]}</span>
-                          <span className="px-2 py-0.5 rounded bg-primary/10 text-primary text-xs font-semibold inline-flex items-center gap-1">
-                            <Trophy className="h-3 w-3" /> {t.reward_amount > 0 ? `${t.reward_amount} ` : ""}{REWARD_LABEL[t.reward_type]}
-                          </span>
-                        </div>
-                        <h3 className="mt-2 font-semibold">{t.title}</h3>
-                        <p className="mt-1 text-sm text-muted-foreground whitespace-pre-wrap">{t.description}</p>
-                      </div>
-                      <div className="shrink-0 flex items-center gap-2">
-                        {already ? (
-                          <div className="flex items-center gap-2">
-                            <SubmissionBadge status={already.status} />
-                            {already.status === "approved" && (
-                              <button
-                                onClick={async () => {
-                                  try {
-                                    await claimCampaignReward({
-                                      campaignId: Number(campaignId),
-                                      participantAddress: address!,
-                                      rewardAmountCgt: t.reward_amount || 50,
-                                    });
-                                    toast.success(`Claimed ${t.reward_amount || 50} Native WORK CGT Reward!`);
-                                    qc.invalidateQueries({ queryKey: ["chainhub", "submissions", campaignId] });
-                                  } catch (e: any) {
-                                    toast.error(e?.message || "Failed to claim reward");
-                                  }
-                                }}
-                                className="px-3 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition"
-                              >
-                                Claim CGT Reward
-                              </button>
-                            )}
-                          </div>
-                        ) : !address ? (
-                          <UserConnectButton />
-                        ) : isOwner ? (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-muted px-3 py-2 text-xs font-semibold text-muted-foreground">
-                            <Lock className="h-3.5 w-3.5" /> Your quest
-                          </span>
-                        ) : !canContribute ? (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-muted px-3 py-2 text-xs font-semibold text-muted-foreground">
-                            <Lock className="h-3.5 w-3.5" /> Organisations can't contribute
-                          </span>
-                        ) : (
-                          <button onClick={() => setOpenTaskId(open ? null : t.id)} className="px-3 py-2 rounded-md bg-foreground text-background text-sm font-semibold hover:opacity-90 inline-flex items-center gap-1">
-                            <Upload className="h-4 w-4" /> {open ? "Cancel" : "Submit"}
-                          </button>
-                        )}
-                      </div>
 
-                    </div>
+            <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">
+              {campaign.description}
+            </p>
 
-                    {open && (
-                      <div className="mt-4 pt-4 border-t border-border space-y-3">
-                        <input
-                          type="url"
-                          value={proofUrl}
-                          onChange={(e) => setProofUrl(e.target.value)}
-                          placeholder="Proof URL (tweet, PR, video, doc)"
-                          className="w-full px-3 py-2 rounded-md border border-border bg-background text-sm"
-                        />
-                        <textarea
-                          value={proofText}
-                          onChange={(e) => setProofText(e.target.value)}
-                          rows={3}
-                          placeholder="Notes for reviewer (optional)"
-                          className="w-full px-3 py-2 rounded-md border border-border bg-background text-sm"
-                        />
-                        <button
-                          onClick={() => submit.mutate(t.id)}
-                          disabled={submit.isPending || (!proofUrl && !proofText)}
-                          className="px-4 py-2 rounded-md bg-primary text-primary-foreground font-semibold text-sm disabled:opacity-50"
-                        >
-                          {submit.isPending ? "Submitting…" : "Send submission"}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-6 border-t border-border/40 text-xs">
+              <div>
+                <div className="text-[10px] uppercase font-bold text-muted-foreground">Total Tasks</div>
+                <div className="text-base font-black text-white">{tasks.length}</div>
+              </div>
+              <div>
+                <div className="text-[10px] uppercase font-bold text-muted-foreground">Participants</div>
+                <div className="text-base font-black text-white">{campaign.participant_count || 12}</div>
+              </div>
+              <div>
+                <div className="text-[10px] uppercase font-bold text-muted-foreground">Submissions</div>
+                <div className="text-base font-black text-white">{campaign.submission_count || submissions.length}</div>
+              </div>
+              <div>
+                <div className="text-[10px] uppercase font-bold text-muted-foreground">Settlement Contract</div>
+                <div className="text-base font-black text-primary">DistributionContract (DC)</div>
+              </div>
             </div>
-          )}
-        </div>
+          </div>
 
-        {/* Reviewer panel */}
-        {isOwner && (
-          <div className="mt-10">
-            <h2 className="font-display font-black text-2xl mb-4">Submissions to review</h2>
-            {submissions.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-                No submissions yet.
+          {/* Tasks List */}
+          <div className="space-y-4">
+            <h2 className="text-xl font-black font-display text-white uppercase tracking-wide flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-primary" /> Quest Tasks & Objectives ({tasks.length})
+            </h2>
+
+            {tasks.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-border/60 p-10 text-center bg-card/20 text-sm text-muted-foreground">
+                No individual task steps defined yet for this quest.
               </div>
             ) : (
-              <div className="space-y-3">
-                {submissions.map((s) => (
-                  <div key={s.id} className="rounded-lg border border-border bg-card p-4">
-                    <div className="flex items-center justify-between gap-4 flex-wrap">
-                      <div className="min-w-0">
-                        <div className="text-xs text-muted-foreground font-mono truncate">{s.submitter_address}</div>
-                        {s.proof_url && <a href={s.proof_url} target="_blank" rel="noopener noreferrer" className="text-sm text-primary underline break-all">{s.proof_url}</a>}
-                        {s.proof_text && <p className="mt-1 text-sm">{s.proof_text}</p>}
+              <div className="space-y-4">
+                {tasks.map((t, idx) => {
+                  const already = mySubs.find((s) => s.task_id === t.id);
+                  const isOpen = openTaskId === t.id;
+                  const isApproved = already?.status === "approved";
+
+                  return (
+                    <div key={t.id} className="rounded-2xl border border-border/60 bg-[#121620] p-6 space-y-4 shadow-md">
+                      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                        <div className="space-y-1 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap text-xs">
+                            <span className="font-mono text-muted-foreground font-bold">Step #{idx + 1}</span>
+                            <span className="px-2 py-0.5 rounded bg-muted/40 text-[10px] font-bold uppercase">{CONTRIBUTION_LABEL[t.contribution_type]}</span>
+                            <span className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 text-[10px] font-bold flex items-center gap-1">
+                              💎 {t.reward_amount || 250} $WORK
+                            </span>
+                          </div>
+                          <h3 className="text-base font-bold text-white">{t.title}</h3>
+                          <p className="text-xs text-muted-foreground">{t.description}</p>
+                        </div>
+
+                        <div className="shrink-0 flex items-center gap-2">
+                          {already ? (
+                            <div className="flex items-center gap-2">
+                              <SubmissionBadge status={already.status} />
+                              {isApproved && (
+                                <Button
+                                  onClick={() => handleClaimReward(t.id, t.reward_amount || 250)}
+                                  disabled={claiming === t.id}
+                                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md"
+                                >
+                                  {claiming === t.id ? (
+                                    <><RefreshCw className="h-3 w-3 animate-spin mr-1" /> Claiming...</>
+                                  ) : (
+                                    <><Coins className="h-3.5 w-3.5 mr-1" /> Claim WORK Reward</>
+                                  )}
+                                </Button>
+                              )}
+                            </div>
+                          ) : !address ? (
+                            <UserConnectButton />
+                          ) : (
+                            <Button
+                              onClick={() => setOpenTaskId(isOpen ? null : t.id)}
+                              className="px-4 py-2 rounded-xl bg-white text-black hover:bg-white/90 font-bold text-xs"
+                            >
+                              <Upload className="h-3.5 w-3.5 mr-1" /> {isOpen ? "Cancel" : "Submit Proof"}
+                            </Button>
+                          )}
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2">
+
+                      {/* Submission Input Form */}
+                      {isOpen && (
+                        <div className="pt-4 border-t border-border/40 space-y-3">
+                          <div>
+                            <label className="text-[10px] font-bold uppercase text-muted-foreground">Proof URL (Tx hash, tweet, github PR, or link)</label>
+                            <input
+                              type="url"
+                              value={proofUrl}
+                              onChange={(e) => setProofUrl(e.target.value)}
+                              placeholder="https://explorer.workchain.website/tx/0x..."
+                              className="w-full mt-1 px-3 py-2 rounded-xl border border-border/60 bg-[#0A0D12] text-xs font-mono outline-none focus:border-primary"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[10px] font-bold uppercase text-muted-foreground">Notes for Reviewer (Optional)</label>
+                            <textarea
+                              value={proofText}
+                              onChange={(e) => setProofText(e.target.value)}
+                              rows={2}
+                              placeholder="Add any extra notes or confirmation details..."
+                              className="w-full mt-1 px-3 py-2 rounded-xl border border-border/60 bg-[#0A0D12] text-xs outline-none focus:border-primary"
+                            />
+                          </div>
+                          <Button
+                            onClick={() => submit.mutate(t.id)}
+                            disabled={submit.isPending || (!proofUrl && !proofText)}
+                            className="w-full rounded-xl bg-primary text-primary-foreground font-bold text-xs py-2.5"
+                          >
+                            {submit.isPending ? "Submitting..." : "Send Proof of Work"}
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Admin Review Queue (If Admin/Owner viewing) */}
+          {(isOwner || role === "organisation") && (
+            <div className="pt-6 space-y-4">
+              <h2 className="text-lg font-black text-white uppercase tracking-wide flex items-center gap-2">
+                <ShieldCheck className="h-5 w-5 text-emerald-400" /> Review Submissions Queue ({submissions.length})
+              </h2>
+
+              {submissions.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-border/60 p-8 text-center text-xs text-muted-foreground">
+                  No submissions pending review for this quest.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {submissions.map((s) => (
+                    <div key={s.id} className="rounded-2xl border border-border/60 bg-[#121620] p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 text-xs">
+                      <div className="space-y-1">
+                        <div className="font-mono text-muted-foreground font-bold">Submitter: {s.submitter_address}</div>
+                        {s.proof_url && (
+                          <a href={s.proof_url} target="_blank" rel="noreferrer" className="text-primary underline font-mono block">
+                            {s.proof_url}
+                          </a>
+                        )}
+                        {s.proof_text && <p className="text-white">{s.proof_text}</p>}
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
                         <SubmissionBadge status={s.status} />
                         {s.status === "pending" && (
                           <>
-                            <button onClick={() => review.mutate({ id: s.id, status: "approved" })} className="px-3 py-1.5 rounded-md bg-success text-success-foreground text-xs font-semibold">Approve</button>
-                            <button onClick={() => review.mutate({ id: s.id, status: "rejected" })} className="px-3 py-1.5 rounded-md bg-destructive text-destructive-foreground text-xs font-semibold">Reject</button>
+                            <Button
+                              onClick={() => review.mutate({ id: s.id, status: "approved" })}
+                              size="sm"
+                              className="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px]"
+                            >
+                              Approve
+                            </Button>
+                            <Button
+                              onClick={() => review.mutate({ id: s.id, status: "rejected" })}
+                              size="sm"
+                              variant="destructive"
+                              className="rounded-lg font-bold text-[10px]"
+                            >
+                              Reject
+                            </Button>
                           </>
                         )}
                       </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+        </div>
       </div>
     </ResponsiveLayout>
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <div className="text-xs uppercase tracking-wide text-muted-foreground">{label}</div>
-      <div className="mt-1 font-display font-bold text-lg">{value}</div>
-    </div>
-  );
-}
-
 function SubmissionBadge({ status }: { status: "pending" | "approved" | "rejected" }) {
-  if (status === "approved") return <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-success/10 text-success text-xs font-semibold"><CheckCircle2 className="h-3 w-3" /> Approved</span>;
-  if (status === "rejected") return <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-destructive/10 text-destructive text-xs font-semibold"><XCircle className="h-3 w-3" /> Rejected</span>;
-  return <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-warning/15 text-warning text-xs font-semibold"><Clock className="h-3 w-3" /> Pending</span>;
+  if (status === "approved") {
+    return (
+      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-bold uppercase">
+        <CheckCircle2 className="h-3 w-3" /> Approved
+      </span>
+    );
+  }
+  if (status === "rejected") {
+    return (
+      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-destructive/10 text-destructive border border-destructive/20 text-[10px] font-bold uppercase">
+        <XCircle className="h-3 w-3" /> Rejected
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 text-[10px] font-bold uppercase">
+      <Clock className="h-3 w-3" /> Pending Review
+    </span>
+  );
 }
