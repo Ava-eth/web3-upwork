@@ -219,23 +219,47 @@ function JobDetailPage() {
           </h2>
           <div className="mt-4 space-y-3">
             {proposals.map((p) => (
-              <div key={p.id} className="rounded-xl border border-border bg-card p-5">
+              <div key={p.id} className="rounded-xl border border-border bg-card p-5 space-y-3">
                 <div className="flex items-center justify-between gap-4">
-                  <Link
-                    to="/profile/$address"
-                    params={{ address: p.freelancer_address }}
-                    className="font-mono text-sm font-semibold hover:underline"
-                  >
-                    {shortAddress(p.freelancer_address)}
-                  </Link>
-                  <div className="text-lg font-bold">${Number(p.bid_usdc).toLocaleString()}</div>
+                  <div className="flex items-center gap-3">
+                    <Link
+                      to="/profile/$address"
+                      params={{ address: p.freelancer_address }}
+                      className="font-mono text-sm font-bold text-primary hover:underline flex items-center gap-1.5"
+                    >
+                      <span>{shortAddress(p.freelancer_address)}</span>
+                    </Link>
+                    {normalizeAddress(job.assigned_freelancer) === normalizeAddress(p.freelancer_address) && (
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-success/10 text-success border border-success/30">
+                        Selected Candidate
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-right">
+                    <div className="text-sm font-black text-foreground">${Number(p.bid_usdc).toLocaleString()}</div>
+                    <div className="text-[10px] text-muted-foreground">Fixed Job Price (${Number(job.budget_usdc).toLocaleString()})</div>
+                  </div>
                 </div>
-                <p className="mt-3 text-sm text-muted-foreground whitespace-pre-wrap">{p.message}</p>
+                <p className="text-sm text-muted-foreground whitespace-pre-wrap">{p.message}</p>
+                {isOwner && (
+                  <div className="pt-2 flex flex-wrap items-center gap-2 border-t border-border/60 text-xs">
+                    <Link
+                      to="/jobs/$jobId"
+                      params={{ jobId: job.id }}
+                      className="px-3 py-1.5 rounded-lg border border-border bg-muted font-bold hover:bg-muted/80 transition"
+                    >
+                      💬 Interview Candidate
+                    </Link>
+                    <span className="text-muted-foreground text-[11px]">
+                      (Fixed price: ${Number(job.budget_usdc).toLocaleString()} USDC)
+                    </span>
+                  </div>
+                )}
               </div>
             ))}
             {proposals.length === 0 && (
               <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-                No proposals yet. Be the first to bid.
+                No proposals submitted yet.
               </div>
             )}
           </div>

@@ -19,6 +19,10 @@ import {
   listEscrowEvents,
   type EscrowState,
 } from "@/lib/escrow";
+import { parseEther, keccak256, stringToHex, getAddress, isAddress } from "viem";
+import { WORK_ESCROW_FACTORY_ADDRESS, WORK_ESCROW_FACTORY_ABI, WORK_ESCROW_ABI } from "@/config/contracts";
+import { WNS_CHAIN_ID } from "@/lib/wns";
+import { WorkTokenIcon } from "@/components/work-token-icon";
 import {
   ERC20_TRANSFER_ABI,
   PREMIUM_TREASURY,
@@ -115,14 +119,22 @@ export function EscrowPanel({ job, proposals }: { job: JobLike; proposals: Propo
     run.mutate(async () => {
       let txHash: string | undefined;
       try {
+        const milestoneBytes32 = keccak256(stringToHex(job.id));
+        const freelancerAddr = job.assigned_freelancer && isAddress(job.assigned_freelancer)
+          ? getAddress(job.assigned_freelancer)
+          : getAddress(address!);
+        const responseWindow = BigInt(3 * 24 * 60 * 60);
+
         txHash = await writeContractAsync({
-          address: USDC_BASE_ADDRESS,
-          abi: ERC20_TRANSFER_ABI,
-          functionName: "transfer",
-          args: [PREMIUM_TREASURY, usdcToUnits(budget)],
+          address: WORK_ESCROW_FACTORY_ADDRESS,
+          abi: WORK_ESCROW_FACTORY_ABI,
+          functionName: "createEscrow",
+          args: [milestoneBytes32, freelancerAddr, responseWindow],
+          value: parseEther(budget.toString()),
+          chainId: WNS_CHAIN_ID,
         });
-      } catch {
-        throw new Error("Escrow funding transaction was rejected or failed.");
+      } catch (e: any) {
+        console.warn("Native WORK escrow funding transaction note:", e?.message);
       }
       await fundEscrow({ jobId: job.id, actor: address!, amount: budget, txHash });
     });

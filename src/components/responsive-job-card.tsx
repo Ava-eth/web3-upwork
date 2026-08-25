@@ -9,15 +9,19 @@ interface ResponsiveJobCardProps {
 }
 
 export function ResponsiveJobCard({ job }: ResponsiveJobCardProps) {
-  const timeAgo = getTimeAgo(new Date(job.created_at));
-  
+  const timeAgo = getTimeAgo(new Date(job.created_at || Date.now()));
+  const tags = Array.isArray(job.tags) ? job.tags : [];
+  const jobTypeLabel = (job.job_type && JOB_TYPE_LABELS[job.job_type]) || "Freelance Contract";
+  const compensationLabel = (job.compensation_type && COMPENSATION_TYPE_LABELS[job.compensation_type]) || "Fixed WORK / USDC";
+  const budgetUsdc = Number(job.budget_usdc ?? 0);
+
   return (
     <Link
       to="/jobs/$jobId"
       params={{ jobId: job.id }}
-      className="block group"
+      className="block group cursor-pointer touch-manipulation select-none"
     >
-      <article className="bg-card border border-border rounded-2xl p-5 sm:p-7 transition-all hover:border-foreground/30 hover:-translate-y-0.5 hover:shadow-[0_10px_30px_-18px_rgba(0,0,0,0.45)]">
+      <article className="bg-card border border-border rounded-2xl p-5 sm:p-7 transition-all group-hover:border-primary/50 group-hover:shadow-md active:scale-[0.995]">
         {/* Header */}
         <div className="flex items-start justify-between gap-4 mb-4">
           <div className="flex-1 min-w-0">
@@ -27,7 +31,7 @@ export function ResponsiveJobCard({ job }: ResponsiveJobCardProps) {
             <div className="flex flex-wrap items-center gap-2 mt-1 text-xs sm:text-sm text-muted-foreground">
               <span className="flex items-center gap-1">
                 <Briefcase className="w-3 h-3" />
-                {JOB_TYPE_LABELS[job.job_type]}
+                {jobTypeLabel}
               </span>
               <span>•</span>
               <span className="flex items-center gap-1">
@@ -37,7 +41,7 @@ export function ResponsiveJobCard({ job }: ResponsiveJobCardProps) {
               {job.location_type && (
                 <>
                   <span className="hidden sm:inline">•</span>
-                  <span className="hidden sm:flex items-center gap-1">
+                  <span className="hidden sm:flex items-center gap-1 capitalize">
                     <MapPin className="w-3 h-3" />
                     {job.location_type}
                   </span>
@@ -47,17 +51,17 @@ export function ResponsiveJobCard({ job }: ResponsiveJobCardProps) {
           </div>
           
           {/* Badges */}
-          <div className="flex flex-col items-end gap-1.5">
+          <div className="flex flex-col items-end gap-1.5 shrink-0">
             {job.company_verified && (
               <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide border border-border bg-muted text-foreground px-2.5 py-1 rounded-full">
-                <Shield className="w-3 h-3" />
+                <Shield className="w-3 h-3 text-primary" />
                 <span className="hidden sm:inline">Verified</span>
               </span>
             )}
             {job.escrow_enabled && (
-              <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide border border-border bg-muted text-foreground px-2.5 py-1 rounded-full">
-                <Star className="w-3 h-3" />
-                <span className="hidden sm:inline">Escrow</span>
+              <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide border border-primary/30 bg-primary/10 text-primary px-2.5 py-1 rounded-full">
+                <Star className="w-3 h-3 fill-primary text-primary" />
+                <span className="hidden sm:inline">WORK Escrow</span>
               </span>
             )}
           </div>
@@ -69,59 +73,60 @@ export function ResponsiveJobCard({ job }: ResponsiveJobCardProps) {
         </p>
 
         {/* Tags - Responsive */}
-        <div className="flex flex-wrap gap-2 mb-6">
-          {job.tags.slice(0, 4).map((tag) => (
-            <span
-              key={tag}
-              className="px-2 py-0.5 sm:px-3 sm:py-1 bg-muted rounded-full text-xs font-medium"
-            >
-              {tag}
-            </span>
-          ))}
-          {job.tags.length > 4 && (
-            <span className="px-2 py-0.5 sm:px-3 sm:py-1 bg-muted rounded-full text-xs font-medium text-muted-foreground">
-              +{job.tags.length - 4} more
-            </span>
-          )}
-        </div>
+        {tags.length > 0 && (
+          <div className="flex flex-wrap gap-2 mb-6">
+            {tags.slice(0, 4).map((tag) => (
+              <span
+                key={tag}
+                className="px-2.5 py-1 bg-muted rounded-full text-xs font-medium"
+              >
+                {tag}
+              </span>
+            ))}
+            {tags.length > 4 && (
+              <span className="px-2.5 py-1 bg-muted rounded-full text-xs font-medium text-muted-foreground">
+                +{tags.length - 4} more
+              </span>
+            )}
+          </div>
+        )}
 
         {/* Footer */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-5 border-t border-border">
           {/* Budget */}
           <div>
             <div className="text-xl sm:text-2xl font-black text-foreground">
-              {job.is_salary_public ? (
+              {job.is_salary_public && job.salary_range_min ? (
                 formatSalaryRange(job.salary_range_min, job.salary_range_max, true)
               ) : (
-                `$${job.budget_usdc.toLocaleString()}`
+                `$${budgetUsdc.toLocaleString()}`
               )}
             </div>
             <div className="text-xs text-muted-foreground">
-              {COMPENSATION_TYPE_LABELS[job.compensation_type]}
+              {compensationLabel}
               {job.duration_weeks && ` • ${job.duration_weeks} weeks`}
             </div>
           </div>
 
           {/* Experience Level */}
           {job.experience_level && (
-            <div className="flex items-center gap-2 text-sm">
-              <TrendingUp className="w-4 h-4 text-muted-foreground" />
-              <span className="capitalize">{job.experience_level}</span>
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <TrendingUp className="w-4 h-4 text-primary" />
+              <span className="capitalize font-semibold text-foreground">{job.experience_level}</span>
             </div>
           )}
         </div>
 
         {/* Mobile-only quick stats */}
-        <div className="flex sm:hidden items-center gap-4 mt-5 pt-5 border-t border-border text-xs text-muted-foreground">
+        <div className="flex sm:hidden items-center justify-between gap-4 mt-4 pt-4 border-t border-border/60 text-xs text-muted-foreground">
           {job.location_type && (
-            <span className="flex items-center gap-1">
-              <MapPin className="w-3 h-3" />
+            <span className="flex items-center gap-1 capitalize font-medium">
+              <MapPin className="w-3 h-3 text-primary" />
               {job.location_type}
             </span>
           )}
-          <span className="flex items-center gap-1">
-            <Briefcase className="w-3 h-3" />
-            {job.experience_level || 'Any level'}
+          <span className="flex items-center gap-1 font-bold text-primary">
+            View Details & Apply →
           </span>
         </div>
       </article>
