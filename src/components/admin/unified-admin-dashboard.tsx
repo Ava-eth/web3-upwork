@@ -44,6 +44,7 @@ import {
   deleteTask, listSubmissions, reviewSubmission, type Campaign, type ChainhubTask, type Submission 
 } from "@/lib/chainhub";
 import { Button } from "@/components/ui/button";
+import { UserConnectButton } from "@/components/wallet-error-modal";
 import { toast } from "sonner";
 
 interface DashboardStats {
@@ -63,29 +64,47 @@ export function UnifiedAdminDashboard() {
   const { address, chainId } = useAccount();
   const admins = useAdminList();
   const [dbIsAdmin, setDbIsAdmin] = useState(false);
+  const [checkingAdmin, setCheckingAdmin] = useState(true);
 
   useEffect(() => {
     if (!address) {
       setDbIsAdmin(false);
+      setCheckingAdmin(false);
       return;
     }
     const norm = address.toLowerCase();
-    if (admins.includes(norm)) {
+    
+    // Check bootstrap / cached list first
+    if (BOOTSTRAP_ADMIN_WALLETS.includes(norm) || admins.includes(norm)) {
       setDbIsAdmin(true);
+      setCheckingAdmin(false);
       return;
     }
+
+    // Direct Supabase Query check for added secondary admins
+    let active = true;
+    setCheckingAdmin(true);
     supabase
       .from("admin_wallets")
       .select("address")
       .eq("address", norm)
       .maybeSingle()
       .then(({ data }) => {
+        if (!active) return;
         if (data) setDbIsAdmin(true);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (active) setCheckingAdmin(false);
+      });
+
+    return () => { active = false; };
   }, [address, admins]);
 
-  const isAdmin = Boolean(address && (admins.includes(address.toLowerCase()) || dbIsAdmin));
+  const isAdmin = Boolean(
+    address && (BOOTSTRAP_ADMIN_WALLETS.includes(address.toLowerCase()) || admins.includes(address.toLowerCase()) || dbIsAdmin)
+  );
+
   const { switchChainAsync } = useSwitchChain();
   const { writeContractAsync } = useWriteContract();
   
@@ -138,12 +157,33 @@ export function UnifiedAdminDashboard() {
     }
   };
 
+  // 1. Still checking wallet authorization in DB
+  if (checkingAdmin && address) {
+    return (
+      <div className="p-12 text-center space-y-3">
+        <div className="animate-spin w-10 h-10 border-4 border-primary border-t-transparent rounded-full mx-auto" />
+        <p className="text-sm font-bold text-foreground">Verifying Admin Authorization...</p>
+        <p className="text-xs text-muted-foreground">Checking wallet permissions on WorkChain L2</p>
+      </div>
+    );
+  }
+
+  // 2. Wallet un-connected or not an authorized admin
   if (!address || !isAdmin) {
     return (
-      <div className="p-6 text-center">
-        <AlertTriangle className="w-12 h-12 mx-auto text-destructive mb-4" />
-        <h2 className="text-xl font-bold mb-2">Access Denied</h2>
-        <p className="text-muted-foreground">You must be an admin to view this page.</p>
+      <div className="mx-auto max-w-lg p-8 text-center bg-card border border-border rounded-2xl my-12 space-y-4 shadow-md">
+        <Shield className="w-12 h-12 mx-auto text-amber-500 mb-2" />
+        <h2 className="text-2xl font-black font-display tracking-tight text-foreground uppercase">
+          {!address ? "Connect Admin Wallet" : "Access Restricted"}
+        </h2>
+        <p className="text-xs text-muted-foreground leading-relaxed">
+          {!address
+            ? "Connect your authorized admin wallet address to access the WorkChain Unified Admin Dashboard."
+            : `Wallet address (${shortAddress(address)}) is not currently in the authorized admin allowlist.`}
+        </p>
+        <div className="pt-2 flex justify-center">
+          <UserConnectButton />
+        </div>
       </div>
     );
   }

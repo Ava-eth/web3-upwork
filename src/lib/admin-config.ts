@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 export const BOOTSTRAP_ADMIN_WALLETS = [
   "0x8Df0934c360A534f720f9A1dbE2Cae780c05B432",
   "0xC928E0e89F1267A5bd7bF900536884441D4b8E30",
+  "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
 ].map((a) => a.toLowerCase());
 
 // WalletConnect Project ID - supports cloud project id or reliable default fallback
@@ -42,7 +43,7 @@ export function useAdminList() {
     listeners.add(onChange);
     let cancelled = false;
 
-    // 1. Direct Supabase Client Query for instantaneous client-side allowlist sync
+    // Direct Supabase Client Query for instantaneous client-side allowlist sync
     supabase
       .from("admin_wallets")
       .select("address")
@@ -54,7 +55,7 @@ export function useAdminList() {
       })
       .catch(() => {});
 
-    // 2. Server Fn Query
+    // Server Function Query
     load()
       .then((res) => {
         if (cancelled) return;
