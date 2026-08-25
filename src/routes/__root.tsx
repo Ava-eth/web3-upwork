@@ -127,6 +127,8 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+import { SecurityIntegrityGuard } from "@/components/security-integrity-guard";
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
@@ -136,6 +138,7 @@ function RootComponent() {
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
         <HostGuard />
+        <SecurityIntegrityGuard />
         <Toaster position="top-right" richColors />
       </WalletProvider>
 
