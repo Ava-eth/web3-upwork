@@ -90,13 +90,15 @@ export function ProfileSetupGate({ address, profile, children }: ProfileSetupGat
         .map((s) => s.trim())
         .filter(Boolean);
 
-      if (!displayName.trim()) throw new Error("Please enter your display name or handle");
-      if (skillsArray.length === 0) throw new Error("Please declare at least 1 core skill");
-      if (!github.trim() && !website.trim()) throw new Error("Please provide a skill proof link (GitHub or Portfolio Website)");
-      if (!linkedin.trim()) throw new Error("Please provide your LinkedIn profile URL for human matching");
-      if (!bio.trim() && !title.trim()) throw new Error("Please provide a professional title or short bio");
-      if (!certName.trim() && !certUrl.trim() && !resumeUrl.trim()) {
-        throw new Error("Please provide at least one certification proof link or upload a PDF resume");
+      if (!displayName.trim()) {
+        throw new Error(role === "client" ? "Please enter your organisation or company name" : "Please enter your display name or handle");
+      }
+
+      if (role === "freelancer") {
+        if (skillsArray.length === 0) throw new Error("Please declare at least 1 core skill");
+        if (!bio.trim() && !title.trim()) throw new Error("Please provide a professional title or short bio");
+      } else if (role === "client") {
+        if (!bio.trim()) throw new Error("Please provide a brief company description or hiring focus");
       }
 
       const certs: Certification[] = certName.trim()

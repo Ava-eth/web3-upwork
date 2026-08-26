@@ -176,25 +176,27 @@ function DashboardProfile() {
           </Row>
         </Section>
 
-        <Section title="Resume & Certifications (premium-only)">
-          <Field label="Resume / CV">
-            <FileUploadField
-              address={address}
-              kind="resume"
-              accept=".pdf,.doc,.docx"
-              value={f.resume_url}
-              onUploaded={({ url, filename }) => setF((p) => ({ ...p, resume_url: url, resume_filename: filename }))}
-              onClear={() => setF((p) => ({ ...p, resume_url: "", resume_filename: "" }))}
-              hint="PDF or Word document, up to 10MB."
-            />
-          </Field>
-          {f.resume_filename && (
-            <p className="text-xs text-muted-foreground">Current file: <span className="font-semibold">{f.resume_filename}</span></p>
-          )}
-          <Field label="Certifications">
-            <CertificationsEditor value={certs} onChange={setCerts} />
-          </Field>
-        </Section>
+        {f.role !== "client" && f.role !== "anonymous" && (
+          <Section title="Resume & Certifications (Freelancer Proof)">
+            <Field label="Resume / CV (Optional)">
+              <FileUploadField
+                address={address}
+                kind="resume"
+                accept=".pdf,.doc,.docx"
+                value={f.resume_url}
+                onUploaded={({ url, filename }) => setF((p) => ({ ...p, resume_url: url, resume_filename: filename }))}
+                onClear={() => setF((p) => ({ ...p, resume_url: "", resume_filename: "" }))}
+                hint="PDF or Word document, up to 15MB pinned to IPFS."
+              />
+            </Field>
+            {f.resume_filename && (
+              <p className="text-xs text-muted-foreground">Current file: <span className="font-semibold">{f.resume_filename}</span></p>
+            )}
+            <Field label="Certifications">
+              <CertificationsEditor value={certs} onChange={setCerts} />
+            </Field>
+          </Section>
+        )}
 
 
         <Section title="Work">
