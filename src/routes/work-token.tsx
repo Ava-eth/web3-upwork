@@ -20,9 +20,9 @@ export const Route = createFileRoute("/work-token")({
   head: () => ({
     meta: [
       { title: "WORK Token — Supply, Bonds & Staking Tiers" },
-      { name: "description", content: "WORK is the native gas token of WorkChain. 100 billion fixed supply, USD-bounded application bonds split 50% burn / 50% to stakers, and staking tiers that unlock verification and premium mode." },
+      { name: "description", content: "WORK is the native gas token of WorkChain. 100 billion fixed supply, USD-bounded application bonds split 30% treasury / 70% to stakers, and staking tiers that unlock verification and premium mode." },
       { property: "og:title", content: "WORK Token — Supply, Bonds & Staking Tiers" },
-      { property: "og:description", content: "100 billion fixed supply, USD-bounded application bonds split 50% burn / 50% to stakers, and staking tiers unlocking verification and premium mode." },
+      { property: "og:description", content: "100 billion fixed supply, USD-bounded application bonds split 30% treasury / 70% to stakers, and staking tiers unlocking verification and premium mode." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { property: "og:url", content: "https://workchain.website/work-token" },

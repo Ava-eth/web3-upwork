@@ -62,9 +62,10 @@ export const PLANNING_FDV = TOTAL_SUPPLY * PLANNING_PRICE;
 export const BOND_USD_MIN = 0.01;
 export const BOND_USD_MAX = 5.0;
 
-/** Bond sink split: half burned, half redistributed to stakers. */
-export const BOND_BURN_SHARE = 0.5;
-export const BOND_STAKER_SHARE = 0.5;
+/** Bond sink split: 0% burn, 30% to protocol treasury, 70% redistributed to stakers. */
+export const BOND_BURN_SHARE = 0.0;
+export const BOND_TREASURY_SHARE = 0.3;
+export const BOND_STAKER_SHARE = 0.7;
 
 export type Allocation = {
   line: string;

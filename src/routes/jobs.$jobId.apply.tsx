@@ -1,5 +1,5 @@
 import { computeApplyCost } from "@/lib/apply-fees";
-import { Flame, Coins, Sparkles, HelpCircle } from "lucide-react";
+import { Building2, Coins, Sparkles, HelpCircle } from "lucide-react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -247,21 +247,21 @@ function JobApplyPage() {
                   </div>
                 </div>
 
-                {/* 50/50 Split Breakdown */}
+                {/* 30% Treasury / 70% Stakers Breakdown */}
                 <div className="grid grid-cols-2 gap-3 text-xs">
-                  <div className="p-3 rounded-xl bg-destructive/5 border border-destructive/20 space-y-1">
-                    <div className="font-bold text-destructive flex items-center gap-1.5">
-                      <Flame className="h-3.5 w-3.5" /> 50% Burned Forever
+                  <div className="p-3 rounded-xl bg-primary/5 border border-primary/20 space-y-1">
+                    <div className="font-bold text-primary flex items-center gap-1.5">
+                      <Building2 className="h-3.5 w-3.5" /> 30% to Treasury
                     </div>
                     <div className="font-mono font-black text-sm text-foreground">
-                      {rawCost.burned.toLocaleString(undefined, { maximumFractionDigits: 0 })} WORK
+                      {rawCost.treasury.toLocaleString(undefined, { maximumFractionDigits: 0 })} WORK
                     </div>
-                    <p className="text-[10px] text-muted-foreground">Permanently removed from total supply.</p>
+                    <p className="text-[10px] text-muted-foreground">Allocated to platform development & growth.</p>
                   </div>
 
                   <div className="p-3 rounded-xl bg-emerald-500/5 border border-emerald-500/20 space-y-1">
                     <div className="font-bold text-emerald-600 flex items-center gap-1.5">
-                      <Coins className="h-3.5 w-3.5" /> 50% to Stakers
+                      <Coins className="h-3.5 w-3.5" /> 70% to Stakers
                     </div>
                     <div className="font-mono font-black text-sm text-foreground">
                       {rawCost.toStakers.toLocaleString(undefined, { maximumFractionDigits: 0 })} WORK
@@ -275,12 +275,12 @@ function JobApplyPage() {
                   <div className="p-3 rounded-xl bg-primary/10 border border-primary/30 flex items-start gap-2.5 text-primary">
                     <Sparkles className="h-4 w-4 shrink-0 mt-0.5" />
                     <div className="text-[11px] leading-relaxed">
-                      <strong>WORK Refund Tier Active (2,000+ WORK Staked):</strong> You pay the full {rawCost.fee.toLocaleString(undefined, { maximumFractionDigits: 0 })} WORK upfront for commitment signal. Upon confirmation, your {rawCost.rebate.toLocaleString(undefined, { maximumFractionDigits: 0 })} WORK burn share is rebated back to you! Net cost: {rawCost.netCost.toLocaleString(undefined, { maximumFractionDigits: 0 })} WORK.
+                      <strong>WORK Refund Tier Active (2,000+ WORK Staked):</strong> You pay the full {rawCost.fee.toLocaleString(undefined, { maximumFractionDigits: 0 })} WORK upfront for commitment signal. Upon confirmation, your {rawCost.rebate.toLocaleString(undefined, { maximumFractionDigits: 0 })} WORK treasury share is rebated back to you! Net cost: {rawCost.netCost.toLocaleString(undefined, { maximumFractionDigits: 0 })} WORK (only the 70% stakers share).
                     </div>
                   </div>
                 ) : (
                   <p className="text-[11px] text-muted-foreground leading-relaxed">
-                    💡 Non-refundable anti-spam bond. Stake 2,000+ WORK to unlock the 50% WORK Refund rebate on every application.
+                    💡 Non-refundable anti-spam bond: 30% to Treasury, 70% to Stakers. Stake 2,000+ WORK to unlock the 30% WORK Refund rebate on every application.
                   </p>
                 )}
               </div>

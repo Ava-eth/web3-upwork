@@ -1,14 +1,14 @@
 /**
- * Pay-to-apply economics — WorkChain master document §7.2, §7.8, §7.9, §2.2.
+ * Pay-to-apply economics — WorkChain Protocol Rules.
  *
  * - The application bond is set by the client per job, bounded to
  *   admin-configured min/max USD-equivalent (default $0.01–$5.00) and converted
  *   to WORK at the live oracle price (default $0.002).
- * - The bond is NEVER refundable. It is split 50% burned / 50% redistributed
- *   to stakers.
- * - Staking does not discount or waive the bond. The 2,000 WORK tier is a
- *   "WORK Refund": the staker's pro-rata share of the burned half is credited
- *   back to them as a rebate, ensuring authentic commitment signal.
+ * - No tokens are burned.
+ * - The bond is split 30% to Protocol Treasury / 70% redistributed to WORK stakers.
+ * - Staking does not waive the bond upfront. The 2,000 WORK tier is a
+ *   "WORK Refund": the staker's 30% treasury share is credited back as a rebate,
+ *   rewarding long-term holders while preserving authentic commitment signals.
  */
 
 import { supabase } from "@/integrations/supabase/client";
@@ -16,6 +16,7 @@ import {
   BOND_USD_MAX as DEFAULT_BOND_MAX,
   BOND_USD_MIN as DEFAULT_BOND_MIN,
   BOND_BURN_SHARE,
+  BOND_TREASURY_SHARE,
   BOND_STAKER_SHARE,
   PLANNING_PRICE as DEFAULT_PLANNING_PRICE,
 } from "@/lib/chain-parameters";
@@ -106,8 +107,7 @@ export const POSTING_FEE_WORK = POSTING_FEE_USD / DEFAULT_PLANNING_PRICE;
 /** Estimated gas for one action, expressed in WORK at the planning price. */
 export const ESTIMATED_GAS_WORK = TARGET_ACTION_GAS_USD / DEFAULT_PLANNING_PRICE;
 
-
-/** Staking tier that credits back the staker share of the burned half. */
+/** Staking tier that credits back the staker share of the treasury portion. */
 export const WORK_REFUND_STAKE = 2000;
 export const VERIFIED_STAKE = 1000;
 export const PREMIUM_STAKE = 3000;
@@ -120,8 +120,9 @@ export type ApplyCost = {
   bondUsd: number;
   workPriceUsd: number;
   fee: number;
-  burned: number;
+  treasury: number;
   toStakers: number;
+  burned: number;
   rebate: number;
   netCost: number;
   gas: number;
@@ -156,20 +157,22 @@ export function computeApplyCost(input: {
 
   const bondUsd = clampBondUsd(Number(input.bondUsd ?? DEFAULT_BOND_USD), minUsd, maxUsd);
   const fee = bondUsd / workPriceUsd;
-  const burned = fee * BOND_BURN_SHARE;
-  const toStakers = fee * BOND_STAKER_SHARE;
+  const treasury = fee * BOND_TREASURY_SHARE; // 30% to Treasury
+  const toStakers = fee * BOND_STAKER_SHARE;  // 70% to Stakers
+  const burned = 0;                           // 0% Burn
   const gas = TARGET_ACTION_GAS_USD / workPriceUsd;
 
   const hasRefundTier = staked >= WORK_REFUND_STAKE || Boolean(input.isPremium);
-  const rebate = hasRefundTier ? burned : 0;
+  const rebate = hasRefundTier ? treasury : 0; // 30% rebate to Tier 2 stakers
   const netCost = fee - rebate;
 
   const base = {
     bondUsd,
     workPriceUsd,
     fee,
-    burned,
+    treasury,
     toStakers,
+    burned,
     rebate,
     netCost,
     gas,
@@ -183,7 +186,7 @@ export function computeApplyCost(input: {
       ...base,
       tier: "premium",
       label: input.isPremium ? "Premium account" : "Premium staker (3,000+ WORK)",
-      note: "500 WORK bond applies in full upfront. As a 2,000+ WORK staker, your 50% burn share is rebated back upon confirmation. Net cost: 50% to stakers.",
+      note: "Bond applies in full upfront. As a 2,000+ WORK staker, your 30% treasury share is rebated back upon confirmation. Net cost: 70% to community stakers.",
     };
   }
 
@@ -192,7 +195,7 @@ export function computeApplyCost(input: {
       ...base,
       tier: "refund",
       label: "WORK Refund staker (2,000+ WORK)",
-      note: "Full bond is charged upfront for authentic commitment. As a Tier 2 staker, your 50% burn share is rebated back upon confirmation.",
+      note: "Full bond is charged upfront for authentic commitment. As a Tier 2 staker, your 30% treasury share is rebated back upon confirmation.",
     };
   }
 
@@ -201,7 +204,7 @@ export function computeApplyCost(input: {
       ...base,
       tier: "verified",
       label: "Verified staker (1,000+ WORK)",
-      note: "50% of your bond is burned permanently, 50% is distributed to WORK stakers. Stake 2,000 WORK to unlock the 50% rebate.",
+      note: "30% of your bond is allocated to Protocol Treasury, 70% is distributed to WORK stakers. Stake 2,000 WORK to unlock the 30% rebate.",
     };
   }
 
@@ -209,8 +212,8 @@ export function computeApplyCost(input: {
     ...base,
     tier: "free",
     label: "Standard account",
-    note: "Non-refundable commitment bond: 50% burned permanently, 50% paid to community WORK stakers as real yield.",
+    note: "Non-refundable commitment bond: 30% to Protocol Treasury, 70% paid directly to community WORK stakers as real yield.",
   };
 }
 
-export { DEFAULT_BOND_MIN as BOND_USD_MIN, DEFAULT_BOND_MAX as BOND_USD_MAX };
+export { DEFAULT_BOND_MIN as BOND_USD_MIN, DEFAULT_BOND_MAX as BOND_USD_MAX, BOND_BURN_SHARE, BOND_TREASURY_SHARE, BOND_STAKER_SHARE };

@@ -352,7 +352,7 @@ function PostJobPage() {
               <h2 className="font-bold text-lg">Application bond & response window</h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 You set the bond every applicant pays. Bonds are non-refundable by protocol rule —
-                half is burned, half is redistributed to stakers.
+                30% sent to protocol treasury, 70% redistributed to active WORK stakers.
               </p>
             </div>
 
@@ -371,7 +371,7 @@ function PostJobPage() {
                 <p className="mt-1 text-xs text-muted-foreground">
                   ${BOND_USD_MIN.toFixed(2)} – ${BOND_USD_MAX.toFixed(2)} USD (≈ {((Number(bondUsd) || 0.5) / 0.002).toLocaleString()} WORK).
                 </p>
-                <span className="text-[10px] text-primary font-bold">50% Burned • 50% to Stakers</span>
+                <span className="text-[10px] text-primary font-bold">30% Treasury • 70% to Stakers</span>
               </div>
 
               <div>

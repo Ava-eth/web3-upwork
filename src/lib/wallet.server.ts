@@ -318,7 +318,7 @@ export async function applyToJobWithFee(input: {
       fee_work: cost.fee,
       fee_refundable: false,
       bond_usd: cost.bondUsd,
-      bond_burned_work: cost.burned,
+      bond_burned_work: 0,
       bond_staker_work: cost.toStakers,
       bond_rebate_work: cost.rebate,
     })
@@ -334,7 +334,7 @@ export async function applyToJobWithFee(input: {
       owner_address: owner,
       kind: "application",
       work_delta: -cost.fee,
-      note: `Application bond $${cost.bondUsd.toFixed(2)} — ${cost.burned.toFixed(2)} WORK burned, ${cost.toStakers.toFixed(2)} WORK to stakers (${cost.label})`,
+      note: `Application bond $${cost.bondUsd.toFixed(2)} — ${cost.treasury.toFixed(2)} WORK to Treasury (30%), ${cost.toStakers.toFixed(2)} WORK to Stakers (70%) (${cost.label})`,
     },
     { owner_address: owner, kind: "gas", work_delta: -cost.gas, note: "Metered network gas" },
   ]);
@@ -346,7 +346,7 @@ export async function applyToJobWithFee(input: {
       owner_address: owner,
       kind: "refund",
       work_delta: cost.rebate,
-      note: "WORK Refund — staker share of the burned bond",
+      note: "WORK Refund — staker 30% treasury rebate on application bond",
     });
   }
 
