@@ -321,7 +321,7 @@ function StakingPage() {
         <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
           <h2 className="font-bold text-sm">Unbonding positions ({(position as any).unbondingPositions.length})</h2>
           <div className="divide-y divide-border">
-            {(position as any).unbondingPositions.map((p) => {
+            {(position as any).unbondingPositions.map( (p: any) =>  {
               const ready = Date.now() >= p.unlocksAt;
               return (
                 <div key={p.id} className="py-3 flex items-center justify-between gap-3 text-xs flex-wrap">
@@ -333,7 +333,7 @@ function StakingPage() {
                     {!ready && (
                       <button
                         disabled={busy}
-                        onClick={() => run(() => cancelUnstake(address!, p.id), "Unstake cancelled")}
+                        onClick={() => run(() => cancelUnstake(p.id, address!), "Unstake cancelled")}
                         className="px-3 py-1.5 rounded-lg border border-border hover:bg-muted font-semibold transition"
                       >
                         Cancel
