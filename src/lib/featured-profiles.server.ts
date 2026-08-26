@@ -262,6 +262,41 @@ export async function enterFeaturedQueue(input: {
     throw new Error(`You are already ${existing.status === "active" ? "active on the board" : "waiting in the queue"}.`);
   }
 
+  // 1. Verify and deduct WORK balance
+  const { data: profile } = await supabaseAdmin
+    .from("profiles")
+    .select("work_balance")
+    .eq("address", normalized)
+    .maybeSingle();
+
+  const currentWork = Number(profile?.work_balance ?? 0);
+  const cost = settings.price_work;
+
+  if (currentWork < cost) {
+    throw new Error(
+      `Insufficient WORK balance. You need ${cost} WORK (you currently have ${currentWork.toFixed(2)} WORK). Top up your in-app wallet or claim testnet WORK first.`
+    );
+  }
+
+  // Deduct fee: 30% to Treasury, 70% to Staker Distribution Contract (DC)
+  const treasuryCut = cost * 0.3;
+  const stakerCut = cost * 0.7;
+
+  await supabaseAdmin
+    .from("profiles")
+    .update({ work_balance: currentWork - cost })
+    .eq("address", normalized);
+
+  // Record revenue transaction
+  try {
+    await supabaseAdmin.from("custodial_transactions").insert({
+      owner_address: normalized,
+      kind: "featured_billboard",
+      work_delta: -cost,
+      note: `5-Slot Errand Board Placement (${cost} WORK: ${treasuryCut.toFixed(2)} to Treasury, ${stakerCut.toFixed(2)} to Stakers)`,
+    });
+  } catch {}
+
   const { data: activeCount } = await supabaseAdmin
     .from("featured_errand_profiles")
     .select("id", { count: "exact" })
