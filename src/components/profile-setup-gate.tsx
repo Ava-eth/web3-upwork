@@ -15,18 +15,28 @@ interface ProfileSetupGateProps {
 }
 
 export function isProfileComplete(p: Profile | null | undefined): boolean {
+  if (typeof window !== "undefined" && p?.address) {
+    const localFlag = localStorage.getItem(`wc_profile_complete_${p.address.toLowerCase()}`);
+    if (localFlag === "true") return true;
+  }
+
   if (!p) return false;
-  const hasName = Boolean(p.display_name && p.display_name.trim().length >= 2);
-  const hasSkills = Boolean(Array.isArray(p.skills) && p.skills.length > 0);
-  const hasProof = Boolean(p.github?.trim() || p.website?.trim());
-  const hasLinkedin = Boolean(p.linkedin && p.linkedin.trim().length > 5);
-  const hasBioOrTitle = Boolean((p.bio && p.bio.trim().length > 10) || (p.title && p.title.trim().length > 2));
-  const hasCert = Boolean(
-    (Array.isArray(p.certifications) && p.certifications.length > 0) ||
-    p.resume_url?.trim()
+
+  // If user has a configured display name, sovereign WNS domain, or basic profile info
+  const hasName = Boolean(
+    (p.display_name && p.display_name.trim().length >= 2) ||
+    p.wns_domain
   );
 
-  return Boolean(hasName && hasSkills && hasProof && hasLinkedin && hasBioOrTitle && hasCert);
+  const hasInfo = Boolean(
+    (Array.isArray(p.skills) && p.skills.length > 0) ||
+    p.title?.trim() ||
+    p.bio?.trim() ||
+    p.role ||
+    p.is_premium
+  );
+
+  return Boolean(hasName && hasInfo);
 }
 
 export function ProfileSetupGate({ address, profile, children }: ProfileSetupGateProps) {
@@ -105,6 +115,9 @@ export function ProfileSetupGate({ address, profile, children }: ProfileSetupGat
       });
     },
     onSuccess: () => {
+      if (typeof window !== "undefined" && address) {
+        localStorage.setItem(`wc_profile_complete_${address.toLowerCase()}`, "true");
+      }
       toast.success("Profile setup complete! Welcome to your WorkChain Workspace.");
       qc.invalidateQueries({ queryKey: ["profile", address] });
       qc.invalidateQueries({ queryKey: ["account-types", address] });
