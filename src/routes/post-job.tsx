@@ -289,17 +289,18 @@ function PostJobPage() {
             
             <div className="grid sm:grid-cols-3 gap-4">
               <div>
-                <label className="text-sm font-semibold">Currency</label>
+                <label className="text-sm font-semibold flex items-center justify-between">
+                  <span>Settlement Currency</span>
+                  <span className="text-[10px] font-bold text-emerald-500 bg-emerald-500/10 px-1.5 py-0.5 rounded">Testnet Escrow</span>
+                </label>
                 <select
-                  value={currency}
-                  onChange={(e) => setCurrency(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+                  value="WORK"
+                  disabled
+                  className="mt-1 w-full rounded-md border border-border bg-muted px-3 py-2 text-sm font-bold text-foreground outline-none cursor-not-allowed"
                 >
-                  <option value="USDC">USDC</option>
-                  <option value="USDT">USDT</option>
-                  <option value="ETH">ETH</option>
-                  <option value="DAI">DAI</option>
+                  <option value="WORK">WORK (Native WorkChain Token)</option>
                 </select>
+                <p className="text-[10px] text-muted-foreground mt-1">Multi-chain USDC escrow will be available on Mainnet.</p>
               </div>
               
               {contractType === "fixed" ? (
