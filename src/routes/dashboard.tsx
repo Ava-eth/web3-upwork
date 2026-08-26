@@ -1,3 +1,4 @@
+import { ProfileSetupGate } from "@/components/profile-setup-gate";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { createFileRoute, Link, Outlet, useRouterState, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -148,7 +149,9 @@ function DashboardLayout() {
           </aside>
 
           <div className="min-w-0">
-            <Outlet />
+            <ProfileSetupGate address={address} profile={profile}>
+              <Outlet />
+            </ProfileSetupGate>
           </div>
         </div>
       </div>
