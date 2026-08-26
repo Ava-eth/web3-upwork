@@ -1,3 +1,5 @@
+import { l2Client } from "@/lib/l2-chain";
+import { formatEther, getAddress, isAddress } from "viem";
 import { supabase } from "@/integrations/supabase/client";
 import { isPremiumStake } from "@/lib/premium";
 
@@ -61,16 +63,44 @@ function normalize(raw: any): StakeEvent {
 }
 
 async function readProfileBalances(address: string) {
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("work_balance, work_staked, work_unstaking")
-    .eq("address", address.toLowerCase())
-    .maybeSingle();
-  if (error) throw error;
+  if (!address) return { balance: 0, staked: 0, unstaking: 0 };
+
+  // 1. Fetch live native WORK token balance directly from WorkChain L2 RPC
+  let onChainWork = 0;
+  try {
+    const formattedAddr = isAddress(address) ? getAddress(address) : address;
+    const balanceWei = await l2Client.getBalance({ address: formattedAddr as any });
+    onChainWork = Number(formatEther(balanceWei));
+  } catch (err) {
+    console.warn("Failed to fetch live on-chain balance from WorkChain L2:", err);
+  }
+
+  // 2. Fetch recorded staking records from database
+  let dbStaked = 0;
+  let dbUnstaking = 0;
+  let dbBalance = onChainWork;
+  try {
+    const { data } = await supabase
+      .from("profiles")
+      .select("work_balance, work_staked, work_unstaking")
+      .eq("address", address.toLowerCase())
+      .maybeSingle();
+    
+    dbStaked = Number(data?.work_staked ?? 0);
+    dbUnstaking = Number((data as any)?.work_unstaking ?? 0);
+
+    // Sync on-chain balance to DB profile if changed
+    if (onChainWork > 0 && Math.abs(Number(data?.work_balance ?? 0) - onChainWork) > 0.0001) {
+      supabase.from("profiles").update({ work_balance: onChainWork }).eq("address", address.toLowerCase()).then(() => {});
+    }
+  } catch (err) {
+    console.warn("Failed to fetch staking profile from DB:", err);
+  }
+
   return {
-    balance: Number(data?.work_balance ?? 0),
-    staked: Number(data?.work_staked ?? 0),
-    unstaking: Number((data as any)?.work_unstaking ?? 0),
+    balance: onChainWork,
+    staked: dbStaked,
+    unstaking: dbUnstaking,
   };
 }
 

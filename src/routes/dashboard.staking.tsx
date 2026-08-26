@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useAccount } from "wagmi";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Coins, Lock, Timer, Wallet, ShieldCheck, History } from "lucide-react";
+import { Coins, Lock, Timer, Wallet, ShieldCheck, History, RefreshCw } from "lucide-react";
 import {
   getStakePosition, stakeWork, requestUnstake, cancelUnstake, claimUnstaked,
   tierForStake, formatWork, timeUntil, STAKING_TIERS, UNBONDING_DAYS, MIN_STAKE,
@@ -34,7 +34,8 @@ function StakingPage() {
     queryKey: ["stake-position", address],
     queryFn: () => getStakePosition(address!),
     enabled: !!address,
-    refetchInterval: 60_000,
+    refetchInterval: 10_000,
+    refetchOnWindowFocus: true,
   });
 
   const refresh = () => {
@@ -67,11 +68,25 @@ function StakingPage() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="font-display font-black text-2xl sm:text-3xl tracking-tight">WORK staking</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Stake WORK to strengthen your reputation and unlock platform tiers. Unstaking has a {UNBONDING_DAYS}-day unbonding period.
-        </p>
+      <header className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <h1 className="font-display font-black text-2xl sm:text-3xl tracking-tight">WORK staking</h1>
+            <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-[10px] font-bold text-emerald-600">
+              ● WorkChain L2 Live
+            </span>
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Stake WORK to strengthen your reputation and unlock platform tiers. Unstaking has a {UNBONDING_DAYS}-day unbonding period.
+          </p>
+        </div>
+        <button
+          onClick={refresh}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-card hover:bg-muted text-xs font-semibold transition shrink-0"
+        >
+          <RefreshCw className="h-3.5 w-3.5 text-primary" />
+          <span>Sync Wallet Balance</span>
+        </button>
       </header>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
