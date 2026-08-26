@@ -67,7 +67,7 @@ interface DashboardStats {
   completedJobs: number;
 }
 
-type TabKey = "overview" | "dc" | "treasury" | "chainhub" | "wns" | "faucet" | "staking" | "chain" | "marketplace" | "appeals" | "users" | "infrastructure" | "alerts" | "admins" | "bonds" | "referrals";
+type TabKey = "overview" | "dc" | "treasury" | "chainhub" | "wns" | "faucet" | "staking" | "chain" | "marketplace" | "appeals" | "users" | "infrastructure" | "alerts" | "admins" | "bonds" | "referrals" | "kyc";
 
 export function UnifiedAdminDashboard() {
   const { address, chainId } = useAccount();
@@ -3524,6 +3524,248 @@ function DCTab() {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+// ==================== HUMAN KYC VERIFICATION TAB ====================
+function HumanKycAdminTab() {
+  const [submissions, setSubmissions] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [processingId, setProcessingId] = useState<string | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
+  const [selectedSub, setSelectedSub] = useState<any | null>(null);
+
+  const loadSubmissions = async () => {
+    try {
+      setLoading(true);
+      const { adminListKycQueue } = await import("@/lib/kyc.functions");
+      const list = await adminListKycQueue();
+      setSubmissions(list || []);
+    } catch (err) {
+      console.warn("Failed to load KYC queue:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadSubmissions();
+  }, []);
+
+  const handleApprove = async (id: string) => {
+    setProcessingId(id);
+    try {
+      const { adminApproveKyc } = await import("@/lib/kyc.functions");
+      await adminApproveKyc({ data: { id } });
+      toast.success("KYC Approved! Attestation issued and Verified badge unlocked.");
+      setSelectedSub(null);
+      await loadSubmissions();
+    } catch (err: any) {
+      toast.error(err?.message ?? "Failed to approve KYC");
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
+  const handleReject = async (id: string) => {
+    setProcessingId(id);
+    try {
+      const { adminRejectKyc } = await import("@/lib/kyc.functions");
+      await adminRejectKyc({ data: { id, reason: rejectReason || "Document details unreadable or selfie mismatch." } });
+      toast.info("KYC submission marked as rejected.");
+      setSelectedSub(null);
+      setRejectReason("");
+      await loadSubmissions();
+    } catch (err: any) {
+      toast.error(err?.message ?? "Failed to reject KYC");
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
+  const pending = submissions.filter((s) => s.status === "pending_review");
+  const approved = submissions.filter((s) => s.status === "active");
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-5 rounded-2xl bg-card border border-border">
+        <div>
+          <div className="flex items-center gap-2">
+            <h2 className="font-display font-bold text-lg text-foreground">Human KYC Verification Queue</h2>
+            <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/30 text-xs font-bold">
+              $1.00 USD / 500 WORK per check
+            </span>
+          </div>
+          <p className="text-xs text-muted-foreground mt-1">
+            Manual third-party review pipeline. Inspect sovereign IPFS documents and issue cryptographic attestations.
+          </p>
+        </div>
+        <button
+          onClick={loadSubmissions}
+          className="px-3.5 py-1.5 rounded-xl border border-border bg-background hover:bg-muted text-xs font-semibold transition"
+        >
+          Refresh Queue
+        </button>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="p-4 rounded-2xl border border-border bg-card">
+          <span className="text-[10px] uppercase font-bold text-muted-foreground">Pending Review</span>
+          <div className="text-2xl font-mono font-black text-amber-500">{pending.length}</div>
+        </div>
+        <div className="p-4 rounded-2xl border border-border bg-card">
+          <span className="text-[10px] uppercase font-bold text-muted-foreground">Verified Humans</span>
+          <div className="text-2xl font-mono font-black text-emerald-500">{approved.length}</div>
+        </div>
+        <div className="p-4 rounded-2xl border border-border bg-card">
+          <span className="text-[10px] uppercase font-bold text-muted-foreground">Verification Fee</span>
+          <div className="text-2xl font-mono font-black text-foreground">500 WORK</div>
+        </div>
+        <div className="p-4 rounded-2xl border border-border bg-card">
+          <span className="text-[10px] uppercase font-bold text-muted-foreground">Reviewer Split</span>
+          <div className="text-2xl font-mono font-black text-primary">30% / 70%</div>
+        </div>
+      </div>
+
+      {/* Submissions List */}
+      <div className="rounded-2xl border border-border bg-card overflow-hidden">
+        <div className="p-4 border-b border-border font-bold text-sm">
+          Pending &amp; Recent KYC Applications ({submissions.length})
+        </div>
+
+        {loading ? (
+          <div className="p-8 text-center text-xs text-muted-foreground">Loading KYC queue...</div>
+        ) : submissions.length === 0 ? (
+          <div className="p-8 text-center text-xs text-muted-foreground">No KYC submissions in queue yet.</div>
+        ) : (
+          <div className="divide-y divide-border">
+            {submissions.map((s) => (
+              <div key={s.id} className="p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-sm text-foreground">{s.full_name || "Applicant"}</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      s.status === "active" ? "bg-emerald-500/20 text-emerald-600" :
+                      s.status === "pending_review" ? "bg-amber-500/20 text-amber-600 animate-pulse" :
+                      "bg-destructive/20 text-destructive"
+                    }`}>
+                      {s.status.toUpperCase().replace("_", " ")}
+                    </span>
+                    <span className="text-xs text-muted-foreground font-mono">({s.country})</span>
+                  </div>
+                  <div className="text-xs text-muted-foreground font-mono truncate">
+                    Wallet: {s.address} • Contact: {s.contact_handle || "N/A"} • Type: {s.provider_id}
+                  </div>
+                  <div className="text-[10px] text-muted-foreground">
+                    Submitted: {new Date(s.created_at).toLocaleString()} • Fee Paid: {s.fee_work || 500} WORK ($1.00 USD)
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    onClick={() => setSelectedSub(s)}
+                    className="px-3 py-1.5 rounded-xl border border-border bg-muted/40 hover:bg-muted text-xs font-semibold transition cursor-pointer"
+                  >
+                    View Proofs ({s.document_front_url ? "IPFS" : "None"})
+                  </button>
+
+                  {s.status === "pending_review" && (
+                    <>
+                      <button
+                        disabled={processingId === s.id}
+                        onClick={() => handleApprove(s.id)}
+                        className="px-3 py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-bold hover:bg-emerald-600 transition disabled:opacity-50 cursor-pointer"
+                      >
+                        {processingId === s.id ? "Approving..." : "Approve ✓"}
+                      </button>
+                      <button
+                        disabled={processingId === s.id}
+                        onClick={() => {
+                          const r = prompt("Reason for rejection:") || "Document unreadable or selfie mismatch";
+                          setRejectReason(r);
+                          handleReject(s.id);
+                        }}
+                        className="px-3 py-1.5 rounded-xl border border-destructive/30 text-destructive hover:bg-destructive/10 text-xs font-semibold transition disabled:opacity-50 cursor-pointer"
+                      >
+                        Reject
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Proof Modal */}
+      {selectedSub && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl border border-border bg-card p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <h3 className="font-bold text-base text-foreground">
+                Document Inspection: {selectedSub.full_name} ({selectedSub.country})
+              </h3>
+              <button onClick={() => setSelectedSub(null)} className="p-1 rounded-lg hover:bg-muted font-bold text-xs">
+                ✕ Close
+              </button>
+            </div>
+
+            <div className="space-y-4 text-xs">
+              <div>
+                <span className="font-bold text-muted-foreground uppercase text-[10px]">ID Document (Front)</span>
+                {selectedSub.document_front_url ? (
+                  <div className="mt-1 rounded-xl overflow-hidden border border-border max-h-64 bg-black/20 flex items-center justify-center">
+                    <img src={selectedSub.document_front_url} alt="Front ID" className="max-h-64 object-contain" />
+                  </div>
+                ) : (
+                  <p className="text-muted-foreground mt-1">No front document attached.</p>
+                )}
+              </div>
+
+              {selectedSub.document_back_url && (
+                <div>
+                  <span className="font-bold text-muted-foreground uppercase text-[10px]">ID Document (Back)</span>
+                  <div className="mt-1 rounded-xl overflow-hidden border border-border max-h-64 bg-black/20 flex items-center justify-center">
+                    <img src={selectedSub.document_back_url} alt="Back ID" className="max-h-64 object-contain" />
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <span className="font-bold text-muted-foreground uppercase text-[10px]">Live Liveness Selfie Proof</span>
+                {selectedSub.selfieUrl || selectedSub.selfie_url ? (
+                  <div className="mt-1 rounded-xl overflow-hidden border border-border max-h-64 bg-black/20 flex items-center justify-center">
+                    <img src={selectedSub.selfieUrl || selectedSub.selfie_url} alt="Selfie" className="max-h-64 object-contain" />
+                  </div>
+                ) : (
+                  <p className="text-muted-foreground mt-1">No selfie attached.</p>
+                )}
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-border flex justify-end gap-2">
+              {selectedSub.status === "pending_review" && (
+                <>
+                  <button
+                    onClick={() => handleApprove(selectedSub.id)}
+                    className="px-4 py-2 rounded-xl bg-emerald-500 text-white font-bold text-xs hover:bg-emerald-600 transition cursor-pointer"
+                  >
+                    Approve Verification
+                  </button>
+                  <button
+                    onClick={() => handleReject(selectedSub.id)}
+                    className="px-4 py-2 rounded-xl border border-destructive/30 text-destructive text-xs font-semibold hover:bg-destructive/10 transition cursor-pointer"
+                  >
+                    Reject
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

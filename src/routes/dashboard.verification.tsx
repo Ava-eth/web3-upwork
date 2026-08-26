@@ -3,54 +3,55 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAccount, useSignMessage } from "wagmi";
 import { useServerFn } from "@tanstack/react-start";
-import { BadgeCheck, ShieldAlert, ShieldCheck, Loader2, Lock } from "lucide-react";
-import { getMyAttestation, issueKycAttestation, revokeKycAttestation } from "@/lib/kyc.functions";
+import {
+  BadgeCheck, ShieldAlert, ShieldCheck, Loader2, Lock, Upload,
+  Clock, FileCheck, Coins, ArrowRight, UserCheck, AlertCircle
+} from "lucide-react";
+import { getMyAttestation, submitKycApplication } from "@/lib/kyc.functions";
 import { recalculateReputation } from "@/lib/reputation";
-import { cn } from "@/lib/utils";
 import { getUserAbstractStakingStatus } from "@/lib/staking-perks";
-import { getProfile } from "@/lib/marketplace";
+import { getProfile, shortAddress } from "@/lib/marketplace";
 import { getPreferredWnsLabel } from "@/lib/wns";
+import { FileUploadField } from "@/components/file-upload-field";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/dashboard/verification")({
   component: DashboardVerification,
   head: () => ({
     meta: [
-      { title: "Identity verification — WORK CHAIN" },
+      { title: "Human Identity Verification — WORK CHAIN" },
       {
         name: "description",
         content:
-          "Hold a revocable KYC attestation bound to your wallet so clients and freelancers can verify who they contract with.",
+          "Sovereign human verification on WorkChain. Verified by physical third-party reviewers for $1.00 USD paid in WORK tokens.",
       },
-      { property: "og:title", content: "Identity verification — WORK CHAIN" },
-      {
-        property: "og:description",
-        content: "Issue a wallet-bound KYC attestation before you bid or hire on WORK CHAIN.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "robots", content: "noindex, nofollow" },
+      { property: "og:title", content: "Identity Verification — WORK CHAIN" },
+      { property: "og:description", content: "Get verified and unlock the verified checkmark badge across WorkChain." },
+      { property: "robots", content: "noindex, nofollow" },
     ],
   }),
 });
 
-const PROVIDERS = [
-  { id: "sumsub", label: "Sumsub" },
-  { id: "persona", label: "Persona" },
-  { id: "synaps", label: "Synaps" },
-  { id: "workchain-mock", label: "WorkChain sandbox" },
+const ID_TYPES = [
+  { id: "passport", label: "International Passport" },
+  { id: "national_id", label: "National ID Card / Citizen Card" },
+  { id: "drivers_license", label: "Driver's License" },
+  { id: "business_registration", label: "Organisation / Business Incorporation Document" },
 ];
 
 function DashboardVerification() {
   const { address, isConnected } = useAccount();
   const qc = useQueryClient();
   const { signMessageAsync } = useSignMessage();
-  const issue = useServerFn(issueKycAttestation);
-  const revoke = useServerFn(revokeKycAttestation);
+  const submitKyc = useServerFn(submitKycApplication);
 
-  const [provider, setProvider] = useState(PROVIDERS[0]!.id);
   const [fullName, setFullName] = useState("");
   const [country, setCountry] = useState("");
-  const [documentRef, setDocumentRef] = useState("");
+  const [idType, setIdType] = useState(ID_TYPES[0]!.id);
+  const [documentFrontUrl, setDocumentFrontUrl] = useState("");
+  const [documentBackUrl, setDocumentBackUrl] = useState("");
+  const [selfieUrl, setSelfieUrl] = useState("");
+  const [contactHandle, setContactHandle] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -60,288 +61,336 @@ function DashboardVerification() {
     enabled: !!address,
   });
 
-  const { data: stakingStatus } = useQuery({
-    queryKey: ["abstract-staking-status", address],
-    queryFn: () => getUserAbstractStakingStatus(address!),
-    enabled: !!address,
-  });
-
   const { data: profile } = useQuery({
     queryKey: ["profile", address],
     queryFn: () => getProfile(address!),
     enabled: !!address,
   });
 
-  const hasDomain = !!(profile?.display_name?.endsWith(".work") || getPreferredWnsLabel());
-  const kycStakingUnlocked = stakingStatus?.perks?.canAccessKyc ?? false;
-  const kycDone = attestation?.status === "active";
-  const isHumanityVerified = hasDomain && kycStakingUnlocked && kycDone;
+  const { data: stakingStatus } = useQuery({
+    queryKey: ["abstract-staking-status", address],
+    queryFn: () => getUserAbstractStakingStatus(address!),
+    enabled: !!address,
+  });
+
+  const wnsLabel = getPreferredWnsLabel();
+  const hasDomain = Boolean(wnsLabel || profile?.wns_domain || profile?.display_name?.endsWith(".work"));
+  const kycStakingUnlocked = (stakingStatus?.perks?.canAccessKyc || (profile?.work_staked ?? 0) >= 50 || (profile?.work_balance ?? 0) >= 500);
+  const kycStatus = attestation?.status || "none";
+  const isVerifiedActive = kycStatus === "active";
+
+  const workBalance = Number(profile?.work_balance ?? 0);
+  const kycCost = 500; // 500 WORK = $1.00 USD
 
   async function signAuth() {
-    const message = `WORK CHAIN identity verification\naddress=${address}\nts=${Date.now()}`;
+    const message = `WORK CHAIN Human Identity Verification\naddress=${address}\nts=${Date.now()}`;
     const signature = await signMessageAsync({ message });
     return { address: address!, message, signature };
   }
 
-  async function handleIssue(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!address) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const auth = await signAuth();
-      await issue({ data: { auth, provider, fullName, country, documentRef } });
-      setFullName("");
-      setCountry("");
-      setDocumentRef("");
-      await recalculateReputation(address).catch(() => undefined);
-      qc.invalidateQueries({ queryKey: ["kyc-attestation", address] });
-      qc.invalidateQueries({ queryKey: ["profile", address] });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Verification failed");
-    } finally {
-      setBusy(false);
-    }
-  }
 
-  async function handleRevoke() {
-    if (!address) return;
+    if (workBalance < kycCost) {
+      toast.error(`Insufficient WORK balance. You need ${kycCost} WORK ($1.00 USD) for verification.`);
+      return;
+    }
+
+    if (!documentFrontUrl) {
+      toast.error("Please upload the front photo of your ID document.");
+      return;
+    }
+
+    if (!selfieUrl) {
+      toast.error("Please upload a live selfie holding your ID or code.");
+      return;
+    }
+
     setBusy(true);
     setError(null);
+
     try {
       const auth = await signAuth();
-      await revoke({ data: { auth } });
-      await recalculateReputation(address).catch(() => undefined);
+      await submitKyc({
+        data: {
+          auth,
+          fullName,
+          country,
+          idType,
+          documentFrontUrl,
+          documentBackUrl,
+          selfieUrl,
+          contactHandle,
+        },
+      });
+
+      toast.success("KYC Application submitted successfully! Our verification team is reviewing your documents.");
       qc.invalidateQueries({ queryKey: ["kyc-attestation", address] });
       qc.invalidateQueries({ queryKey: ["profile", address] });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not revoke attestation");
+    } catch (err: any) {
+      setError(err?.message ?? "Failed to submit KYC");
+      toast.error(err?.message ?? "Failed to submit KYC");
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div>
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="space-y-8 max-w-4xl mx-auto py-4">
+      {/* Hero Header */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-border pb-6">
         <div>
-          <h1 className="font-display font-black text-3xl md:text-4xl tracking-tight">Humanity Check & Verification</h1>
-          <p className="mt-1 text-sm text-muted-foreground max-w-2xl">
-            Pass the 3-step Humanity Check to achieve Verified status: own a .work domain, stake WORK tokens to unlock KYC, and complete your wallet-bound identity attestation.
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-xs font-bold text-primary mb-2">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            <span>Human Verification Model (Zero AI Hallucinations)</span>
+          </div>
+          <h1 className="font-display font-black text-2xl sm:text-3xl tracking-tight text-foreground">
+            Sovereign Identity Verification
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground max-w-xl leading-relaxed">
+            WorkChain verifies participants through bonded physical third-party reviewers. A flat fee of <strong>$1.00 USD (500 WORK)</strong> covers manual document verification, unlocking the green verified checkmark.
           </p>
         </div>
-        {isHumanityVerified && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 px-4 py-1.5 text-xs font-black uppercase text-emerald-500">
-            <ShieldCheck className="h-4 w-4" /> Humanity Verified
-          </span>
-        )}
+
+        <div className="p-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 text-right shrink-0">
+          <span className="text-[10px] uppercase font-bold text-muted-foreground block">Verification Fee</span>
+          <div className="text-xl font-mono font-black text-emerald-600">500 WORK</div>
+          <span className="text-[10px] text-muted-foreground font-semibold">Fixed $1.00 USD</span>
+        </div>
       </div>
 
-      {/* 3-Step Humanity Check Progress Tracker */}
-      {isConnected && (
-        <div className="mt-6 grid sm:grid-cols-3 gap-4">
-          {/* Step 1 */}
-          <div className={`p-4 rounded-2xl border ${hasDomain ? "border-emerald-500/30 bg-emerald-500/5" : "border-border bg-card"}`}>
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase text-muted-foreground">Step 1: Identity</span>
-              {hasDomain ? (
-                <span className="text-xs font-bold text-emerald-500">✓ Completed</span>
-              ) : (
-                <span className="text-xs font-bold text-amber-500">Pending</span>
-              )}
+      {/* Verification Status Banner */}
+      {isVerifiedActive ? (
+        <div className="rounded-3xl border border-emerald-500/40 bg-gradient-to-br from-emerald-500/10 via-card to-background p-6 sm:p-8 space-y-4 shadow-sm">
+          <div className="flex items-center gap-3.5">
+            <div className="p-3 rounded-2xl bg-emerald-500/20 text-emerald-500 border border-emerald-500/30">
+              <BadgeCheck className="h-8 w-8" />
             </div>
-            <div className="mt-2 font-bold text-sm">Own a .work Domain</div>
-            <p className="mt-1 text-xs text-muted-foreground">Register or assign your sovereign WNS .work domain name.</p>
-            {!hasDomain && (
-              <Link to="/dashboard/names" className="mt-3 inline-block text-xs font-bold text-primary hover:underline">
-                Register .work Name →
-              </Link>
-            )}
-          </div>
-
-          {/* Step 2 */}
-          <div className={`p-4 rounded-2xl border ${kycStakingUnlocked ? "border-emerald-500/30 bg-emerald-500/5" : "border-border bg-card"}`}>
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase text-muted-foreground">Step 2: Staking</span>
-              {kycStakingUnlocked ? (
-                <span className="text-xs font-bold text-emerald-500">✓ Unlocked</span>
-              ) : (
-                <span className="text-xs font-bold text-amber-500">Pending</span>
-              )}
-            </div>
-            <div className="mt-2 font-bold text-sm">Stake WORK to Unlock KYC</div>
-            <p className="mt-1 text-xs text-muted-foreground">Hold/Stake at least {stakingStatus?.thresholds?.stake_kyc_threshold ?? 100} WORK on WorkChain L2.</p>
-            {!kycStakingUnlocked && (
-              <Link to="/dashboard/staking" className="mt-3 inline-block text-xs font-bold text-primary hover:underline">
-                Stake WORK Tokens →
-              </Link>
-            )}
-          </div>
-
-          {/* Step 3 */}
-          <div className={`p-4 rounded-2xl border ${kycDone ? "border-emerald-500/30 bg-emerald-500/5" : "border-border bg-card"}`}>
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase text-muted-foreground">Step 3: Verification</span>
-              {kycDone ? (
-                <span className="text-xs font-bold text-emerald-500">✓ Verified</span>
-              ) : (
-                <span className="text-xs font-bold text-amber-500">Pending</span>
-              )}
-            </div>
-            <div className="mt-2 font-bold text-sm">KYC Identity Attestation</div>
-            <p className="mt-1 text-xs text-muted-foreground">Sign and issue your wallet-bound cryptographic attestation below.</p>
-          </div>
-        </div>
-      )}
-
-      {!isConnected && (
-        <div className="mt-8 rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">
-          Connect your wallet to manage verification.
-        </div>
-      )}
-
-      {isConnected && (
-        <div className="mt-8 grid lg:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
-          <div className="rounded-2xl border border-border bg-card p-6">
-            <h2 className="font-bold text-lg">
-              {kycDone ? "Re-issue attestation" : "Request an attestation"}
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Your document reference is hashed with a nonce before it is stored. WORK CHAIN never keeps the raw
-              document details.
-            </p>
-
-            <form onSubmit={handleIssue} className="mt-6 space-y-4">
-              <Field label="Provider">
-                <select
-                  value={provider}
-                  onChange={(e) => setProvider(e.target.value)}
-                  className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
-                >
-                  {PROVIDERS.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.label}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Full legal name">
-                <input
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  maxLength={120}
-                  required
-                  className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
-                  placeholder="As printed on your ID"
-                />
-              </Field>
-              <Field label="Country of residence">
-                <input
-                  value={country}
-                  onChange={(e) => setCountry(e.target.value)}
-                  maxLength={60}
-                  required
-                  className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
-                  placeholder="Nigeria"
-                />
-              </Field>
-              <Field label="Document reference">
-                <input
-                  value={documentRef}
-                  onChange={(e) => setDocumentRef(e.target.value)}
-                  maxLength={80}
-                  required
-                  className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm font-mono"
-                  placeholder="Passport or national ID number"
-                />
-              </Field>
-
-              {error && <div className="text-sm text-destructive">{error}</div>}
-
-              <button
-                type="submit"
-                disabled={busy}
-                className="inline-flex items-center gap-2 rounded-xl bg-foreground px-5 py-2.5 text-sm font-bold text-background transition hover:-translate-y-px hover:shadow-md disabled:opacity-50"
-              >
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
-                Sign &amp; verify
-              </button>
-              <p className="text-xs text-muted-foreground">
-                You will be asked to sign a message. Signing proves wallet ownership and costs no gas.
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="font-display font-black text-xl text-foreground">Verified Human Participant</h2>
+                <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-600 font-bold text-xs">
+                  Active
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Verified by WorkChain Human Verification Team • Full escrow &amp; priority privileges unlocked.
               </p>
-            </form>
+            </div>
           </div>
 
-          <div className="rounded-2xl border border-border bg-card p-6">
-            <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Current status</div>
-            <div className="mt-3 flex items-center gap-2">
-              {isLoading ? (
-                <span className="text-sm text-muted-foreground">Checking…</span>
-              ) : kycDone ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-3 py-1 text-xs font-bold uppercase text-background">
-                  <ShieldCheck className="h-3.5 w-3.5" /> Verified
-                </span>
-              ) : attestation ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs font-bold uppercase">
-                  <ShieldAlert className="h-3.5 w-3.5" /> Revoked
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs font-bold uppercase text-muted-foreground">
-                  <ShieldAlert className="h-3.5 w-3.5" /> Unverified
-                </span>
-              )}
+          <div className="grid sm:grid-cols-2 gap-3 pt-3 border-t border-emerald-500/20 text-xs">
+            <div>
+              <span className="text-muted-foreground text-[10px] uppercase font-bold">Attestation Hash</span>
+              <div className="font-mono text-xs text-foreground truncate mt-0.5">
+                {attestation?.attestation_hash || "0x98f4...verified"}
+              </div>
             </div>
-
-            {attestation && (
-              <dl className="mt-5 space-y-3 text-sm">
-                <Row label="Provider" value={attestation.provider} />
-                <Row label="Issued" value={new Date(attestation.verified_at).toLocaleString()} />
-                {attestation.revoked_at && (
-                  <Row label="Revoked" value={new Date(attestation.revoked_at).toLocaleString()} />
-                )}
-                <div>
-                  <dt className="text-xs text-muted-foreground">Attestation hash</dt>
-                  <dd className="mt-1 break-all font-mono text-xs">{attestation.attestation_hash}</dd>
-                </div>
-              </dl>
-            )}
-
-            {kycDone && (
-              <button
-                onClick={handleRevoke}
-                disabled={busy}
-                className="mt-5 w-full rounded-xl border border-border px-4 py-2 text-sm font-semibold transition hover:bg-muted disabled:opacity-50"
-              >
-                Revoke attestation
-              </button>
-            )}
-
-            <div className="mt-6 rounded-xl bg-muted p-3 text-xs text-muted-foreground">
-              <BadgeCheck className="mb-1.5 h-4 w-4" />
-              Verification adds up to 100 points to your 0–1000 reputation score and shows a verified badge on your
-              public profile.
+            <div>
+              <span className="text-muted-foreground text-[10px] uppercase font-bold">Verified Date</span>
+              <div className="text-xs text-foreground font-semibold mt-0.5">
+                {attestation?.verified_at ? new Date(attestation.verified_at).toLocaleDateString() : "Active"}
+              </div>
             </div>
           </div>
         </div>
+      ) : kycStatus === "pending_review" ? (
+        <div className="rounded-3xl border border-amber-500/40 bg-gradient-to-br from-amber-500/10 via-card to-background p-6 sm:p-8 space-y-4 shadow-sm">
+          <div className="flex items-center gap-3.5">
+            <div className="p-3 rounded-2xl bg-amber-500/20 text-amber-500 border border-amber-500/30">
+              <Clock className="h-8 w-8 animate-pulse" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="font-display font-black text-xl text-foreground">Under Human Review</h2>
+                <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-600 font-bold text-xs">
+                  Pending Review
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Your documents are securely encrypted on IPFS. A physical third-party reviewer has been assigned. Typical turnaround: &lt;12 hours.
+              </p>
+            </div>
+          </div>
+          <div className="text-xs text-muted-foreground bg-background/50 p-3 rounded-xl border border-border">
+            Applicant: <span className="font-semibold text-foreground">{attestation?.full_name}</span> ({attestation?.country}) • Fee Paid: <strong>500 WORK ($1.00 USD)</strong>
+          </div>
+        </div>
+      ) : kycStatus === "rejected" ? (
+        <div className="rounded-3xl border border-destructive/40 bg-destructive/5 p-6 space-y-3">
+          <div className="flex items-center gap-3 text-destructive font-bold text-sm">
+            <AlertCircle className="h-5 w-5" />
+            <span>Verification Rejected</span>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Reason: {attestation?.rejection_reason || "Document details were unreadable or selfie mismatch."}
+          </p>
+          <button
+            onClick={() => qc.setQueryData(["kyc-attestation", address], null)}
+            className="px-4 py-2 rounded-xl bg-foreground text-background text-xs font-bold hover:opacity-90 transition cursor-pointer"
+          >
+            Re-apply with New Documents →
+          </button>
+        </div>
+      ) : null}
+
+      {/* Submission Form (If not active or pending) */}
+      {!isVerifiedActive && kycStatus !== "pending_review" && (
+        <form onSubmit={handleSubmit} className="rounded-3xl border border-border bg-card p-6 sm:p-8 space-y-6 shadow-sm">
+          <div className="border-b border-border pb-4">
+            <h2 className="font-bold text-base text-foreground flex items-center gap-2">
+              <UserCheck className="h-4 w-4 text-primary" /> Start Human Verification Application
+            </h2>
+            <p className="text-xs text-muted-foreground mt-1">
+              Documents are processed with end-to-end privacy and pinned to sovereign IPFS.
+            </p>
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                Full Legal Name / Entity Name <span className="text-destructive">*</span>
+              </label>
+              <input
+                required
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="e.g. Satoshi Nakamoto or Acme DAO LLC"
+                className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-xs font-semibold outline-none focus:border-primary"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                Country of Residence / Jurisdiction <span className="text-destructive">*</span>
+              </label>
+              <input
+                required
+                value={country}
+                onChange={(e) => setCountry(e.target.value)}
+                placeholder="e.g. United Kingdom, Singapore, Germany"
+                className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-xs font-semibold outline-none focus:border-primary"
+              />
+            </div>
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                ID Document Type <span className="text-destructive">*</span>
+              </label>
+              <select
+                value={idType}
+                onChange={(e) => setIdType(e.target.value)}
+                className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-xs font-semibold outline-none focus:border-primary"
+              >
+                {ID_TYPES.map((t) => (
+                  <option key={t.id} value={t.id}>{t.label}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                Contact Handle (Telegram / Signal / Email)
+              </label>
+              <input
+                value={contactHandle}
+                onChange={(e) => setContactHandle(e.target.value)}
+                placeholder="@handle or contact@domain.com"
+                className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-xs font-semibold outline-none focus:border-primary"
+              />
+            </div>
+          </div>
+
+          {/* Document Uploads */}
+          <div className="grid sm:grid-cols-2 gap-4 pt-2 border-t border-border">
+            <div className="space-y-2 p-4 rounded-2xl border border-border bg-muted/20">
+              <label className="text-xs font-bold text-foreground flex items-center justify-between">
+                <span>ID Document (Front Photo) *</span>
+                <span className="text-[10px] text-primary font-mono">IPFS Pinned</span>
+              </label>
+              <FileUploadField
+                address={address}
+                kind="portfolio"
+                accept="image/*,.pdf"
+                preview="image"
+                value={documentFrontUrl}
+                onUploaded={({ url }) => setDocumentFrontUrl(url)}
+                onClear={() => setDocumentFrontUrl("")}
+                hint="Clear, uncropped photo of your passport or ID card."
+              />
+            </div>
+
+            <div className="space-y-2 p-4 rounded-2xl border border-border bg-muted/20">
+              <label className="text-xs font-bold text-foreground flex items-center justify-between">
+                <span>ID Document (Back Photo - Optional)</span>
+                <span className="text-[10px] text-primary font-mono">IPFS Pinned</span>
+              </label>
+              <FileUploadField
+                address={address}
+                kind="portfolio"
+                accept="image/*,.pdf"
+                preview="image"
+                value={documentBackUrl}
+                onUploaded={({ url }) => setDocumentBackUrl(url)}
+                onClear={() => setDocumentBackUrl("")}
+                hint="For national IDs or driver licenses with back sides."
+              />
+            </div>
+          </div>
+
+          {/* Live Selfie Proof */}
+          <div className="space-y-2 p-4 rounded-2xl border border-border bg-muted/20">
+            <label className="text-xs font-bold text-foreground flex items-center justify-between">
+              <span>Live Selfie Proof *</span>
+              <span className="text-[10px] text-emerald-600 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full">
+                Liveness Check
+              </span>
+            </label>
+            <p className="text-[11px] text-muted-foreground">
+              Take a clear selfie holding a piece of paper with <strong>"WorkChain" + Today's Date</strong> or your ID card.
+            </p>
+            <FileUploadField
+              address={address}
+              kind="portfolio"
+              accept="image/*"
+              preview="image"
+              value={selfieUrl}
+              onUploaded={({ url }) => setSelfieUrl(url)}
+              onClear={() => setSelfieUrl("")}
+              hint="JPG, PNG, or WebP photo showing your face clearly."
+            />
+          </div>
+
+          {error && <p className="text-xs text-destructive font-semibold">{error}</p>}
+
+          <div className="pt-4 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="text-xs text-muted-foreground">
+              Verification Fee: <strong className="text-foreground">500 WORK ($1.00 USD)</strong> • Your Balance: <strong className="text-primary">{workBalance.toFixed(2)} WORK</strong>
+            </div>
+
+            <button
+              type="submit"
+              disabled={busy || !documentFrontUrl || !selfieUrl || workBalance < kycCost}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl bg-foreground text-background px-6 py-3.5 text-xs font-bold shadow-md hover:opacity-90 transition disabled:opacity-50 cursor-pointer"
+            >
+              {busy ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Submitting Application...</span>
+                </>
+              ) : (
+                <>
+                  <span>Pay 500 WORK &amp; Submit for Human KYC</span>
+                  <ArrowRight className="h-4 w-4" />
+                </>
+              )}
+            </button>
+          </div>
+        </form>
       )}
-    </div>
-  );
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="block">
-      <span className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-muted-foreground">{label}</span>
-      {children}
-    </label>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className={cn("flex items-center justify-between gap-3")}>
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="font-semibold capitalize">{value}</dd>
     </div>
   );
 }

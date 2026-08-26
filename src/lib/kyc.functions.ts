@@ -1,32 +1,49 @@
 import { createServerFn } from "@tanstack/react-start";
+import {
+  getAttestation,
+  submitHumanKyc,
+  listAllKycSubmissions,
+  approveKycSubmission,
+  rejectKycSubmission,
+  type WalletAuth,
+} from "@/lib/kyc.server";
 
-type WalletAuthInput = { address: string; message: string; signature: `0x${string}` };
-
-export const getMyAttestation = createServerFn({ method: "POST" })
-  .inputValidator((data: { address: string }) => data)
+export const getMyAttestation = createServerFn({ method: "GET" })
+  .validator((d: { address: string }) => d)
   .handler(async ({ data }) => {
-    const { getAttestation } = await import("@/lib/kyc.server");
-    return getAttestation(data.address);
+    return await getAttestation(data.address);
   });
 
-export const issueKycAttestation = createServerFn({ method: "POST" })
-  .inputValidator(
-    (data: {
-      auth: WalletAuthInput;
-      provider: string;
+export const submitKycApplication = createServerFn({ method: "POST" })
+  .validator(
+    (d: {
+      auth: WalletAuth;
       fullName: string;
       country: string;
-      documentRef: string;
-    }) => data,
+      idType: string;
+      documentFrontUrl: string;
+      documentBackUrl?: string;
+      selfieUrl: string;
+      contactHandle?: string;
+    }) => d
   )
   .handler(async ({ data }) => {
-    const { issueAttestation } = await import("@/lib/kyc.server");
-    return issueAttestation(data);
+    return await submitHumanKyc(data);
   });
 
-export const revokeKycAttestation = createServerFn({ method: "POST" })
-  .inputValidator((data: { auth: WalletAuthInput }) => data)
+export const adminListKycQueue = createServerFn({ method: "GET" })
+  .handler(async () => {
+    return await listAllKycSubmissions();
+  });
+
+export const adminApproveKyc = createServerFn({ method: "POST" })
+  .validator((d: { id: string }) => d)
   .handler(async ({ data }) => {
-    const { revokeAttestation } = await import("@/lib/kyc.server");
-    return revokeAttestation(data.auth);
+    return await approveKycSubmission(data.id);
+  });
+
+export const adminRejectKyc = createServerFn({ method: "POST" })
+  .validator((d: { id: string; reason: string }) => d)
+  .handler(async ({ data }) => {
+    return await rejectKycSubmission(data.id, data.reason);
   });

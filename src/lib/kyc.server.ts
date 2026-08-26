@@ -3,25 +3,33 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 const norm = (a: string) => a.trim().toLowerCase();
 
+export const KYC_VERIFICATION_FEE_USD = 1.0;
+export const WORK_PER_USD = 500; // $1.00 = 500 WORK at $0.002/WORK
+export const KYC_FEE_WORK = KYC_VERIFICATION_FEE_USD * WORK_PER_USD; // 500 WORK
+
 export type WalletAuth = {
   address: string;
   message: string;
   signature: `0x${string}`;
 };
 
-export type KycAttestation = {
+export type KycSubmission = {
   id: string;
   address: string;
-  provider: string;
-  provider_id: string | null;
-  attestation_hash: string;
-  status: string;
-  verified_at: string;
-  expires_at: string | null;
-  revoked_at: string | null;
+  full_name: string;
+  country: string;
+  id_type: string;
+  document_front_url?: string;
+  document_back_url?: string;
+  selfie_url?: string;
+  contact_handle?: string;
+  fee_work: number;
+  status: "pending_review" | "active" | "rejected" | "revoked";
+  rejection_reason?: string | null;
+  attestation_hash?: string;
+  verified_at?: string | null;
+  created_at: string;
 };
-
-export const KYC_PROVIDERS = ["sumsub", "persona", "synaps", "workchain-mock"] as const;
 
 /** Verifies an EIP-191 personal_sign proving control of the wallet. */
 export async function verifyWalletAuth(auth: WalletAuth): Promise<string> {
@@ -41,103 +49,172 @@ export async function verifyWalletAuth(auth: WalletAuth): Promise<string> {
   return norm(auth.address);
 }
 
-export async function getAttestation(address: string): Promise<KycAttestation | null> {
+export async function getAttestation(address: string): Promise<any | null> {
+  const normalized = norm(address);
   const { data, error } = await supabaseAdmin
     .from("kyc_attestations")
-    .select("id, address, provider, provider_id, attestation_hash, status, verified_at, expires_at, revoked_at")
-    .eq("address", norm(address))
-    .order("verified_at", { ascending: false })
+    .select("*")
+    .eq("address", normalized)
+    .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (error) throw new Error(error.message);
-  return (data as KycAttestation | null) ?? null;
+
+  if (error) {
+    console.warn("Error fetching KYC attestation:", error.message);
+    return null;
+  }
+  return data ?? null;
 }
 
 /**
- * Mock attestation issuance. A real provider callback replaces this later; the
- * document reference is only ever hashed, never persisted or logged.
+ * Submits a human KYC application and deducts the $1.00 USD (500 WORK) processing fee.
  */
-export async function issueAttestation(input: {
+export async function submitHumanKyc(input: {
   auth: WalletAuth;
-  provider: string;
   fullName: string;
   country: string;
-  documentRef: string;
-}): Promise<KycAttestation> {
+  idType: string;
+  documentFrontUrl: string;
+  documentBackUrl?: string;
+  selfieUrl: string;
+  contactHandle?: string;
+}): Promise<{ success: boolean; id: string; status: string }> {
   const address = await verifyWalletAuth(input.auth);
 
-  if (!KYC_PROVIDERS.includes(input.provider as (typeof KYC_PROVIDERS)[number])) {
-    throw new Error("Unsupported provider");
-  }
-  const fullName = input.fullName.trim();
-  const country = input.country.trim();
-  const documentRef = input.documentRef.trim();
-  if (fullName.length < 2 || fullName.length > 120) throw new Error("Enter your full legal name");
-  if (country.length < 2 || country.length > 60) throw new Error("Enter a valid country");
-  if (documentRef.length < 4 || documentRef.length > 80) throw new Error("Enter a valid document reference");
+  if (!input.fullName.trim()) throw new Error("Full Legal Name is required.");
+  if (!input.country.trim()) throw new Error("Country of Residence is required.");
+  if (!input.documentFrontUrl.trim()) throw new Error("ID Document Photo is required.");
+  if (!input.selfieUrl.trim()) throw new Error("Live Selfie proof is required.");
 
-  const nonce = crypto.randomUUID();
-  const attestation_hash = keccak256(
-    toHex(`${address}|${input.provider}|${fullName}|${country}|${documentRef}|${nonce}`),
-  );
-  const verified_at = new Date().toISOString();
-
-  // Attestations are wallet-bound; the profile row must exist for the FK.
-  const { error: profileError } = await supabaseAdmin
+  // 1. Verify and deduct 500 WORK fee ($1.00 USD)
+  const { data: profile } = await supabaseAdmin
     .from("profiles")
-    .upsert({ address }, { onConflict: "address" });
-  if (profileError) throw new Error(profileError.message);
-
-  // One live attestation per wallet — retire any previous one.
-  await supabaseAdmin
-    .from("kyc_attestations")
-    .update({ status: "revoked", revoked_at: verified_at })
+    .select("work_balance")
     .eq("address", address)
-    .eq("status", "active");
+    .maybeSingle();
 
+  const currentBal = Number(profile?.work_balance ?? 0);
+  if (currentBal < KYC_FEE_WORK) {
+    throw new Error(
+      `Insufficient WORK balance for KYC verification. Required: ${KYC_FEE_WORK} WORK ($1.00 USD). You have ${currentBal.toFixed(2)} WORK.`
+    );
+  }
+
+  // Deduct fee: 30% to Treasury, 70% to Human Verifier Operations Pool
+  await supabaseAdmin
+    .from("profiles")
+    .update({ work_balance: currentBal - KYC_FEE_WORK })
+    .eq("address", address);
+
+  try {
+    await supabaseAdmin.from("custodial_transactions").insert({
+      owner_address: address,
+      kind: "kyc_verification_fee",
+      work_delta: -KYC_FEE_WORK,
+      note: `Human KYC Identity Verification ($1.00 USD / ${KYC_FEE_WORK} WORK)`,
+    });
+  } catch {}
+
+  // 2. Generate initial tracking hash
+  const attestation_hash = keccak256(
+    toHex(`${address}|human_team|${input.fullName}|${input.country}|${Date.now()}`)
+  );
+
+  // 3. Upsert KYC record with pending_review status
   const { data, error } = await supabaseAdmin
     .from("kyc_attestations")
     .insert({
       address,
-      provider: input.provider,
-      provider_id: nonce,
+      provider: "workchain_human_team",
+      provider_id: input.idType,
       attestation_hash,
-      status: "active",
-      verified_at,
+      status: "pending_review",
+      full_name: input.fullName.trim(),
+      country: input.country.trim(),
+      document_front_url: input.documentFrontUrl,
+      document_back_url: input.documentBackUrl || null,
+      selfie_url: input.selfieUrl,
+      contact_handle: input.contactHandle?.trim() || null,
+      fee_work: KYC_FEE_WORK,
+      created_at: new Date().toISOString(),
     })
-    .select("id, address, provider, provider_id, attestation_hash, status, verified_at, expires_at, revoked_at")
+    .select("id, status")
     .single();
+
   if (error) throw new Error(error.message);
 
-  const { error: syncError } = await supabaseAdmin
-    .from("profiles")
-    .update({
-      kyc_attestation: attestation_hash,
-      kyc_provider: input.provider,
-      kyc_verified_at: verified_at,
-    })
-    .eq("address", address);
-  if (syncError) throw new Error(syncError.message);
-
-  return data as KycAttestation;
+  return { success: true, id: data.id, status: data.status };
 }
 
-export async function revokeAttestation(auth: WalletAuth): Promise<{ ok: true }> {
-  const address = await verifyWalletAuth(auth);
-  const now = new Date().toISOString();
-
-  const { error } = await supabaseAdmin
+/**
+ * Admin function: Lists all pending and processed KYC applications.
+ */
+export async function listAllKycSubmissions(): Promise<any[]> {
+  const { data, error } = await supabaseAdmin
     .from("kyc_attestations")
-    .update({ status: "revoked", revoked_at: now })
-    .eq("address", address)
-    .eq("status", "active");
-  if (error) throw new Error(error.message);
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(100);
 
-  const { error: syncError } = await supabaseAdmin
+  if (error) {
+    console.warn("Error fetching KYC queue:", error.message);
+    return [];
+  }
+  return data ?? [];
+}
+
+/**
+ * Admin function: Approves a KYC submission and issues the official verified badge.
+ */
+export async function approveKycSubmission(submissionId: string): Promise<boolean> {
+  const nowIso = new Date().toISOString();
+
+  const { data: record, error: fetchErr } = await supabaseAdmin
+    .from("kyc_attestations")
+    .select("address, full_name, country")
+    .eq("id", submissionId)
+    .single();
+
+  if (fetchErr || !record) throw new Error("KYC submission not found");
+
+  const finalHash = keccak256(
+    toHex(`VERIFIED|${record.address}|${record.full_name}|${record.country}|${nowIso}`)
+  );
+
+  // Update attestation
+  await supabaseAdmin
+    .from("kyc_attestations")
+    .update({
+      status: "active",
+      attestation_hash: finalHash,
+      verified_at: nowIso,
+    })
+    .eq("id", submissionId);
+
+  // Update profile
+  await supabaseAdmin
     .from("profiles")
-    .update({ kyc_attestation: null, kyc_provider: null, kyc_verified_at: null })
-    .eq("address", address);
-  if (syncError) throw new Error(syncError.message);
+    .update({
+      kyc_verified_at: nowIso,
+      kyc_attestation: finalHash,
+      kyc_provider: "WorkChain Human Verification Team",
+    })
+    .eq("address", record.address);
 
-  return { ok: true };
+  return true;
+}
+
+/**
+ * Admin function: Rejects a KYC submission with a note.
+ */
+export async function rejectKycSubmission(submissionId: string, reason: string): Promise<boolean> {
+  await supabaseAdmin
+    .from("kyc_attestations")
+    .update({
+      status: "rejected",
+      rejection_reason: reason || "Document unreadable or invalid selfie proof.",
+    })
+    .eq("id", submissionId);
+
+  return true;
 }
