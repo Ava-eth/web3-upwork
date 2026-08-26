@@ -1,11 +1,13 @@
+import { recordReferral, getReferralStats, claimReferralRewards, type ReferralStats } from "@/lib/referrals";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { useState, useMemo } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState, useMemo, useEffect } from "react";
 import { useAccount } from "wagmi";
+import { toast } from "sonner";
 import {
   Search, Trophy, Shield, CheckCircle2, Clock, ArrowRight,
   Target, Activity, Compass, Award, Coins, Flame, UserCheck, Lock, RefreshCw,
-  LayoutGrid, List, ArrowUpRight, Zap, Globe, Briefcase, User
+  LayoutGrid, List, ArrowUpRight, Zap, Globe, Briefcase, User, Users, Share2, Copy, Check, Gift
 } from "lucide-react";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { UserConnectButton } from "@/components/wallet-error-modal";
@@ -29,11 +31,22 @@ export const Route = createFileRoute("/chainhub")({
   component: ChainHubQuestPage,
 });
 
-type MainTab = "my_quests" | "leaderboard";
+type MainTab = "my_quests" | "leaderboard" | "referrals";
 type ViewMode = "list" | "grid";
 
 function ChainHubQuestPage() {
   const { address } = useAccount();
+
+  // Capture ?ref= url query parameter
+  useEffect(() => {
+    if (typeof window !== "undefined" && address) {
+      const params = new URLSearchParams(window.location.search);
+      const refParam = params.get("ref");
+      if (refParam) {
+        recordReferral(address, refParam);
+      }
+    }
+  }, [address]);
   const [activeTab, setActiveTab] = useState<MainTab>("my_quests");
   const [viewMode, setViewMode] = useState<ViewMode>("list");
   const [searchQuery, setSearchQuery] = useState("");
@@ -513,7 +526,12 @@ function ChainHubQuestPage() {
           )}
 
           {/* VIEW TAB 2: LEADERBOARD */}
-          {activeTab === "leaderboard" && (
+                {/* Tab Content: Referrals & Growth Engine */}
+      {activeTab === "referrals" && (
+        <ChainHubReferralsTab address={address} wnsName={userProfile?.wns_domain} />
+      )}
+
+      {activeTab === "leaderboard" && (
             <div className="space-y-6">
               <div className="bg-white dark:bg-[#121620] p-6 sm:p-8 rounded-2xl border border-slate-200/80 dark:border-border/60 shadow-sm">
                 <h1 className="text-3xl font-black font-display uppercase tracking-tight text-foreground flex items-center gap-2">
@@ -574,5 +592,198 @@ function ChainHubQuestPage() {
 
       </div>
     </ResponsiveLayout>
+  );
+}
+
+
+function ChainHubReferralsTab({ address, wnsName }: { address?: string; wnsName?: string | null }) {
+  const [copied, setCopied] = useState(false);
+  const [claiming, setClaiming] = useState(false);
+  const qc = useQueryClient();
+
+  const { data: stats, isLoading } = useQuery({
+    queryKey: ["chainhub-referral-stats", address],
+    queryFn: () => getReferralStats(address),
+    enabled: !!address,
+    refetchInterval: 10_000,
+  });
+
+  const referralCode = wnsName || address || "";
+  const referralLink = typeof window !== "undefined"
+    ? `${window.location.origin}/chainhub?ref=${encodeURIComponent(referralCode)}`
+    : `https://workchain.website/chainhub?ref=${referralCode}`;
+
+  const copyToClipboard = () => {
+    if (typeof navigator !== "undefined") {
+      navigator.clipboard.writeText(referralLink);
+      setCopied(true);
+      toast.success("Referral link copied to clipboard!");
+      setTimeout(() => setCopied(false), 2500);
+    }
+  };
+
+  const shareOnX = () => {
+    const text = encodeURIComponent(`Join me on WorkChain L2 — The sovereign decentralized freelancing and bounties network! Complete quests and earn WORK tokens: ${referralLink}`);
+    window.open(`https://twitter.com/intent/tweet?text=${text}`, "_blank");
+  };
+
+  const shareOnTelegram = () => {
+    const text = encodeURIComponent(`Join me on WorkChain L2! Complete quests and earn WORK tokens: ${referralLink}`);
+    window.open(`https://t.me/share/url?url=${encodeURIComponent(referralLink)}&text=${text}`, "_blank");
+  };
+
+  const handleClaim = async () => {
+    if (!address) return;
+    setClaiming(true);
+    try {
+      const res = await claimReferralRewards(address);
+      toast.success(`Successfully claimed ${res.claimedAmount} WORK from the Distribution Contract pool!`);
+      qc.invalidateQueries({ queryKey: ["chainhub-referral-stats", address] });
+      qc.invalidateQueries({ queryKey: ["profile", address] });
+    } catch (e: any) {
+      toast.error(e?.message ?? "Failed to claim referral rewards");
+    } finally {
+      setClaiming(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Hero Card */}
+      <div className="rounded-3xl border border-primary/30 bg-gradient-to-br from-primary/10 via-card to-background p-6 sm:p-8 shadow-sm space-y-6">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="p-3 rounded-2xl bg-primary/20 text-primary border border-primary/30 shrink-0">
+              <Gift className="h-7 w-7" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="font-display font-black text-xl sm:text-2xl text-foreground">ChainHub Affiliate &amp; Referral Program</h2>
+                <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-[10px] font-bold text-emerald-600 uppercase">
+                  DC Pool Funded
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                Invite builders, clients, and freelancers. Earn <strong>50 WORK</strong> for every qualified user who joins and sets up their sovereign identity.
+              </p>
+            </div>
+          </div>
+
+          <button
+            onClick={handleClaim}
+            disabled={claiming || !stats || stats.claimableWork <= 0}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-bold text-xs shadow hover:opacity-95 transition disabled:opacity-40 disabled:cursor-not-allowed shrink-0 cursor-pointer"
+          >
+            {claiming ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Coins className="h-3.5 w-3.5" />}
+            <span>
+              {stats && stats.claimableWork > 0
+                ? `Claim ${stats.claimableWork} WORK Rewards`
+                : "No Claimable Rewards Yet"}
+            </span>
+          </button>
+        </div>
+
+        {/* Share Link Bar */}
+        <div className="p-4 rounded-2xl bg-card border border-border space-y-3">
+          <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center justify-between">
+            <span>Your Sovereign Referral Link</span>
+            {wnsName && <span className="text-emerald-500 font-mono">Mapped to {wnsName}</span>}
+          </label>
+
+          <div className="flex flex-col sm:flex-row items-center gap-2">
+            <div className="w-full flex-1 rounded-xl border border-border bg-muted/50 px-3.5 py-2.5 font-mono text-xs text-foreground truncate select-all">
+              {referralLink}
+            </div>
+
+            <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+              <button
+                onClick={copyToClipboard}
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-foreground text-background font-bold text-xs hover:bg-primary hover:text-primary-foreground transition shadow-sm cursor-pointer"
+              >
+                {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                <span>{copied ? "Copied!" : "Copy Link"}</span>
+              </button>
+
+              <button
+                onClick={shareOnX}
+                className="p-2.5 rounded-xl border border-border hover:bg-muted text-foreground transition cursor-pointer"
+                title="Share on X (Twitter)"
+              >
+                <Share2 className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Stats Grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-border/60">
+          <div className="p-3.5 rounded-xl bg-card border border-border space-y-1">
+            <span className="text-[10px] uppercase font-bold text-muted-foreground">Total Referees</span>
+            <div className="text-base sm:text-xl font-mono font-black text-foreground flex items-center gap-1.5">
+              <Users className="h-4 w-4 text-primary" />
+              <span>{stats?.totalInvited ?? 0}</span>
+            </div>
+            <p className="text-[10px] text-muted-foreground">Registered via your link</p>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-card border border-border space-y-1">
+            <span className="text-[10px] uppercase font-bold text-muted-foreground">Qualified</span>
+            <div className="text-base sm:text-xl font-mono font-black text-emerald-600 flex items-center gap-1.5">
+              <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+              <span>{stats?.qualifiedCount ?? 0}</span>
+            </div>
+            <p className="text-[10px] text-muted-foreground">Earned 50 WORK each</p>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-card border border-border space-y-1">
+            <span className="text-[10px] uppercase font-bold text-muted-foreground">Total Earned</span>
+            <div className="text-base sm:text-xl font-mono font-black text-primary">
+              {(stats?.totalEarnedWork ?? 0).toLocaleString()} WORK
+            </div>
+            <p className="text-[10px] text-muted-foreground">From referral engine</p>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-card border border-emerald-500/30 bg-emerald-500/5 space-y-1">
+            <span className="text-[10px] uppercase font-bold text-emerald-600">Claimable Pool</span>
+            <div className="text-base sm:text-xl font-mono font-black text-emerald-600">
+              {(stats?.claimableWork ?? 0).toLocaleString()} WORK
+            </div>
+            <p className="text-[10px] text-muted-foreground">Ready to withdraw to L2</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Referees List */}
+      <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
+        <h3 className="font-bold text-sm text-foreground flex items-center gap-2">
+          <Users className="h-4 w-4 text-primary" /> Your Referred Network ({stats?.referees?.length ?? 0})
+        </h3>
+
+        {(!stats || stats.referees.length === 0) ? (
+          <div className="py-8 text-center text-xs text-muted-foreground space-y-1">
+            <Users className="h-8 w-8 text-muted-foreground/50 mx-auto mb-2" />
+            <p className="font-semibold text-foreground">No referees yet</p>
+            <p>Share your link above with friends and colleagues to start earning WORK rewards!</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-border">
+            {stats.referees.map((r, idx) => (
+              <div key={idx} className="py-3 flex items-center justify-between gap-3 text-xs">
+                <div>
+                  <div className="font-mono font-bold text-foreground">{shortAddress(r.address)}</div>
+                  <div className="text-[10px] text-muted-foreground">{new Date(r.timestamp).toLocaleString()}</div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 font-bold text-[10px]">
+                    +{r.rewardEarned} WORK
+                  </span>
+                  <span className="font-medium text-muted-foreground text-[11px]">{r.qualificationStep}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
