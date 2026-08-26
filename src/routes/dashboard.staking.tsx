@@ -83,12 +83,24 @@ function StakingPage() {
     }
   };
 
-  if (isLoading || !position) {
+  const defaultPosition: StakePosition = {
+    balance: 0,
+    staked: 0,
+    unstaking: 0,
+    claimable: 0,
+    unbondingPositions: [],
+    pending: [],
+    events: [],
+  };
+
+  const pos = position || defaultPosition;
+
+  if (isLoading && !pos) {
     return <div className="h-64 rounded-2xl border border-border bg-card animate-pulse" />;
   }
 
-  const { current, next } = tierForStake(position.staked);
-  const progress = next ? Math.min(100, (position.staked / next.threshold) * 100) : 100;
+  const { current, next } = tierForStake(pos.staked);
+  const progress = next ? Math.min(100, (pos.staked / next.threshold) * 100) : 100;
 
   return (
     <div className="space-y-6">
@@ -130,10 +142,10 @@ function StakingPage() {
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <StatCard icon={<Wallet className="h-4 w-4" />} label="Liquid WORK" value={formatWork(position.balance)} />
-        <StatCard icon={<Lock className="h-4 w-4" />} label="Staked" value={formatWork(position.staked)} />
-        <StatCard icon={<Timer className="h-4 w-4" />} label="Unbonding" value={formatWork(position.unstaking)} />
-        <StatCard icon={<Coins className="h-4 w-4" />} label="Claimable Unbonded" value={formatWork(position.claimable)} />
+        <StatCard icon={<Wallet className="h-4 w-4" />} label="Liquid WORK" value={formatWork(pos.balance)} />
+        <StatCard icon={<Lock className="h-4 w-4" />} label="Staked" value={formatWork(pos.staked)} />
+        <StatCard icon={<Timer className="h-4 w-4" />} label="Unbonding" value={formatWork(pos.unstaking)} />
+        <StatCard icon={<Coins className="h-4 w-4" />} label="Claimable Unbonded" value={formatWork(pos.claimable)} />
       </div>
 
       {/* DC Contract Staker Yield & Fee Share Pool */}
@@ -217,7 +229,7 @@ function StakingPage() {
             <span className="font-bold">{current ? current.name : "No tier yet"}</span>
           </div>
           <span className="text-xs text-muted-foreground">
-            {next ? `${formatWork(next.threshold - position.staked)} to ${next.name}` : "Top tier reached"}
+            {next ? `${formatWork(next.threshold - pos.staked)} to ${next.name}` : "Top tier reached"}
           </span>
         </div>
         <div className="mt-3 h-2 rounded-full bg-muted overflow-hidden">
@@ -225,7 +237,7 @@ function StakingPage() {
         </div>
         <div className="mt-4 grid sm:grid-cols-3 gap-3">
           {STAKING_TIERS.map((t) => {
-            const unlocked = position.staked >= t.threshold;
+            const unlocked = pos.staked >= t.threshold;
             return (
               <div key={t.key} className={`rounded-xl border p-3 ${unlocked ? "border-primary bg-primary/5" : "border-border"}`}>
                 <div className="text-sm font-bold">{t.name}</div>
@@ -261,7 +273,7 @@ function StakingPage() {
               className="flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm font-semibold outline-none focus:border-primary"
             />
             <button
-              disabled={busy || !stakeAmount || Number(stakeAmount) < MIN_STAKE || Number(stakeAmount) > position.balance}
+              disabled={busy || !stakeAmount || Number(stakeAmount) < MIN_STAKE || Number(stakeAmount) > pos.balance}
               onClick={() => run(() => stakeWork(address!, Number(stakeAmount)), `Staked ${stakeAmount} WORK`)}
               className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50 transition"
             >
@@ -269,9 +281,9 @@ function StakingPage() {
             </button>
           </div>
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>Available: {formatWork(position.balance)}</span>
+            <span>Available: {formatWork(pos.balance)}</span>
             <button
-              onClick={() => setStakeAmount(String(Math.floor(position.balance)))}
+              onClick={() => setStakeAmount(String(Math.floor(pos.balance)))}
               className="font-bold text-primary hover:underline"
             >
               Max
@@ -298,7 +310,7 @@ function StakingPage() {
               className="flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm font-semibold outline-none focus:border-primary"
             />
             <button
-              disabled={busy || !unstakeAmount || Number(unstakeAmount) <= 0 || Number(unstakeAmount) > position.staked}
+              disabled={busy || !unstakeAmount || Number(unstakeAmount) <= 0 || Number(unstakeAmount) > pos.staked}
               onClick={() => run(() => requestUnstake(address!, Number(unstakeAmount)), `Unstake requested for ${unstakeAmount} WORK`)}
               className="rounded-xl border border-border bg-card px-4 py-2 text-xs font-bold hover:bg-muted disabled:opacity-50 transition"
             >
@@ -306,9 +318,9 @@ function StakingPage() {
             </button>
           </div>
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>Staked: {formatWork(position.staked)}</span>
+            <span>Staked: {formatWork(pos.staked)}</span>
             <button
-              onClick={() => setUnstakeAmount(String(Math.floor(position.staked)))}
+              onClick={() => setUnstakeAmount(String(Math.floor(pos.staked)))}
               className="font-bold text-primary hover:underline"
             >
               Max
@@ -317,11 +329,11 @@ function StakingPage() {
         </div>
       </div>
 
-      {(position as any).unbondingPositions.length > 0 && (
+      {(pos.unbondingPositions || []).length > 0 && (
         <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
-          <h2 className="font-bold text-sm">Unbonding positions ({(position as any).unbondingPositions.length})</h2>
+          <h2 className="font-bold text-sm">Unbonding positions ({(pos.unbondingPositions || []).length})</h2>
           <div className="divide-y divide-border">
-            {(position as any).unbondingPositions.map( (p: any) =>  {
+            {(pos.unbondingPositions || []).map( (p: any) =>  {
               const ready = Date.now() >= p.unlocksAt;
               return (
                 <div key={p.id} className="py-3 flex items-center justify-between gap-3 text-xs flex-wrap">
@@ -356,17 +368,17 @@ function StakingPage() {
         </div>
       )}
 
-      {position.events.length > 0 && (
+      {pos.events.length > 0 && (
         <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
           <div className="flex items-center gap-2">
             <History className="h-4 w-4 text-primary" />
             <h2 className="font-bold text-sm">Staking history</h2>
           </div>
           <div className="divide-y divide-border text-xs">
-            {position.events.slice(0, 10).map((ev: StakeEvent) => (
+            {pos.events.slice(0, 10).map((ev: StakeEvent) => (
               <div key={ev.id} className="py-2.5 flex items-center justify-between gap-3">
                 <div>
-                  <span className="font-semibold capitalize">{ (ev as any).kind .replace("_", " ")}</span>
+                  <span className="font-semibold capitalize">{((ev.action || (ev as any).kind || "stake").toString()).replace("_", " ")}</span>
                   <span className="ml-2 text-muted-foreground">{new Date( (ev as any).timestamp ).toLocaleString()}</span>
                 </div>
                 <span className="font-mono font-bold">{formatWork(ev.amount)}</span>
