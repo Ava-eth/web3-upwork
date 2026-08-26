@@ -17,7 +17,7 @@ export interface StakerYieldInfo {
 
 /** Fetch live native WORK balance of the Distribution Contract */
 export async function getDistributionContractBalance(): Promise<string> {
-  if (!DISTRIBUTION_CONTRACT_ADDRESS || DISTRIBUTION_CONTRACT_ADDRESS === "0x0000000000000000000000000000000000000000") {
+  if (!DISTRIBUTION_CONTRACT_ADDRESS ||  (DISTRIBUTION_CONTRACT_ADDRESS as string) === "0x0000000000000000000000000000000000000000" ) {
     return "0.00";
   }
   try {
@@ -192,7 +192,7 @@ export async function claimStakerYield(stakerAddress: string) {
   // Record the claim in Supabase
   await supabase.from("staker_yield_claims" as any).insert({
     staker_address: stakerAddress.toLowerCase(),
-    (amount_work as any): claimAmount,
+    amount_work: claimAmount as any,
     claim_id: claimId,
     created_at: new Date().toISOString(),
   });

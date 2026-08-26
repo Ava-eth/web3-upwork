@@ -28,7 +28,7 @@ export function generateQuestBadgeMetadata(questTitle: string, badgeName: string
 
 /** Check if Quest NFT Collection is deployed on-chain */
 export async function getQuestBadgeCollectionAddress(questId: string): Promise<string | null> {
-  if (!QUEST_BADGE_FACTORY_ADDRESS || QUEST_BADGE_FACTORY_ADDRESS === "0x0000000000000000000000000000000000000000") {
+  if (!QUEST_BADGE_FACTORY_ADDRESS ||  (QUEST_BADGE_FACTORY_ADDRESS as string) === "0x0000000000000000000000000000000000000000" ) {
     return null;
   }
   try {
