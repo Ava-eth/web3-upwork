@@ -209,7 +209,7 @@ function JobDetailPage() {
             </div>
             <div className="text-right flex flex-col items-end gap-3">
               <div>
-                <div className="text-3xl font-black">${Number(job.budget_usdc).toLocaleString()}</div>
+                <div className="text-3xl font-black">{Number(job.budget_usdc).toLocaleString()} WORK</div>
                 <div className="text-xs text-muted-foreground">USDC budget</div>
               </div>
               {!isOwner && job.status === "open" && (
@@ -275,7 +275,7 @@ function JobDetailPage() {
                   </div>
                   <div className="text-right">
                     <div className="text-sm font-black text-foreground">${Number(p.bid_usdc).toLocaleString()}</div>
-                    <div className="text-[10px] text-muted-foreground">Fixed Job Price (${Number(job.budget_usdc).toLocaleString()})</div>
+                    <div className="text-[10px] text-muted-foreground">Fixed Job Price ({Number(job.budget_usdc).toLocaleString()} WORK)</div>
                   </div>
                 </div>
                 <p className="text-sm text-muted-foreground whitespace-pre-wrap">{p.message}</p>
@@ -289,7 +289,7 @@ function JobDetailPage() {
                       💬 Interview Candidate
                     </Link>
                     <span className="text-muted-foreground text-[11px]">
-                      (Fixed price: ${Number(job.budget_usdc).toLocaleString()} USDC)
+                      (Fixed price: {Number(job.budget_usdc).toLocaleString()} WORK USDC)
                     </span>
                   </div>
                 )}

@@ -172,7 +172,7 @@ function JobApplyPage() {
               </div>
             </div>
             <div className="text-right shrink-0">
-              <div className="text-2xl font-black text-foreground">${Number(job.budget_usdc).toLocaleString()}</div>
+              <div className="text-2xl font-black text-foreground">{Number(job.budget_usdc).toLocaleString()} WORK</div>
               <div className="text-[10px] text-muted-foreground uppercase font-bold">Fixed Budget</div>
             </div>
           </div>
@@ -204,7 +204,7 @@ function JobApplyPage() {
               step="1"
               value={bid}
               onChange={(e) => setBid(e.target.value)}
-              placeholder={`Default: $${Number(job.budget_usdc).toLocaleString()}`}
+              placeholder={`Default: ${Number(job.budget_usdc).toLocaleString()} WORK`}
               className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm font-semibold outline-none focus:border-primary"
             />
           </div>
