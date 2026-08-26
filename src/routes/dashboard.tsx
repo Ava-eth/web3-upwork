@@ -1,5 +1,6 @@
-import { ProfileSetupGate } from "@/components/profile-setup-gate";
 import { VerifiedBadge } from "@/components/verified-badge";
+import { KycModal } from "@/components/kyc-modal";
+import { ProfileSetupGate } from "@/components/profile-setup-gate";
 import { createFileRoute, Link, Outlet, useRouterState, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -7,7 +8,7 @@ import { useAccount } from "wagmi";
 import {
   LayoutDashboard, User, Briefcase, FileText, Star, BadgeCheck,
   Building2, Crown, ChevronDown, Check, Trophy, Gavel, Coins, EyeOff, Wallet, MessageSquare, AtSign,
-  Settings, LogOut, Search, Compass, ChevronRight, Moon, Sun, Menu, X
+  Settings, LogOut, Search, Compass, ChevronRight, Moon, Sun, Menu, X, ShieldCheck
 } from "lucide-react";
 
 import { ResponsiveLayout } from "@/components/responsive-layout";
@@ -48,7 +49,6 @@ function DashboardLayout() {
     enabled: !!address,
   });
 
-  // Get the preferred WNS label
   const wnsLabel = getPreferredWnsLabel();
   const wnsName = wnsLabel ? fullName(wnsLabel) : profile?.wns_domain || null;
 
@@ -134,7 +134,6 @@ function DashboardLayout() {
         )}
 
         <div className="grid lg:grid-cols-[280px_1fr] gap-6 lg:gap-8">
-          {/* Desktop Mockup-Styled Bright Sidebar */}
           <aside className="hidden lg:block lg:sticky lg:top-24 h-max">
             <DashboardSidebar
               address={address}
@@ -182,10 +181,16 @@ function DashboardSidebar({
 }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
+  const [showKycModal, setShowKycModal] = useState(false);
 
   const displayName = wnsName || profile?.display_name || shortAddress(address);
   const avatarUrl = profile?.avatar_url;
   const proThreshold = getProStakeThreshold();
+
+  const hasDomain = Boolean(wnsName || profile?.wns_domain);
+  const hasStaking = (profile?.work_staked ?? 0) >= 50;
+  const hasKyc = Boolean(profile?.kyc_verified_at || profile?.kyc_attestation);
+  const isTrulyVerified = Boolean(hasDomain && hasStaking && hasKyc);
 
   const items = [
     { to: "/dashboard", label: "Dashboard", icon: <LayoutDashboard className="h-4.5 w-4.5" />, show: true },
@@ -203,17 +208,13 @@ function DashboardSidebar({
 
   return (
     <div className="rounded-3xl border border-border bg-card text-card-foreground p-5 shadow-sm space-y-6">
-      {/* Bold Banner Logo */}
+      {/* Banner Logo */}
       <div className="px-2 pt-1 pb-1">
         <img src="/workchain-logo.png" alt="WorkChain" className="h-10 sm:h-12 w-auto max-w-[240px] object-contain dark:invert" />
       </div>
 
-      {/* User Profile Card (Clickable to Edit Profile) */}
-      <Link
-        to="/dashboard/profile"
-        onClick={() => onCloseMobile?.()}
-        className="group rounded-2xl border border-border bg-muted/40 p-3.5 flex items-center justify-between hover:border-primary/40 hover:bg-muted/70 transition"
-      >
+      {/* User Profile Card */}
+      <div className="rounded-2xl border border-border bg-muted/40 p-3.5 flex items-center justify-between">
         <div className="flex items-center gap-3 min-w-0">
           <div className="relative shrink-0">
             {avatarUrl ? (
@@ -229,16 +230,32 @@ function DashboardSidebar({
           <div className="min-w-0">
             <div className="flex items-center gap-1">
               <span className="font-bold text-xs text-foreground truncate">{displayName}</span>
-              <BadgeCheck className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+              {isTrulyVerified && <BadgeCheck className="h-3.5 w-3.5 text-emerald-500 shrink-0" />}
             </div>
-            <span className="text-[10px] text-muted-foreground block truncate">
-              {ctx === "freelancer" ? "Verified Freelancer" : "Verified Client"}
-            </span>
+            {isTrulyVerified ? (
+              <span className="text-[10px] font-bold text-emerald-600 block truncate">
+                {ctx === "freelancer" ? "Verified Freelancer" : "Verified Organisation"}
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowKycModal(true)}
+                className="text-[10px] text-amber-500 hover:underline flex items-center gap-1 font-semibold text-left truncate cursor-pointer"
+              >
+                <span>Unverified {ctx === "freelancer" ? "Freelancer" : "Client"}</span>
+                <span className="text-[9px] px-1 py-0.2 rounded bg-amber-500/10 border border-amber-500/30">Verify KYC →</span>
+              </button>
+            )}
           </div>
         </div>
 
-        <Settings className="h-4 w-4 text-muted-foreground group-hover:rotate-45 transition-transform shrink-0" />
-      </Link>
+        <Link to="/dashboard/profile" onClick={() => onCloseMobile?.()} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground">
+          <Settings className="h-4 w-4" />
+        </Link>
+      </div>
+
+      {/* KYC Modal */}
+      <KycModal isOpen={showKycModal} onClose={() => setShowKycModal(false)} address={address} />
 
       {/* Navigation List */}
       <nav className="space-y-1">

@@ -1,15 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
-import { Plus, Sparkles, Clock, Bookmark, Search, Briefcase, Users, Building2, RefreshCw } from "lucide-react";
+import { useMemo, useState, useEffect } from "react";
+import { Plus, Sparkles, Clock, Bookmark, Search, Briefcase, Users, Building2, RefreshCw, AlertTriangle } from "lucide-react";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { ResponsiveJobCard } from "@/components/responsive-job-card";
 import { JobFilters, type FilterState } from "@/components/job-filters";
-import { listJobs, searchTalent, searchClients } from "@/lib/marketplace";
+import { listJobs } from "@/lib/marketplace";
 import type { ExtendedJob } from "@/lib/extended-types";
-import { useAccountRole } from "@/hooks/use-account-role";
 
-type SubTab = "most_recent" | "best_matches" | "saved";
+type SubTab = "most_recent" | "best_matches";
 
 export const Route = createFileRoute("/jobs")({
   head: () => ({
@@ -19,11 +18,31 @@ export const Route = createFileRoute("/jobs")({
     ],
   }),
   component: JobsPage,
+  errorComponent: ({ error }) => (
+    <ResponsiveLayout>
+      <div className="mx-auto max-w-2xl px-4 py-20 text-center space-y-4">
+        <AlertTriangle className="h-10 w-10 text-amber-500 mx-auto" />
+        <h2 className="font-display font-black text-2xl text-foreground">Find Work Page</h2>
+        <p className="text-sm text-muted-foreground">Unable to load job listings right now. Please try again.</p>
+        <button
+          onClick={() => window.location.reload()}
+          className="px-4 py-2 rounded-xl bg-primary text-primary-foreground font-bold text-xs"
+        >
+          Refresh Page
+        </button>
+      </div>
+    </ResponsiveLayout>
+  ),
 });
 
 function JobsPage() {
-  const role = useAccountRole();
   const [subTab, setSubTab] = useState<SubTab>("most_recent");
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const [filters, setFilters] = useState<FilterState>({
     search: "",
     categories: [],
@@ -35,17 +54,18 @@ function JobsPage() {
     escrowOnly: false,
   });
 
-  const { data: jobs = [], isLoading, error, refetch } = useQuery({
+  const { data: jobs = [], isLoading, refetch } = useQuery({
     queryKey: ["jobs"],
     queryFn: async () => {
       try {
         const res = await listJobs();
         return Array.isArray(res) ? res : [];
-      } catch (e) {
-        console.error("Failed to list jobs:", e);
+      } catch (err) {
+        console.error("Failed to load jobs list:", err);
         return [];
       }
     },
+    staleTime: 10_000,
   });
 
   const filtered = useMemo(() => {
@@ -128,7 +148,7 @@ function JobsPage() {
           {/* Right: Job Feed with Sub-Tabs */}
           <div className="space-y-4">
             
-            {/* Feed Tabs: Most Recent, Best Matches, Saved */}
+            {/* Feed Tabs: Most Recent, Best Matches */}
             <div className="flex items-center justify-between border-b border-border pb-2 text-sm font-bold">
               <div className="flex items-center gap-4">
                 <button
@@ -179,7 +199,7 @@ function JobsPage() {
                 </p>
                 <button
                   onClick={() => refetch()}
-                  className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-card text-xs font-semibold hover:bg-muted"
+                  className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-card text-xs font-semibold hover:bg-muted cursor-pointer"
                 >
                   <RefreshCw className="h-3.5 w-3.5" /> Refresh List
                 </button>
