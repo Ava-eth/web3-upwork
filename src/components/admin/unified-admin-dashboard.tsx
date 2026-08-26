@@ -1,3 +1,4 @@
+import { getAdminBondBounds, updateAdminBondBounds, type BondProtocolSettings } from "@/lib/apply-fees";
 import { useState, useEffect } from "react";
 import { useAccount, useWriteContract, useSwitchChain, useSendTransaction } from "wagmi";
 import { formatEther, parseEther, isAddress, getAddress, type Address } from "viem";
@@ -995,6 +996,27 @@ function ChainStatusTab() {
 
 // ==================== MARKETPLACE TAB ====================
 function MarketplaceTab({ stats }: { stats: DashboardStats }) {
+  const [bondSettings, setBondSettings] = useState<BondProtocolSettings>({ minBondUsd: 0.01, maxBondUsd: 5.0, workPriceUsd: 0.002 });
+  const [savingBond, setSavingBond] = useState(false);
+
+  useEffect(() => {
+    getAdminBondBounds().then(setBondSettings);
+  }, []);
+
+  const handleSaveBondSettings = async () => {
+    if (bondSettings.minBondUsd < 0 || bondSettings.maxBondUsd <= bondSettings.minBondUsd) {
+      return toast.error("Invalid bond bounds: Min must be positive and less than Max.");
+    }
+    setSavingBond(true);
+    try {
+      await updateAdminBondBounds(bondSettings);
+      toast.success("Application bond bounds & WORK price oracle updated!");
+    } catch (err: any) {
+      toast.error(err?.message ?? "Failed to save bond bounds");
+    } finally {
+      setSavingBond(false);
+    }
+  };
   const [searchTerm, setSearchTerm] = useState("");
 
   return (

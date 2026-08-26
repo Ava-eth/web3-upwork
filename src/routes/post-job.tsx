@@ -366,11 +366,12 @@ function PostJobPage() {
                   step="0.01"
                   value={bondUsd}
                   onChange={(e) => setBondUsd(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+                  className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm font-bold outline-none focus:border-primary"
                 />
                 <p className="mt-1 text-xs text-muted-foreground">
-                  ${BOND_USD_MIN.toFixed(2)} – ${BOND_USD_MAX.toFixed(2)}, charged in WORK at the oracle rate.
+                  ${BOND_USD_MIN.toFixed(2)} – ${BOND_USD_MAX.toFixed(2)} USD (≈ {((Number(bondUsd) || 0.5) / 0.002).toLocaleString()} WORK).
                 </p>
+                <span className="text-[10px] text-primary font-bold">50% Burned • 50% to Stakers</span>
               </div>
 
               <div>

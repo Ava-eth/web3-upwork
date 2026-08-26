@@ -2,36 +2,110 @@
  * Pay-to-apply economics — WorkChain master document §7.2, §7.8, §7.9, §2.2.
  *
  * - The application bond is set by the client per job, bounded to
- *   $0.01–$5.00 USD-equivalent and converted to WORK at the planning price.
+ *   admin-configured min/max USD-equivalent (default $0.01–$5.00) and converted
+ *   to WORK at the live oracle price (default $0.002).
  * - The bond is NEVER refundable. It is split 50% burned / 50% redistributed
  *   to stakers.
  * - Staking does not discount or waive the bond. The 2,000 WORK tier is a
  *   "WORK Refund": the staker's pro-rata share of the burned half is credited
- *   back to them from the redistribution pool.
- * - Gas is natively metered on WorkChain. What we show is an estimate targeted
- *   at a stable USD cost per action, not an app-level surcharge.
+ *   back to them as a rebate, ensuring authentic commitment signal.
  */
 
+import { supabase } from "@/integrations/supabase/client";
 import {
-  BOND_USD_MAX,
-  BOND_USD_MIN,
+  BOND_USD_MAX as DEFAULT_BOND_MAX,
+  BOND_USD_MIN as DEFAULT_BOND_MIN,
   BOND_BURN_SHARE,
   BOND_STAKER_SHARE,
-  PLANNING_PRICE,
+  PLANNING_PRICE as DEFAULT_PLANNING_PRICE,
 } from "@/lib/chain-parameters";
+
+export const BOND_MIN_KEY = "workchain.bond_usd_min";
+export const BOND_MAX_KEY = "workchain.bond_usd_max";
+export const WORK_PRICE_KEY = "workchain.work_price_usd";
+
+export interface BondProtocolSettings {
+  minBondUsd: number;
+  maxBondUsd: number;
+  workPriceUsd: number;
+}
+
+/** Get dynamic admin-configured bond bounds and live WORK price */
+export async function getAdminBondBounds(): Promise<BondProtocolSettings> {
+  let minBondUsd = DEFAULT_BOND_MIN;
+  let maxBondUsd = DEFAULT_BOND_MAX;
+  let workPriceUsd = DEFAULT_PLANNING_PRICE;
+
+  if (typeof window !== "undefined") {
+    const cachedMin = window.localStorage.getItem(BOND_MIN_KEY);
+    const cachedMax = window.localStorage.getItem(BOND_MAX_KEY);
+    const cachedPrice = window.localStorage.getItem(WORK_PRICE_KEY);
+    if (cachedMin && !isNaN(Number(cachedMin))) minBondUsd = Number(cachedMin);
+    if (cachedMax && !isNaN(Number(cachedMax))) maxBondUsd = Number(cachedMax);
+    if (cachedPrice && !isNaN(Number(cachedPrice))) workPriceUsd = Number(cachedPrice);
+  }
+
+  try {
+    const { data } = await (supabase as any)
+      .from("platform_staking_settings")
+      .select("key, value")
+      .in("key", ["bond_usd_min", "bond_usd_max", "work_price_usd"]);
+
+    if (data && data.length > 0) {
+      data.forEach((row: { key: string; value: number }) => {
+        if (row.key === "bond_usd_min") minBondUsd = Number(row.value);
+        if (row.key === "bond_usd_max") maxBondUsd = Number(row.value);
+        if (row.key === "work_price_usd") workPriceUsd = Number(row.value);
+      });
+    }
+  } catch {}
+
+  return { minBondUsd, maxBondUsd, workPriceUsd };
+}
+
+/** Save dynamic admin-configured bond bounds (Admin Only) */
+export async function updateAdminBondBounds(settings: Partial<BondProtocolSettings>): Promise<void> {
+  if (typeof window !== "undefined") {
+    if (settings.minBondUsd !== undefined) window.localStorage.setItem(BOND_MIN_KEY, String(settings.minBondUsd));
+    if (settings.maxBondUsd !== undefined) window.localStorage.setItem(BOND_MAX_KEY, String(settings.maxBondUsd));
+    if (settings.workPriceUsd !== undefined) window.localStorage.setItem(WORK_PRICE_KEY, String(settings.workPriceUsd));
+  }
+
+  const updates = [
+    settings.minBondUsd !== undefined ? { key: "bond_usd_min", value: settings.minBondUsd } : null,
+    settings.maxBondUsd !== undefined ? { key: "bond_usd_max", value: settings.maxBondUsd } : null,
+    settings.workPriceUsd !== undefined ? { key: "work_price_usd", value: settings.workPriceUsd } : null,
+  ].filter(Boolean);
+
+  for (const item of updates) {
+    if (item) {
+      await (supabase as any).from("platform_staking_settings").upsert({
+        key: item.key,
+        value: item.value,
+        updated_at: new Date().toISOString(),
+      });
+    }
+  }
+
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("workchain:admin-refresh"));
+    window.dispatchEvent(new Event("workchain:bond-bounds-updated"));
+  }
+}
 
 /** Target USD cost of one metered transaction. */
 export const TARGET_ACTION_GAS_USD = 0.001;
-
-/** Estimated gas for one action, expressed in WORK at the planning price. */
-export const ESTIMATED_GAS_WORK = TARGET_ACTION_GAS_USD / PLANNING_PRICE;
 
 /** Default bond a client gets when they don't set one. */
 export const DEFAULT_BOND_USD = 0.5;
 
 /** §7.9 — free-mode listings pay a flat WORK fee per job posted. */
 export const POSTING_FEE_USD = 1;
-export const POSTING_FEE_WORK = POSTING_FEE_USD / PLANNING_PRICE;
+export const POSTING_FEE_WORK = POSTING_FEE_USD / DEFAULT_PLANNING_PRICE;
+
+/** Estimated gas for one action, expressed in WORK at the planning price. */
+export const ESTIMATED_GAS_WORK = TARGET_ACTION_GAS_USD / DEFAULT_PLANNING_PRICE;
+
 
 /** Staking tier that credits back the staker share of the burned half. */
 export const WORK_REFUND_STAKE = 2000;
@@ -43,54 +117,65 @@ export type ApplyTier = "free" | "verified" | "refund" | "premium";
 export type ApplyCost = {
   tier: ApplyTier;
   label: string;
-  /** Bond in USD equivalent, as set by the client on the job. */
   bondUsd: number;
-  /** Bond in WORK at the planning price. Always charged in full. */
+  workPriceUsd: number;
   fee: number;
-  /** Half of the bond that is burned. */
   burned: number;
-  /** Half of the bond redistributed to stakers. */
   toStakers: number;
-  /** WORK Refund credit — staker's share of the burned half, 2,000+ only. */
   rebate: number;
-  /** Estimated metered gas, in WORK. */
+  netCost: number;
   gas: number;
-  /** Bond + estimated gas. */
   total: number;
-  /** Always false: bonds are non-refundable by protocol rule. */
   refundable: false;
+  hasRefundTier: boolean;
   note: string;
 };
 
-export function clampBondUsd(value: number): number {
+export function clampBondUsd(value: number, minUsd = DEFAULT_BOND_MIN, maxUsd = DEFAULT_BOND_MAX): number {
   if (!Number.isFinite(value)) return DEFAULT_BOND_USD;
-  return Math.min(Math.max(value, BOND_USD_MIN), BOND_USD_MAX);
+  return Math.min(Math.max(value, minUsd), maxUsd);
 }
 
-export function bondUsdToWork(bondUsd: number): number {
-  return clampBondUsd(bondUsd) / PLANNING_PRICE;
+export function bondUsdToWork(bondUsd: number, workPriceUsd = DEFAULT_PLANNING_PRICE): number {
+  const safePrice = workPriceUsd > 0 ? workPriceUsd : DEFAULT_PLANNING_PRICE;
+  return clampBondUsd(bondUsd) / safePrice;
 }
 
 export function computeApplyCost(input: {
   bondUsd?: number;
   isPremium?: boolean;
   staked?: number;
+  workPriceUsd?: number;
+  minBondUsd?: number;
+  maxBondUsd?: number;
 }): ApplyCost {
   const staked = Number(input.staked ?? 0);
-  const bondUsd = clampBondUsd(Number(input.bondUsd ?? DEFAULT_BOND_USD));
-  const fee = bondUsdToWork(bondUsd);
+  const minUsd = input.minBondUsd ?? DEFAULT_BOND_MIN;
+  const maxUsd = input.maxBondUsd ?? DEFAULT_BOND_MAX;
+  const workPriceUsd = (input.workPriceUsd && input.workPriceUsd > 0) ? input.workPriceUsd : DEFAULT_PLANNING_PRICE;
+
+  const bondUsd = clampBondUsd(Number(input.bondUsd ?? DEFAULT_BOND_USD), minUsd, maxUsd);
+  const fee = bondUsd / workPriceUsd;
   const burned = fee * BOND_BURN_SHARE;
   const toStakers = fee * BOND_STAKER_SHARE;
-  const gas = ESTIMATED_GAS_WORK;
+  const gas = TARGET_ACTION_GAS_USD / workPriceUsd;
+
+  const hasRefundTier = staked >= WORK_REFUND_STAKE || Boolean(input.isPremium);
+  const rebate = hasRefundTier ? burned : 0;
+  const netCost = fee - rebate;
 
   const base = {
     bondUsd,
+    workPriceUsd,
     fee,
     burned,
     toStakers,
+    rebate,
+    netCost,
     gas,
     total: fee + gas,
     refundable: false as const,
+    hasRefundTier,
   };
 
   if (input.isPremium || staked >= PREMIUM_STAKE) {
@@ -98,8 +183,7 @@ export function computeApplyCost(input: {
       ...base,
       tier: "premium",
       label: input.isPremium ? "Premium account" : "Premium staker (3,000+ WORK)",
-      rebate: burned,
-      note: "Bond still applies in full — premium unlocks advanced matching and reduced settlement fees, not a bond waiver. Your staker share of the burned half is credited back.",
+      note: "500 WORK bond applies in full upfront. As a 2,000+ WORK staker, your 50% burn share is rebated back upon confirmation. Net cost: 50% to stakers.",
     };
   }
 
@@ -108,8 +192,7 @@ export function computeApplyCost(input: {
       ...base,
       tier: "refund",
       label: "WORK Refund staker (2,000+ WORK)",
-      rebate: burned,
-      note: "The bond applies in full. Your pro-rata share of the burned half is credited back from the redistribution pool — a rebate, not a waiver.",
+      note: "Full bond is charged upfront for authentic commitment. As a Tier 2 staker, your 50% burn share is rebated back upon confirmation.",
     };
   }
 
@@ -118,18 +201,16 @@ export function computeApplyCost(input: {
       ...base,
       tier: "verified",
       label: "Verified staker (1,000+ WORK)",
-      rebate: 0,
-      note: "Verified badge and KYC fast-track. The bond is non-refundable — stake 2,000 WORK to unlock the WORK Refund rebate.",
+      note: "50% of your bond is burned permanently, 50% is distributed to WORK stakers. Stake 2,000 WORK to unlock the 50% rebate.",
     };
   }
 
   return {
     ...base,
     tier: "free",
-    label: "Free account",
-    rebate: 0,
-    note: "Bonds are non-refundable by protocol rule. Stake 2,000 WORK to earn the WORK Refund rebate on the burned half.",
+    label: "Standard account",
+    note: "Non-refundable commitment bond: 50% burned permanently, 50% paid to community WORK stakers as real yield.",
   };
 }
 
-export { BOND_USD_MIN, BOND_USD_MAX };
+export { DEFAULT_BOND_MIN as BOND_USD_MIN, DEFAULT_BOND_MAX as BOND_USD_MAX };

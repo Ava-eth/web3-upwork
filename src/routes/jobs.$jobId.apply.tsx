@@ -1,3 +1,5 @@
+import { computeApplyCost } from "@/lib/apply-fees";
+import { Flame, Coins, Sparkles, HelpCircle } from "lucide-react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -28,6 +30,12 @@ function JobApplyPage() {
   const { address, isConnected } = useAccount();
   const role = useAccountRole();
   const qc = useQueryClient();
+
+  const { data: stakingStatus } = useQuery({
+    queryKey: ["abstract-staking-status", address],
+    queryFn: () => getUserAbstractStakingStatus(address!),
+    enabled: !!address,
+  });
 
   const { data: job, isLoading } = useQuery({
     queryKey: ["job", jobId],
@@ -215,17 +223,69 @@ function JobApplyPage() {
             />
           </div>
 
-          {cost && (
-            <div className="rounded-xl border border-border bg-muted/50 p-4 text-xs space-y-1">
-              <div className="font-bold text-sm text-foreground flex items-center justify-between">
-                <span>Application Fee: {cost.total.toFixed(2)} WORK</span>
-                <span className="font-semibold text-muted-foreground text-xs">In-App Balance: {cost.balance.toFixed(2)} WORK</span>
+          {(() => {
+            const rawCost = computeApplyCost({
+              bondUsd: job?.bond_usd || 0.5,
+              staked: stakingStatus?.totalWorkHeld ?? 0,
+              isPremium: stakingStatus?.isPro,
+            });
+
+            return (
+              <div className="rounded-2xl border border-primary/30 bg-card p-5 text-xs space-y-3.5 shadow-sm">
+                <div className="flex items-center justify-between border-b border-border pb-3">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase text-primary tracking-wider">In-App Commitment Bond</span>
+                    <div className="text-base font-black text-foreground">
+                      ${rawCost.bondUsd.toFixed(2)} USD ≈ {rawCost.fee.toLocaleString(undefined, { maximumFractionDigits: 0 })} WORK
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] text-muted-foreground uppercase font-bold">Your Live Balance</span>
+                    <div className="text-sm font-mono font-bold text-foreground">
+                      {(stakingStatus?.totalWorkHeld ?? 0).toLocaleString(undefined, { maximumFractionDigits: 1 })} WORK
+                    </div>
+                  </div>
+                </div>
+
+                {/* 50/50 Split Breakdown */}
+                <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div className="p-3 rounded-xl bg-destructive/5 border border-destructive/20 space-y-1">
+                    <div className="font-bold text-destructive flex items-center gap-1.5">
+                      <Flame className="h-3.5 w-3.5" /> 50% Burned Forever
+                    </div>
+                    <div className="font-mono font-black text-sm text-foreground">
+                      {rawCost.burned.toLocaleString(undefined, { maximumFractionDigits: 0 })} WORK
+                    </div>
+                    <p className="text-[10px] text-muted-foreground">Permanently removed from total supply.</p>
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-emerald-500/5 border border-emerald-500/20 space-y-1">
+                    <div className="font-bold text-emerald-600 flex items-center gap-1.5">
+                      <Coins className="h-3.5 w-3.5" /> 50% to Stakers
+                    </div>
+                    <div className="font-mono font-black text-sm text-foreground">
+                      {rawCost.toStakers.toLocaleString(undefined, { maximumFractionDigits: 0 })} WORK
+                    </div>
+                    <p className="text-[10px] text-muted-foreground">Distributed as real yield to active WORK stakers.</p>
+                  </div>
+                </div>
+
+                {/* Tier 2 Rebate Callout */}
+                {rawCost.hasRefundTier ? (
+                  <div className="p-3 rounded-xl bg-primary/10 border border-primary/30 flex items-start gap-2.5 text-primary">
+                    <Sparkles className="h-4 w-4 shrink-0 mt-0.5" />
+                    <div className="text-[11px] leading-relaxed">
+                      <strong>WORK Refund Tier Active (2,000+ WORK Staked):</strong> You pay the full {rawCost.fee.toLocaleString(undefined, { maximumFractionDigits: 0 })} WORK upfront for commitment signal. Upon confirmation, your {rawCost.rebate.toLocaleString(undefined, { maximumFractionDigits: 0 })} WORK burn share is rebated back to you! Net cost: {rawCost.netCost.toLocaleString(undefined, { maximumFractionDigits: 0 })} WORK.
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-muted-foreground leading-relaxed">
+                    💡 Non-refundable anti-spam bond. Stake 2,000+ WORK to unlock the 50% WORK Refund rebate on every application.
+                  </p>
+                )}
               </div>
-              <p className="text-muted-foreground">
-                Bond ${cost.bondUsd.toFixed(2)} ({cost.fee.toFixed(2)} WORK) + Gas {cost.gas.toFixed(2)} WORK.
-              </p>
-            </div>
-          )}
+            );
+          })()}
 
           {error && <p className="text-xs font-bold text-destructive">{error}</p>}
 
