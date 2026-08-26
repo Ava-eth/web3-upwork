@@ -1,3 +1,5 @@
+import { FileUploadField } from "@/components/file-upload-field";
+import { Image as ImageIcon } from "lucide-react";
 import { useState, useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -45,6 +47,8 @@ export function ProfileSetupGate({ address, profile, children }: ProfileSetupGat
   const complete = isProfileComplete(profile);
 
   const [displayName, setDisplayName] = useState(profile?.display_name || "");
+  const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url || "");
+  const [bannerUrl, setBannerUrl] = useState(profile?.banner_url || "");
   const [role, setRole] = useState(profile?.role || "freelancer");
   const [title, setTitle] = useState(profile?.title || "");
   const [bio, setBio] = useState(profile?.bio || "");
@@ -102,6 +106,8 @@ export function ProfileSetupGate({ address, profile, children }: ProfileSetupGat
       return await upsertProfile({
         address,
         display_name: displayName.trim().slice(0, 80),
+        avatar_url: avatarUrl.trim() || null,
+        banner_url: bannerUrl.trim() || null,
         role,
         title: title.trim().slice(0, 120) || null,
         bio: bio.trim().slice(0, 2000),
@@ -189,6 +195,41 @@ export function ProfileSetupGate({ address, profile, children }: ProfileSetupGat
                   <option value="client">Client / Organisation (Hire &amp; Post)</option>
                   <option value="anonymous">Anonymous (Privacy-Preserving)</option>
                 </select>
+              </div>
+            </div>
+
+            {/* Profile Avatar & Banner Upload */}
+            <div className="grid sm:grid-cols-2 gap-4 p-4 rounded-2xl border border-border bg-muted/20">
+              <div className="space-y-2">
+                <label className="font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                  <ImageIcon className="h-3.5 w-3.5 text-primary" /> Profile Avatar
+                </label>
+                <FileUploadField
+                  address={address}
+                  kind="avatar"
+                  accept="image/*"
+                  preview="image"
+                  value={avatarUrl}
+                  onUploaded={({ url }) => setAvatarUrl(url)}
+                  onClear={() => setAvatarUrl("")}
+                  hint="Square image (PNG, JPG, WebP), up to 10MB."
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                  <ImageIcon className="h-3.5 w-3.5 text-primary" /> Profile Banner
+                </label>
+                <FileUploadField
+                  address={address}
+                  kind="banner"
+                  accept="image/*"
+                  preview="banner"
+                  value={bannerUrl}
+                  onUploaded={({ url }) => setBannerUrl(url)}
+                  onClear={() => setBannerUrl("")}
+                  hint="Header banner image, up to 10MB."
+                />
               </div>
             </div>
 
