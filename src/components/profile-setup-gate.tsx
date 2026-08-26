@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   User, CheckCircle2, Award, Linkedin, Github, Globe, FileText,
-  Briefcase, ShieldCheck, Sparkles, Loader2, ArrowRight
+  Briefcase, ShieldCheck, AlertTriangle, Loader2, ArrowRight, Upload, FileCheck, X
 } from "lucide-react";
 import { upsertProfile, type Profile, type Certification } from "@/lib/marketplace";
+import { uploadToIpfs } from "@/lib/ipfs-gateway";
 
 interface ProfileSetupGateProps {
   address: string;
@@ -30,6 +31,7 @@ export function isProfileComplete(p: Profile | null | undefined): boolean {
 
 export function ProfileSetupGate({ address, profile, children }: ProfileSetupGateProps) {
   const qc = useQueryClient();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const complete = isProfileComplete(profile);
 
   const [displayName, setDisplayName] = useState(profile?.display_name || "");
@@ -44,6 +46,28 @@ export function ProfileSetupGate({ address, profile, children }: ProfileSetupGat
   const [certIssuer, setCertIssuer] = useState(profile?.certifications?.[0]?.issuer || "");
   const [certUrl, setCertUrl] = useState(profile?.certifications?.[0]?.url || "");
   const [resumeUrl, setResumeUrl] = useState(profile?.resume_url || "");
+  const [resumeFilename, setResumeFilename] = useState(profile?.resume_filename || "");
+  const [uploadingPdf, setUploadingPdf] = useState(false);
+
+  const handlePdfUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.type !== "application/pdf" && !file.name.endsWith(".pdf")) {
+      toast.error("Please select a valid PDF file");
+      return;
+    }
+    setUploadingPdf(true);
+    try {
+      const res = await uploadToIpfs(file);
+      setResumeUrl(res.url);
+      setResumeFilename(res.filename);
+      toast.success(`PDF Resume "${file.name}" uploaded to IPFS Gateway!`);
+    } catch (err: any) {
+      toast.error(err?.message ?? "Failed to upload PDF");
+    } finally {
+      setUploadingPdf(false);
+    }
+  };
 
   const save = useMutation({
     mutationFn: async () => {
@@ -58,7 +82,7 @@ export function ProfileSetupGate({ address, profile, children }: ProfileSetupGat
       if (!linkedin.trim()) throw new Error("Please provide your LinkedIn profile URL for human matching");
       if (!bio.trim() && !title.trim()) throw new Error("Please provide a professional title or short bio");
       if (!certName.trim() && !certUrl.trim() && !resumeUrl.trim()) {
-        throw new Error("Please provide at least one certification proof or verification link");
+        throw new Error("Please provide at least one certification proof link or upload a PDF resume");
       }
 
       const certs: Certification[] = certName.trim()
@@ -76,6 +100,7 @@ export function ProfileSetupGate({ address, profile, children }: ProfileSetupGat
         website: website.trim() || null,
         linkedin: linkedin.trim() || null,
         resume_url: resumeUrl.trim() || null,
+        resume_filename: resumeFilename.trim() || null,
         certifications: certs,
       });
     },
@@ -95,19 +120,19 @@ export function ProfileSetupGate({ address, profile, children }: ProfileSetupGat
 
   return (
     <div className="mx-auto max-w-3xl px-4 sm:px-6 py-8 sm:py-12">
-      <div className="rounded-3xl border border-primary/30 bg-gradient-to-br from-card via-background to-primary/5 p-6 sm:p-10 shadow-xl space-y-8">
+      <div className="rounded-3xl border border-amber-500/30 bg-gradient-to-br from-card via-background to-amber-500/5 p-6 sm:p-10 shadow-xl space-y-8">
         
-        {/* Header */}
+        {/* Header with AlertTriangle Icon */}
         <div className="space-y-2 border-b border-border pb-6">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-xs font-bold text-primary">
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Mandatory Profile Setup &amp; Skill Verification</span>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-xs font-bold text-amber-600">
+            <AlertTriangle className="h-4 w-4 text-amber-500" />
+            <span>Action Required: Mandatory Profile Setup &amp; Skill Verification</span>
           </div>
           <h1 className="font-display font-black text-2xl sm:text-3xl tracking-tight text-foreground">
             Complete Your WorkChain Profile
           </h1>
           <p className="text-sm text-muted-foreground leading-relaxed">
-            To ensure authentic peer-to-peer matching, prevent low-effort spam, and protect protocol escrow, every participant must declare verified skills, professional links, and certification proofs before accessing the workspace.
+            To ensure authentic peer-to-peer matching, prevent low-effort spam, and protect protocol escrow, every participant must declare verified skills, professional links, and certification/resume proofs before accessing the workspace.
           </p>
         </div>
 
@@ -228,10 +253,10 @@ export function ProfileSetupGate({ address, profile, children }: ProfileSetupGat
             </div>
           </div>
 
-          {/* 3. LinkedIn & Certification Proofs */}
+          {/* 3. LinkedIn & PDF Resume / IPFS Proof */}
           <div className="space-y-4 pt-4 border-t border-border">
             <h3 className="font-bold text-sm text-foreground flex items-center gap-2">
-              <Award className="h-4 w-4 text-primary" /> Step 3: LinkedIn &amp; Certification Proofs
+              <Award className="h-4 w-4 text-primary" /> Step 3: LinkedIn, Certification Proofs &amp; PDF Resume
             </h3>
 
             <div className="space-y-1.5">
@@ -247,10 +272,66 @@ export function ProfileSetupGate({ address, profile, children }: ProfileSetupGat
               />
             </div>
 
+            {/* PDF Resume IPFS Upload Field */}
+            <div className="p-4 rounded-2xl border border-border bg-muted/30 space-y-3">
+              <div className="flex items-center justify-between">
+                <label className="font-bold text-foreground flex items-center gap-1.5">
+                  <FileText className="h-4 w-4 text-primary" /> PDF Resume (Pinned to IPFS)
+                </label>
+                <span className="text-[10px] font-bold text-emerald-600 bg-emerald-500/10 px-2 py-0.5 rounded-full">
+                  Decentralized Gateway
+                </span>
+              </div>
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".pdf,application/pdf"
+                className="hidden"
+                onChange={handlePdfUpload}
+              />
+
+              {resumeUrl ? (
+                <div className="flex items-center justify-between p-3 rounded-xl bg-card border border-emerald-500/30 text-xs">
+                  <div className="flex items-center gap-2 truncate">
+                    <FileCheck className="h-4 w-4 text-emerald-500 shrink-0" />
+                    <span className="font-semibold text-foreground truncate">{resumeFilename || "resume.pdf"}</span>
+                    <span className="text-[10px] text-muted-foreground font-mono">({resumeUrl.slice(0, 30)}...)</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => { setResumeUrl(""); setResumeFilename(""); }}
+                    className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-destructive"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  disabled={uploadingPdf}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-full border-2 border-dashed border-border hover:border-primary rounded-xl p-4 text-center space-y-1.5 transition cursor-pointer bg-card/60"
+                >
+                  {uploadingPdf ? (
+                    <div className="flex items-center justify-center gap-2 text-primary font-bold">
+                      <Loader2 className="h-4 w-4 animate-spin" /> Uploading and Pinning to IPFS...
+                    </div>
+                  ) : (
+                    <>
+                      <Upload className="h-5 w-5 text-muted-foreground mx-auto" />
+                      <div className="font-bold text-foreground">Click to upload your PDF Resume</div>
+                      <div className="text-[10px] text-muted-foreground">PDF format up to 15MB • Stored on decentralized IPFS</div>
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
+
             <div className="grid sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className="font-bold uppercase tracking-wider text-muted-foreground">
-                  Certification Name <span className="text-destructive">*</span>
+                  Certification Name / Authority
                 </label>
                 <input
                   value={certName}
@@ -262,12 +343,12 @@ export function ProfileSetupGate({ address, profile, children }: ProfileSetupGat
 
               <div className="space-y-1.5">
                 <label className="font-bold uppercase tracking-wider text-muted-foreground">
-                  Cert Proof Image / Verification URL <span className="text-destructive">*</span>
+                  Cert Proof Image / Verification URL
                 </label>
                 <input
                   value={certUrl}
                   onChange={(e) => setCertUrl(e.target.value)}
-                  placeholder="https://cert-verifier.com/id or IPFS image link"
+                  placeholder="https://cert-verifier.com/id or IPFS link"
                   className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm font-semibold outline-none focus:border-primary"
                 />
               </div>

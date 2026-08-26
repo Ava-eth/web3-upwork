@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Plus, Sparkles, Clock, Bookmark, Search, Briefcase, Users, Building2 } from "lucide-react";
+import { Plus, Sparkles, Clock, Bookmark, Search, Briefcase, Users, Building2, RefreshCw } from "lucide-react";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { ResponsiveJobCard } from "@/components/responsive-job-card";
 import { JobFilters, type FilterState } from "@/components/job-filters";
@@ -35,50 +35,60 @@ function JobsPage() {
     escrowOnly: false,
   });
 
-  const { data: jobs = [], isLoading } = useQuery({
+  const { data: jobs = [], isLoading, error, refetch } = useQuery({
     queryKey: ["jobs"],
-    queryFn: listJobs,
+    queryFn: async () => {
+      try {
+        const res = await listJobs();
+        return Array.isArray(res) ? res : [];
+      } catch (e) {
+        console.error("Failed to list jobs:", e);
+        return [];
+      }
+    },
   });
 
   const filtered = useMemo(() => {
+    if (!Array.isArray(jobs)) return [];
     let result = jobs as unknown as ExtendedJob[];
 
     if (filters.search) {
       const term = filters.search.trim().toLowerCase();
-      result = result.filter(
-        (j) =>
-          j.title.toLowerCase().includes(term) ||
-          j.description.toLowerCase().includes(term) ||
-          j.tags.some((t) => t.toLowerCase().includes(term))
-      );
+      result = result.filter((j) => {
+        if (!j) return false;
+        const title = (j.title || "").toLowerCase();
+        const desc = (j.description || "").toLowerCase();
+        const tags = Array.isArray(j.tags) ? j.tags : [];
+        return title.includes(term) || desc.includes(term) || tags.some((t) => (t || "").toLowerCase().includes(term));
+      });
     }
 
     if (filters.verifiedOnly) {
-      result = result.filter((j) => j.company_verified);
+      result = result.filter((j) => Boolean(j?.company_verified));
     }
 
     if (filters.escrowOnly) {
-      result = result.filter((j) => j.escrow_enabled !== false);
+      result = result.filter((j) => j?.escrow_enabled !== false);
     }
 
     if (filters.experienceLevels.length > 0) {
-      result = result.filter((j) => j.experience_level && filters.experienceLevels.includes(j.experience_level));
+      result = result.filter((j) => j?.experience_level && filters.experienceLevels.includes(j.experience_level));
     }
 
     if (filters.locationTypes.length > 0) {
-      result = result.filter((j) => j.location_type && filters.locationTypes.includes(j.location_type));
+      result = result.filter((j) => j?.location_type && filters.locationTypes.includes(j.location_type));
     }
 
     if (filters.categories.length > 0) {
       const cats = filters.categories.map((c) => String(c).toLowerCase());
-      result = result.filter((j) => j.tags?.some((t) => cats.includes(t.toLowerCase())));
+      result = result.filter((j) => Array.isArray(j?.tags) && j.tags.some((t) => cats.includes((t || "").toLowerCase())));
     }
 
     if (filters.minBudget !== undefined) {
-      result = result.filter((j) => Number(j.budget_usdc || 0) >= filters.minBudget!);
+      result = result.filter((j) => Number(j?.budget_usdc || 0) >= filters.minBudget!);
     }
     if (filters.maxBudget !== undefined) {
-      result = result.filter((j) => Number(j.budget_usdc || 0) <= filters.maxBudget!);
+      result = result.filter((j) => Number(j?.budget_usdc || 0) <= filters.maxBudget!);
     }
 
     return result;
@@ -167,6 +177,12 @@ function JobsPage() {
                 <p className="text-xs text-muted-foreground max-w-sm mx-auto">
                   Try adjusting your search terms, experience level, or clearing some filters to see more listings.
                 </p>
+                <button
+                  onClick={() => refetch()}
+                  className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-card text-xs font-semibold hover:bg-muted"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" /> Refresh List
+                </button>
               </div>
             ) : (
               <div className="space-y-4">
