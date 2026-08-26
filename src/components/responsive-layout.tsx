@@ -40,7 +40,7 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
         <div className="mx-auto max-w-7xl px-6">
           <div className="flex items-center justify-between h-16 gap-8">
             <Link to="/" className="flex items-center gap-2 shrink-0">
-              <img src="/workchain-logo.png" alt="WorkChain" className="h-10 sm:h-11 w-auto max-w-[240px] object-contain dark:invert" />
+              <img src="/workchain-logo.png" alt="WorkChain" className="h-7 sm:h-8 w-auto max-w-[170px] object-contain dark:invert" />
             </Link>
 
             <nav className="flex items-center gap-6 text-sm font-semibold">
@@ -105,11 +105,20 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
               )}
             </nav>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5">
+              {hydrated && address && (
+                <HostLink
+                  to="/jobs"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card hover:bg-muted text-foreground whitespace-nowrap px-3.5 py-2 text-xs font-bold shadow-xs transition"
+                >
+                  <Briefcase className="h-3.5 w-3.5 text-primary" />
+                  <span>Find Work</span>
+                </HostLink>
+              )}
               {!inDashboard && (
                 <HostLink
                   to="/dashboard"
-                  className="inline-flex items-center rounded-xl bg-foreground text-background whitespace-nowrap px-4 py-2 text-sm font-bold shadow-sm hover:shadow-md hover:-translate-y-px transition"
+                  className="inline-flex items-center rounded-xl bg-foreground text-background whitespace-nowrap px-4 py-2 text-xs font-bold shadow-xs hover:shadow-md hover:-translate-y-px transition"
                 >
                   {hydrated && address ? 'Dashboard' : 'Launch app'}
                 </HostLink>
@@ -129,11 +138,11 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
 
       {/* Footer */}
       <footer className="border-t border-border bg-muted/30 pb-16 sm:pb-0">
-        <div className="mx-auto max-w-7xl px-6 py-14">
+        <div className="mx-auto max-w-7xl px-6 py-10">
           <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
             <div className="col-span-2">
               <Link to="/" className="inline-flex items-center gap-2">
-                <img src="/workchain-logo.png" alt="WorkChain" className="h-10 sm:h-11 w-auto max-w-[240px] object-contain dark:invert" />
+                <img src="/workchain-logo.png" alt="WorkChain" className="h-7 sm:h-8 w-auto max-w-[170px] object-contain dark:invert" />
               </Link>
               <p className="mt-4 text-sm text-muted-foreground max-w-xs leading-relaxed">
                 The professional hiring infrastructure for Web3. Your wallet is your identity.

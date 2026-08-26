@@ -194,7 +194,6 @@ function DashboardSidebar({
 
   const items = [
     { to: "/dashboard", label: "Dashboard", icon: <LayoutDashboard className="h-4.5 w-4.5" />, show: true },
-    { to: "/jobs", label: "Find Work", icon: <Compass className="h-4.5 w-4.5" />, show: true },
     { to: "/dashboard/jobs", label: "My Projects", icon: <Briefcase className="h-4.5 w-4.5" />, show: true },
     { to: "/dashboard/proposals", label: "Proposals", icon: <FileText className="h-4.5 w-4.5" />, show: ctx === "freelancer" },
     { to: "/dashboard/workspace", label: "Contracts", icon: <Building2 className="h-4.5 w-4.5" />, show: ctx === "client" },
@@ -210,7 +209,7 @@ function DashboardSidebar({
     <div className="rounded-3xl border border-border bg-card text-card-foreground p-5 shadow-sm space-y-6">
       {/* Banner Logo */}
       <div className="px-2 pt-1 pb-1">
-        <img src="/workchain-logo.png" alt="WorkChain" className="h-10 sm:h-12 w-auto max-w-[240px] object-contain dark:invert" />
+        <img src="/workchain-logo.png" alt="WorkChain" className="h-7 sm:h-8 w-auto max-w-[170px] object-contain dark:invert" />
       </div>
 
       {/* User Profile Card */}
