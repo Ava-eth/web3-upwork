@@ -98,7 +98,14 @@ function DashboardProfile() {
         certifications: certs.filter((c) => c.name?.trim()).slice(0, 20),
       });
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["profile", address] }),
+    onSuccess: () => {
+      if (typeof window !== "undefined" && f.role) {
+        localStorage.setItem("workchain.dashboard.context", f.role);
+      }
+      qc.invalidateQueries({ queryKey: ["profile", address] });
+      qc.invalidateQueries({ queryKey: ["account-types", address] });
+      toast.success("Profile details and role updated successfully!");
+    },
   });
 
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>

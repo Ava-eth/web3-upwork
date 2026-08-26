@@ -55,6 +55,10 @@ function DashboardLayout() {
   const [ctx, setCtx] = useState<DashboardContext>("freelancer");
 
   useEffect(() => {
+    if (profile?.role) {
+      setCtx(profile.role as DashboardContext);
+      return;
+    }
     if (types.length === 0) return;
     const stored = typeof window !== "undefined" ? (localStorage.getItem(CONTEXT_KEY) as DashboardContext | null) : null;
     if (stored && types.includes(stored)) {
@@ -62,7 +66,7 @@ function DashboardLayout() {
     } else if (types[0]) {
       setCtx(types[0]);
     }
-  }, [types.length]);
+  }, [profile?.role, types.length]);
 
   const changeCtx = (c: DashboardContext) => {
     setCtx(c);
@@ -231,20 +235,24 @@ function DashboardSidebar({
               <span className="font-bold text-xs text-foreground truncate">{displayName}</span>
               {isTrulyVerified && <BadgeCheck className="h-3.5 w-3.5 text-emerald-500 shrink-0" />}
             </div>
-            {isTrulyVerified ? (
-              <span className="text-[10px] font-bold text-emerald-600 block truncate">
-                {ctx === "freelancer" ? "Verified Freelancer" : "Verified Organisation"}
-              </span>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setShowKycModal(true)}
-                className="text-[10px] text-amber-500 hover:underline flex items-center gap-1 font-semibold text-left truncate cursor-pointer"
-              >
-                <span>Unverified {ctx === "freelancer" ? "Freelancer" : "Client"}</span>
-                <span className="text-[9px] px-1 py-0.2 rounded bg-amber-500/10 border border-amber-500/30">Verify KYC →</span>
-              </button>
-            )}
+            {(() => {
+              const activeRole = profile?.role || ctx || "freelancer";
+              const roleTitle = activeRole === "client" ? "Client / Org" : activeRole === "anonymous" ? "Anonymous" : "Freelancer";
+              return isTrulyVerified ? (
+                <span className="text-[10px] font-bold text-emerald-600 block truncate">
+                  Verified {roleTitle}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowKycModal(true)}
+                  className="text-[10px] text-amber-500 hover:underline flex items-center gap-1 font-semibold text-left truncate cursor-pointer"
+                >
+                  <span>Unverified {roleTitle}</span>
+                  <span className="text-[9px] px-1 py-0.2 rounded bg-amber-500/10 border border-amber-500/30">Verify KYC →</span>
+                </button>
+              );
+            })()}
           </div>
         </div>
 
