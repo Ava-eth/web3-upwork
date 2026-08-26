@@ -93,21 +93,17 @@ export function UnifiedAdminDashboard() {
     }
 
     // Direct Supabase Query check for added secondary admins
-    let active = true;
-    setCheckingAdmin(true);
-    supabase
-      .from("admin_wallets")
-      .select("address")
-      .eq("address", norm)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (!active) return;
-        if (data) setDbIsAdmin(true);
-      })
-      .catch(() => {})
-      .finally(() => {
+    const checkSecondaryAdmin = async () => {
+      try {
+        const { data } = await supabase.from("admin_wallets").select("address").eq("address", norm).maybeSingle();
+        if (active && data) setDbIsAdmin(true);
+      } catch (e) {
+        // ignore
+      } finally {
         if (active) setCheckingAdmin(false);
-      });
+      }
+    };
+    checkSecondaryAdmin();
 
     return () => { active = false; };
   }, [address, admins]);
@@ -2226,7 +2222,7 @@ function TreasuryMintingTab() {
 
   const [vaultBalances, setVaultBalances] = useState({ baseFee: "0", l1Fee: "0", sequencerFee: "0" });
   const [deployerBalance, setDeployerBalance] = useState("0");
-  const [mintTo, setMintTo] = useState(DEPLOYER_ADDRESS);
+  const [mintTo, setMintTo] = useState<string>(DEPLOYER_ADDRESS);
   const [mintAmount, setMintAmount] = useState("1000000");
   const [loading, setLoading] = useState(false);
   const [withdrawing, setWithdrawing] = useState<string | null>(null);

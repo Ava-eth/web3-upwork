@@ -306,7 +306,7 @@ function DashboardVerification() {
               </dl>
             )}
 
-            {verified && (
+            {kycDone && (
               <button
                 onClick={handleRevoke}
                 disabled={busy}
