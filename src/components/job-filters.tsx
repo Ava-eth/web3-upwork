@@ -211,7 +211,7 @@ export function JobFilters({ onFilterChange }: JobFiltersProps) {
           <div className="space-y-2.5 pt-4 border-t border-border">
             <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Category</label>
             <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-              {JOB_CATEGORIES.slice(0, 10).map((cat) => (
+              {(Object.keys(JOB_CATEGORIES) as JobCategory[]).map((cat) => (
                 <label key={cat} className="flex items-center gap-2.5 text-xs font-medium cursor-pointer">
                   <input
                     type="checkbox"
@@ -219,7 +219,7 @@ export function JobFilters({ onFilterChange }: JobFiltersProps) {
                     onChange={() => toggleCategory(cat)}
                     className="rounded border-border text-primary focus:ring-primary h-4 w-4"
                   />
-                  <span className="text-foreground truncate">{cat}</span>
+                  <span className="text-foreground truncate">{JOB_CATEGORIES[cat].label}</span>
                 </label>
               ))}
             </div>

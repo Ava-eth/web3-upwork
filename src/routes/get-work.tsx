@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAccount, useReadContracts, useSwitchChain, useWriteContract, useSendTransaction, useWaitForTransactionReceipt } from "wagmi";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { parseEther } from "viem";
@@ -21,7 +21,7 @@ import { TokenLogo } from "@/components/token-logo";
 import { CHAIN_LOGOS, fetchTokenPrices, fetchUniswapLogos, logoFor } from "@/lib/token-prices";
 import logoAsset from "@/assets/workchain-logo.png.asset.json";
 import { FAUCET_ABI, FAUCET_ADDRESS, FAUCET_CHAIN_ID, formatDripAmount, formatNextClaim, getFaucetInfo } from "@/lib/faucet";
-import { faucetClaim } from "@/lib/faucet.functions";
+import { faucetClaim, faucetStatus } from "@/lib/faucet.functions";
 import { L2, contractErrorKind, isBridgeConfigured } from "@/lib/l2-chain";
 
 export const Route = createFileRoute("/get-work")({
@@ -499,7 +499,7 @@ function FaucetPanel() {
     refetch: refetchFaucet,
   } = useQuery({
     queryKey: ["faucet-info", address],
-    queryFn: () => getFaucetInfo(address!),
+    queryFn: () => address ? getFaucetInfo(address) : Promise.resolve(null),
     enabled: !!address,
     retry: false,
     refetchInterval: 15_000,

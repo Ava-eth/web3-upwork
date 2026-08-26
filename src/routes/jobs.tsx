@@ -15,6 +15,10 @@ export const Route = createFileRoute("/jobs")({
     meta: [
       { title: "Find Web3 Freelance Jobs | WORK CHAIN" },
       { name: "description", content: "Browse open on-chain freelance jobs. Escrow protected by native WORK tokens on WorkChain L2." },
+      { property: "og:title", content: "Find Web3 Freelance Jobs | WORK CHAIN" },
+      { property: "og:description", content: "Browse open on-chain freelance jobs protected by native WORK token escrow." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: JobsPage,
@@ -105,10 +109,12 @@ function JobsPage() {
     }
 
     if (filters.minBudget !== undefined) {
-      result = result.filter((j) => Number(j?.budget_usdc || 0) >= filters.minBudget!);
+      const minBudget = filters.minBudget;
+      result = result.filter((j) => Number(j?.budget_usdc || 0) >= minBudget);
     }
     if (filters.maxBudget !== undefined) {
-      result = result.filter((j) => Number(j?.budget_usdc || 0) <= filters.maxBudget!);
+      const maxBudget = filters.maxBudget;
+      result = result.filter((j) => Number(j?.budget_usdc || 0) <= maxBudget);
     }
 
     return result;

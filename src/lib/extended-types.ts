@@ -76,6 +76,7 @@ export interface ExtendedJob {
   duration_weeks?: number;
   company_verified: boolean;
   escrow_enabled: boolean;
+  bond_usd?: number | null;
   
   created_at: string;
   updated_at: string;

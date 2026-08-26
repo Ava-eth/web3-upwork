@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useHydrated } from "@tanstack/react-router";
 import { useConnect, useDisconnect, useAccount } from "wagmi";
 import { useConnectModal, useAccountModal } from "@rainbow-me/rainbowkit";
 import { useQuery } from "@tanstack/react-query";
@@ -13,6 +14,7 @@ export function openWalletError(message?: string) {
 
 /** Universal wallet connect button with fallback connector support. */
 export function UserConnectButton() {
+  const hydrated = useHydrated();
   const { openConnectModal } = useConnectModal();
   const { openAccountModal } = useAccountModal();
   const { disconnectAsync } = useDisconnect();
@@ -30,7 +32,7 @@ export function UserConnectButton() {
     }
   };
 
-  if (isConnected && address) {
+  if (hydrated && isConnected && address) {
     return (
       <WalletAccountPill
         address={address}
@@ -40,7 +42,7 @@ export function UserConnectButton() {
     );
   }
 
-  const busy = isConnecting || isReconnecting;
+  const busy = hydrated && (isConnecting || isReconnecting);
 
   return (
     <button
