@@ -3,12 +3,13 @@ import { useState } from "react";
 import { useAccount } from "wagmi";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Coins, Lock, Timer, Wallet, ShieldCheck, History, RefreshCw } from "lucide-react";
+import { Coins, Lock, Timer, Wallet, ShieldCheck, History, RefreshCw, Users, TrendingUp } from "lucide-react";
 import {
   getStakePosition, stakeWork, requestUnstake, cancelUnstake, claimUnstaked,
   tierForStake, formatWork, timeUntil, STAKING_TIERS, UNBONDING_DAYS, MIN_STAKE,
   type StakeEvent,
 } from "@/lib/staking";
+import { getStakerYieldInfo, claimStakerYield, type StakerYieldInfo } from "@/lib/distribution";
 
 export const Route = createFileRoute("/dashboard/staking")({
   head: () => ({
@@ -29,6 +30,7 @@ function StakingPage() {
   const [stakeAmount, setStakeAmount] = useState("");
   const [unstakeAmount, setUnstakeAmount] = useState("");
   const [busy, setBusy] = useState(false);
+  const [claimingYield, setClaimingYield] = useState(false);
 
   const { data: position, isLoading } = useQuery({
     queryKey: ["stake-position", address],
@@ -38,8 +40,16 @@ function StakingPage() {
     refetchOnWindowFocus: true,
   });
 
+  const { data: yieldInfo } = useQuery({
+    queryKey: ["staker-yield-info", address],
+    queryFn: () => getStakerYieldInfo(address),
+    enabled: !!address,
+    refetchInterval: 10_000,
+  });
+
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["stake-position", address] });
+    qc.invalidateQueries({ queryKey: ["staker-yield-info", address] });
     qc.invalidateQueries({ queryKey: ["profile", address] });
   };
 
@@ -56,6 +66,20 @@ function StakingPage() {
       toast.error(e?.message ?? "Something went wrong.");
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleClaimYield = async () => {
+    if (!address) return;
+    setClaimingYield(true);
+    try {
+      const res = await claimStakerYield(address);
+      toast.success(`Successfully claimed ${res.claimedAmount.toFixed(2)} WORK from the Staker Yield Pool!`);
+      refresh();
+    } catch (e: any) {
+      toast.error(e?.message ?? "Failed to claim yield");
+    } finally {
+      setClaimingYield(false);
     }
   };
 
@@ -109,7 +133,81 @@ function StakingPage() {
         <StatCard icon={<Wallet className="h-4 w-4" />} label="Liquid WORK" value={formatWork(position.balance)} />
         <StatCard icon={<Lock className="h-4 w-4" />} label="Staked" value={formatWork(position.staked)} />
         <StatCard icon={<Timer className="h-4 w-4" />} label="Unbonding" value={formatWork(position.unstaking)} />
-        <StatCard icon={<Coins className="h-4 w-4" />} label="Claimable" value={formatWork(position.claimable)} />
+        <StatCard icon={<Coins className="h-4 w-4" />} label="Claimable Unbonded" value={formatWork(position.claimable)} />
+      </div>
+
+      {/* DC Contract Staker Yield & Fee Share Pool */}
+      <div className="rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 via-card to-background p-6 shadow-sm space-y-5">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-2xl bg-emerald-500/20 text-emerald-500 border border-emerald-500/30">
+              <TrendingUp className="h-6 w-6" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="font-display font-bold text-lg text-foreground">Distribution Contract (DC) Staker Yield</h2>
+                <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-[10px] font-bold text-emerald-500 uppercase tracking-wider">
+                  70% Protocol Fee Share
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Every application bond on WorkChain sends 70% to the DC Contract, distributed proportionally to all WORK stakers.
+              </p>
+            </div>
+          </div>
+
+          <button
+            onClick={handleClaimYield}
+            disabled={claimingYield || !yieldInfo || yieldInfo.claimableWork <= 0}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 text-white font-bold text-xs shadow hover:bg-emerald-600 transition disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+          >
+            {claimingYield ? (
+              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Coins className="h-3.5 w-3.5" />
+            )}
+            <span>
+              {yieldInfo && yieldInfo.claimableWork > 0
+                ? `Claim ${yieldInfo.claimableWork.toFixed(2)} WORK Yield`
+                : "No Yield to Claim Yet"}
+            </span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-border/60">
+          <div className="p-3 rounded-xl bg-card border border-border space-y-1">
+            <span className="text-[10px] uppercase font-bold text-muted-foreground">Total Yield to DC</span>
+            <div className="text-sm sm:text-base font-mono font-black text-foreground">
+              {(yieldInfo?.totalDistributedWork ?? 0).toLocaleString(undefined, { maximumFractionDigits: 1 })} WORK
+            </div>
+            <p className="text-[10px] text-muted-foreground">From 70% staker bonds</p>
+          </div>
+
+          <div className="p-3 rounded-xl bg-card border border-border space-y-1">
+            <span className="text-[10px] uppercase font-bold text-muted-foreground">Active Stakers</span>
+            <div className="text-sm sm:text-base font-mono font-black text-foreground flex items-center gap-1.5">
+              <Users className="h-3.5 w-3.5 text-primary" />
+              <span>{yieldInfo?.activeStakersCount ?? 0}</span>
+            </div>
+            <p className="text-[10px] text-muted-foreground">Sharing the yield pool</p>
+          </div>
+
+          <div className="p-3 rounded-xl bg-card border border-border space-y-1">
+            <span className="text-[10px] uppercase font-bold text-muted-foreground">Your Staking Share</span>
+            <div className="text-sm sm:text-base font-mono font-black text-primary">
+              {(yieldInfo?.userSharePercent ?? 0).toFixed(2)}%
+            </div>
+            <p className="text-[10px] text-muted-foreground font-mono">{(yieldInfo?.userStake ?? 0).toLocaleString()} WORK</p>
+          </div>
+
+          <div className="p-3 rounded-xl bg-card border border-emerald-500/30 bg-emerald-500/5 space-y-1">
+            <span className="text-[10px] uppercase font-bold text-emerald-600">Your Claimable Yield</span>
+            <div className="text-sm sm:text-base font-mono font-black text-emerald-600">
+              {(yieldInfo?.claimableWork ?? 0).toFixed(2)} WORK
+            </div>
+            <p className="text-[10px] text-muted-foreground font-mono">Total earned: {(yieldInfo?.totalEarnedWork ?? 0).toFixed(2)} WORK</p>
+          </div>
+        </div>
       </div>
 
       <div className="rounded-2xl border border-border bg-card p-5">
@@ -143,146 +241,152 @@ function StakingPage() {
         </div>
       </div>
 
-      <div className="grid md:grid-cols-2 gap-4">
-        <ActionCard
-          title="Stake WORK"
-          hint={`Minimum ${MIN_STAKE} WORK. Staked WORK counts toward your reputation immediately.`}
-          value={stakeAmount}
-          onChange={setStakeAmount}
-          max={position.balance}
-          cta="Stake"
-          disabled={busy || position.balance <= 0}
-          onSubmit={() => run(() => stakeWork(address!, Number(stakeAmount)), "Stake confirmed.")}
-        />
-        <ActionCard
-          title="Unstake WORK"
-          hint={`Unstaked WORK unbonds for ${UNBONDING_DAYS} days before it can be claimed.`}
-          value={unstakeAmount}
-          onChange={setUnstakeAmount}
-          max={position.staked}
-          cta="Request unstake"
-          disabled={busy || position.staked <= 0}
-          onSubmit={() => run(() => requestUnstake(address!, Number(unstakeAmount)), "Unstake requested.")}
-        />
+      <div className="grid md:grid-cols-2 gap-6">
+        <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
+          <div className="flex items-center gap-2">
+            <Lock className="h-4 w-4 text-primary" />
+            <h2 className="font-bold">Stake WORK</h2>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Stake liquid WORK from your in-app balance. Minimum {MIN_STAKE} WORK.
+          </p>
+          <div className="flex items-center gap-2">
+            <input
+              type="number"
+              min={MIN_STAKE}
+              step="1"
+              placeholder={`Min ${MIN_STAKE}`}
+              value={stakeAmount}
+              onChange={(e) => setStakeAmount(e.target.value)}
+              className="flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm font-semibold outline-none focus:border-primary"
+            />
+            <button
+              disabled={busy || !stakeAmount || Number(stakeAmount) < MIN_STAKE || Number(stakeAmount) > position.balance}
+              onClick={() => run(() => stakeWork(address!, Number(stakeAmount)), `Staked ${stakeAmount} WORK`)}
+              className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50 transition"
+            >
+              {busy ? "Staking…" : "Stake"}
+            </button>
+          </div>
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <span>Available: {formatWork(position.balance)}</span>
+            <button
+              onClick={() => setStakeAmount(String(Math.floor(position.balance)))}
+              className="font-bold text-primary hover:underline"
+            >
+              Max
+            </button>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
+          <div className="flex items-center gap-2">
+            <Timer className="h-4 w-4 text-primary" />
+            <h2 className="font-bold">Unstake WORK</h2>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Initiates a {UNBONDING_DAYS}-day unbonding period. Tokens do not count toward tiers during unbonding.
+          </p>
+          <div className="flex items-center gap-2">
+            <input
+              type="number"
+              min="1"
+              step="1"
+              placeholder="Amount"
+              value={unstakeAmount}
+              onChange={(e) => setUnstakeAmount(e.target.value)}
+              className="flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm font-semibold outline-none focus:border-primary"
+            />
+            <button
+              disabled={busy || !unstakeAmount || Number(unstakeAmount) <= 0 || Number(unstakeAmount) > position.staked}
+              onClick={() => run(() => requestUnstake(address!, Number(unstakeAmount)), `Unstake requested for ${unstakeAmount} WORK`)}
+              className="rounded-xl border border-border bg-card px-4 py-2 text-xs font-bold hover:bg-muted disabled:opacity-50 transition"
+            >
+              {busy ? "Requesting…" : "Request"}
+            </button>
+          </div>
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <span>Staked: {formatWork(position.staked)}</span>
+            <button
+              onClick={() => setUnstakeAmount(String(Math.floor(position.staked)))}
+              className="font-bold text-primary hover:underline"
+            >
+              Max
+            </button>
+          </div>
+        </div>
       </div>
 
-      <div className="rounded-2xl border border-border bg-card p-5">
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <h2 className="font-bold">Unbonding positions</h2>
-          <button
-            onClick={() => run(() => claimUnstaked(address!), "Claimed to your liquid balance.")}
-            disabled={busy || position.claimable <= 0}
-            className="rounded-md bg-foreground text-background px-4 py-2 text-sm font-bold disabled:opacity-40"
-          >
-            Claim {formatWork(position.claimable)}
-          </button>
-        </div>
-        {position.pending.length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground">No pending unstake requests.</p>
-        ) : (
-          <ul className="mt-3 divide-y divide-border">
-            {position.pending.map((e) => (
-              <li key={e.id} className="flex items-center justify-between gap-3 py-3">
-                <div>
-                  <div className="font-semibold text-sm">{formatWork(e.amount)}</div>
-                  <div className="text-xs text-muted-foreground">
-                    {e.unlock_at ? timeUntil(e.unlock_at) : "Pending"}
+      {position.unbondingPositions.length > 0 && (
+        <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
+          <h2 className="font-bold text-sm">Unbonding positions ({position.unbondingPositions.length})</h2>
+          <div className="divide-y divide-border">
+            {position.unbondingPositions.map((p) => {
+              const ready = Date.now() >= p.unlocksAt;
+              return (
+                <div key={p.id} className="py-3 flex items-center justify-between gap-3 text-xs flex-wrap">
+                  <div>
+                    <div className="font-bold">{formatWork(p.amount)}</div>
+                    <div className="text-muted-foreground">{ready ? "Ready to claim" : timeUntil(p.unlocksAt)}</div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {!ready && (
+                      <button
+                        disabled={busy}
+                        onClick={() => run(() => cancelUnstake(address!, p.id), "Unstake cancelled")}
+                        className="px-3 py-1.5 rounded-lg border border-border hover:bg-muted font-semibold transition"
+                      >
+                        Cancel
+                      </button>
+                    )}
+                    {ready && (
+                      <button
+                        disabled={busy}
+                        onClick={() => run(() => claimUnstaked(address!, p.id), `Claimed ${formatWork(p.amount)}`)}
+                        className="px-3 py-1.5 rounded-lg bg-primary text-primary-foreground font-bold hover:opacity-90 transition"
+                      >
+                        Claim
+                      </button>
+                    )}
                   </div>
                 </div>
-                <button
-                  onClick={() => run(() => cancelUnstake(e.id, address!), "Unstake cancelled — WORK re-staked.")}
-                  disabled={busy}
-                  className="rounded-md border border-border px-3 py-1.5 text-xs font-semibold hover:bg-muted disabled:opacity-40"
-                >
-                  Cancel & re-stake
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
-      <div className="rounded-2xl border border-border bg-card p-5">
-        <h2 className="flex items-center gap-2 font-bold"><History className="h-4 w-4" /> Staking history</h2>
-        {position.events.length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground">No staking activity yet.</p>
-        ) : (
-          <ul className="mt-3 divide-y divide-border">
-            {position.events.map((e) => (
-              <li key={e.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-                <span className="font-medium">{eventLabel(e)}</span>
-                <span className="text-xs text-muted-foreground">
-                  {new Date(e.created_at).toLocaleDateString()} · {e.status}
-                </span>
-              </li>
+      {position.events.length > 0 && (
+        <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
+          <div className="flex items-center gap-2">
+            <History className="h-4 w-4 text-primary" />
+            <h2 className="font-bold text-sm">Staking history</h2>
+          </div>
+          <div className="divide-y divide-border text-xs">
+            {position.events.slice(0, 10).map((ev: StakeEvent) => (
+              <div key={ev.id} className="py-2.5 flex items-center justify-between gap-3">
+                <div>
+                  <span className="font-semibold capitalize">{ev.kind.replace("_", " ")}</span>
+                  <span className="ml-2 text-muted-foreground">{new Date(ev.timestamp).toLocaleString()}</span>
+                </div>
+                <span className="font-mono font-bold">{formatWork(ev.amount)}</span>
+              </div>
             ))}
-          </ul>
-        )}
-      </div>
+          </div>
+        </div>
+      )}
     </div>
   );
-}
-
-function eventLabel(e: StakeEvent) {
-  const label =
-    e.action === "stake" ? "Staked" : e.action === "unstake_request" ? "Unstake requested" : "Claimed";
-  return `${label} ${formatWork(e.amount)}`;
 }
 
 function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
-    <div className="rounded-2xl border border-border bg-card p-4">
-      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-        {icon} {label}
+    <div className="rounded-2xl border border-border bg-card p-4 space-y-1 shadow-sm">
+      <div className="flex items-center gap-2 text-muted-foreground text-xs">
+        {icon}
+        <span>{label}</span>
       </div>
-      <div className="mt-2 font-display font-black text-lg">{value}</div>
-    </div>
-  );
-}
-
-function ActionCard({
-  title, hint, value, onChange, max, cta, disabled, onSubmit,
-}: {
-  title: string;
-  hint: string;
-  value: string;
-  onChange: (v: string) => void;
-  max: number;
-  cta: string;
-  disabled: boolean;
-  onSubmit: () => void;
-}) {
-  return (
-    <div className="rounded-2xl border border-border bg-card p-5">
-      <h2 className="font-bold">{title}</h2>
-      <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
-      <div className="mt-4 flex gap-2">
-        <div className="relative flex-1">
-          <input
-            type="number"
-            min={0}
-            value={value}
-            onChange={(ev) => onChange(ev.target.value)}
-            placeholder="0.00"
-            className="w-full rounded-md border border-border bg-background px-3 py-2 pr-14 text-sm"
-          />
-          <button
-            type="button"
-            onClick={() => onChange(String(max))}
-            className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded px-2 py-1 text-[10px] font-bold uppercase text-primary hover:bg-muted"
-          >
-            Max
-          </button>
-        </div>
-        <button
-          onClick={onSubmit}
-          disabled={disabled || !value}
-          className="rounded-md bg-foreground text-background px-4 py-2 text-sm font-bold disabled:opacity-40"
-        >
-          {cta}
-        </button>
-      </div>
-      <div className="mt-2 text-xs text-muted-foreground">Available: {formatWork(max)}</div>
+      <div className="font-mono font-bold text-lg sm:text-xl text-foreground truncate">{value}</div>
     </div>
   );
 }
