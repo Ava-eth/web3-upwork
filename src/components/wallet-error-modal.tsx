@@ -42,16 +42,17 @@ export function UserConnectButton() {
     );
   }
 
-  const busy = hydrated && (isConnecting || isReconnecting);
+  // Only show busy spinner if actively clicking to connect, avoiding long reconnect locks on page load
+  const busy = hydrated && isConnecting;
 
   return (
     <button
       type="button"
       onClick={handleConnect}
-      className="inline-flex items-center gap-2 rounded-xl bg-foreground px-4 py-2 text-sm font-bold text-background shadow-sm transition hover:-translate-y-px hover:shadow-md disabled:opacity-60"
+      className="inline-flex items-center gap-2 rounded-xl bg-foreground px-3.5 py-2 text-xs font-bold text-background shadow-xs transition hover:opacity-90 active:scale-95 cursor-pointer disabled:opacity-60"
     >
-      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wallet className="h-4 w-4" />}
-      <span>{busy ? "Connecting..." : "Connect"}</span>
+      {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wallet className="h-3.5 w-3.5" />}
+      <span>{busy ? "Connecting..." : "Connect Wallet"}</span>
     </button>
   );
 }
