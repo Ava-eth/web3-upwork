@@ -39,7 +39,7 @@ function ErrandsPage() {
 
   // Errands are jobs tagged with 'errand' or job_type 'errand'
   const errands = (allJobs as unknown as ExtendedJob[]).filter(
-    (j) => j.job_type === "errand" || j.tags?.some((t) => t.toLowerCase() === "errand" || t.toLowerCase() === "bounty")
+    (j) =>  (j.job_type as string) === "errand"  || j.tags?.some((t) => t.toLowerCase() === "errand" || t.toLowerCase() === "bounty")
   );
 
   const isPremium = Boolean(stakingStatus?.isPro);

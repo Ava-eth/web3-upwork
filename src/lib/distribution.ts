@@ -42,10 +42,10 @@ export async function getStakerYieldInfo(userAddress?: string): Promise<StakerYi
   let totalDistributedWork = 0;
   try {
     const { data: yieldRows } = await supabase
-      .from("staker_yield_distributions")
+      .from("staker_yield_distributions" as any)
       .select("amount_work");
     if (yieldRows && yieldRows.length > 0) {
-      totalDistributedWork = yieldRows.reduce((acc, r) => acc + Number(r.amount_work || 0), 0);
+      totalDistributedWork = yieldRows.reduce((acc, r) => acc + Number((r as any).amount_work || 0), 0);
     }
   } catch {
     try {
@@ -103,11 +103,11 @@ export async function getStakerYieldInfo(userAddress?: string): Promise<StakerYi
   if (userAddress) {
     try {
       const { data: claims } = await supabase
-        .from("staker_yield_claims")
+        .from("staker_yield_claims" as any)
         .select("amount_work")
         .eq("staker_address", userAddress.toLowerCase());
       if (claims && claims.length > 0) {
-        totalClaimedWork = claims.reduce((acc, c) => acc + Number(c.amount_work || 0), 0);
+        totalClaimedWork = claims.reduce((acc, c) => acc + Number((c as any).amount_work || 0), 0);
       }
     } catch {}
   }
@@ -190,9 +190,9 @@ export async function claimStakerYield(stakerAddress: string) {
   const claimId = "0x" + Array.from(crypto.getRandomValues(new Uint8Array(32))).map((b) => b.toString(16).padStart(2, "0")).join("");
 
   // Record the claim in Supabase
-  await supabase.from("staker_yield_claims").insert({
+  await supabase.from("staker_yield_claims" as any).insert({
     staker_address: stakerAddress.toLowerCase(),
-    amount_work: claimAmount,
+    (amount_work as any): claimAmount,
     claim_id: claimId,
     created_at: new Date().toISOString(),
   });
