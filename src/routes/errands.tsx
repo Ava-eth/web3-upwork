@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useAccount } from "wagmi";
 import {
-  Navigation, MapPin, Plus, Lock, ShieldCheck, Sparkles, AlertTriangle,
+  Navigation, MapPin, Plus, Lock, ShieldCheck, Award, AlertTriangle,
   Clock, CheckCircle2, DollarSign, Filter, ArrowRight
 } from "lucide-react";
 import { ResponsiveLayout } from "@/components/responsive-layout";
@@ -91,7 +91,7 @@ function ErrandsPage() {
           <div className="rounded-3xl border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-card to-background p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-sm">
             <div className="flex items-start gap-4">
               <div className="p-3 rounded-2xl bg-amber-500/20 text-amber-600 border border-amber-500/30 shrink-0">
-                <Sparkles className="h-6 w-6" />
+                <ShieldCheck className="h-6 w-6" />
               </div>
               <div className="space-y-1">
                 <div className="font-bold text-base text-foreground flex items-center gap-2">

@@ -67,7 +67,7 @@ interface DashboardStats {
   completedJobs: number;
 }
 
-type TabKey = "overview" | "dc" | "treasury" | "chainhub" | "wns" | "faucet" | "staking" | "chain" | "marketplace" | "appeals" | "users" | "infrastructure" | "alerts" | "admins";
+type TabKey = "overview" | "dc" | "treasury" | "chainhub" | "wns" | "faucet" | "staking" | "chain" | "marketplace" | "appeals" | "users" | "infrastructure" | "alerts" | "admins" | "bonds" | "referrals";
 
 export function UnifiedAdminDashboard() {
   const { address, chainId } = useAccount();

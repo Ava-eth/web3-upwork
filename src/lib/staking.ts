@@ -25,6 +25,7 @@ export type StakePosition = {
   staked: number;
   unstaking: number;
   claimable: number;
+  unbondingPositions: { id: string; amount: number; unlocksAt: number }[];
   pending: StakeEvent[];
   events: StakeEvent[];
 };
@@ -133,7 +134,13 @@ export async function getStakePosition(address: string): Promise<StakePosition> 
     .filter((e) => e.unlock_at && new Date(e.unlock_at).getTime() <= now)
     .reduce((sum, e) => sum + e.amount, 0);
 
-  return { ...balances, claimable, pending, events };
+  const unbondingPositions = pending.map((e) => ({
+    id: e.id,
+    amount: e.amount,
+    unlocksAt: e.unlock_at ? new Date(e.unlock_at).getTime() : now,
+  }));
+
+  return { ...balances, claimable, unbondingPositions, pending, events };
 }
 
 export async function stakeWork(address: string, amount: number): Promise<void> {
