@@ -1,3 +1,5 @@
+import { deriveRoomKey, encryptMessage, decryptMessage, saveLocalImage, getLocalImage } from "@/lib/e2ee-crypto";
+import { ShieldCheck, EyeOff, Image as ImageIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useAccount } from "wagmi";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -39,6 +41,14 @@ export function ContractRoom({ jobId }: { jobId: string }) {
 
   const [draft, setDraft] = useState("");
   const [attachment, setAttachment] = useState("");
+  const [roomKey, setRoomKey] = useState<CryptoKey | null>(null);
+  const [decryptedMap, setDecryptedMap] = useState<Record<string, string>>({});
+  const [localImagePreview, setLocalImagePreview] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    deriveRoomKey(jobId).then(setRoomKey).catch(console.error);
+  }, [jobId]);
   const [showAppeal, setShowAppeal] = useState(false);
   const [appealType, setAppealType] = useState("non_payment");
   const [appealReason, setAppealReason] = useState("");
@@ -62,6 +72,27 @@ export function ContractRoom({ jobId }: { jobId: string }) {
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "nearest" });
   }, [messages.length]);
+
+  // Decrypt E2EE messages client-side
+  useEffect(() => {
+    if (!roomKey || messages.length === 0) return;
+    let active = true;
+
+    async function decryptAll() {
+      const nextMap: Record<string, string> = {};
+      for (const m of messages) {
+        if (m.body && m.body.startsWith("wc_e2ee:")) {
+          nextMap[m.id] = await decryptMessage(m.body, roomKey!);
+        } else {
+          nextMap[m.id] = m.body;
+        }
+      }
+      if (active) setDecryptedMap(nextMap);
+    }
+
+    decryptAll();
+    return () => { active = false; };
+  }, [messages, roomKey]);
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["job-thread", jobId] });
@@ -179,8 +210,24 @@ export function ContractRoom({ jobId }: { jobId: string }) {
                         : "bg-muted",
                   )}
                 >
-                  {m.body}
-                  {m.attachment_url && (
+                  {m.attachment_url?.startsWith("local_media:") ? (
+                    (() => {
+                      const key = m.attachment_url.replace("local_media:", "");
+                      const imgData = getLocalImage(key);
+                      return imgData ? (
+                        <div className="mt-1 rounded-xl overflow-hidden border border-border/40 max-w-xs">
+                          <img src={imgData} alt="Client media" className="max-h-48 w-auto object-cover rounded-lg" />
+                          <div className="text-[9px] opacity-70 p-1 flex items-center gap-1">
+                            <EyeOff className="h-2.5 w-2.5" /> Local Client Storage
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="mt-1 text-[11px] opacity-70 italic">
+                          📷 [Client-side Image Encrypted]
+                        </div>
+                      );
+                    })()
+                  ) : m.attachment_url ? (
                     <a
                       href={m.attachment_url}
                       target="_blank"
@@ -189,7 +236,8 @@ export function ContractRoom({ jobId }: { jobId: string }) {
                     >
                       <Paperclip className="h-3 w-3" /> Attachment
                     </a>
-                  )}
+                  ) : null}
+                  <div className="mt-1">{decryptedMap[m.id] ?? (m.body.startsWith("wc_e2ee:") ? "🔒 Decrypting..." : m.body)}</div>
                 </div>
               </div>
             </div>
@@ -214,9 +262,50 @@ export function ContractRoom({ jobId }: { jobId: string }) {
         />
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <input
+            type="file"
+            accept="image/*"
+            ref={fileInputRef}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              if (file.size > 2 * 1024 * 1024) {
+                toast.error("Image must be under 2MB for local browser storage.");
+                return;
+              }
+              const reader = new FileReader();
+              reader.onload = () => setLocalImagePreview(reader.result as string);
+              reader.readAsDataURL(file);
+            }}
+            className="hidden"
+          />
+
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="p-2 rounded-lg border border-border bg-background hover:bg-muted text-muted-foreground hover:text-foreground text-xs font-semibold flex items-center gap-1 cursor-pointer"
+            title="Attach image (Stored in your browser)"
+          >
+            <Paperclip className="h-3.5 w-3.5" />
+            <span>Image</span>
+          </button>
+
+          {localImagePreview && (
+            <div className="relative inline-block border border-border rounded-lg p-0.5 bg-muted/50">
+              <img src={localImagePreview} alt="Preview" className="h-8 w-8 object-cover rounded" />
+              <button
+                type="button"
+                onClick={() => setLocalImagePreview(null)}
+                className="absolute -top-1.5 -right-1.5 bg-destructive text-destructive-foreground rounded-full h-4 w-4 text-[10px] flex items-center justify-center font-bold"
+              >
+                ×
+              </button>
+            </div>
+          )}
+
+          <input
             value={attachment}
             onChange={(e) => setAttachment(e.target.value)}
-            placeholder="Attachment link (optional)"
+            placeholder="External attachment link (optional)"
             className="flex-1 min-w-[180px] rounded-md border border-border bg-background px-3 py-2 text-xs outline-none focus:border-primary"
           />
           <button
