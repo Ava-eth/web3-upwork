@@ -16,6 +16,9 @@ export type FaucetStatus = {
   reason?: string;
   nextClaimAt?: string;
   lastClaimAt?: string;
+  elapsedMs?: number;
+  remainingMs?: number;
+  remainingSeconds?: number;
   amount: number;
 };
 
@@ -46,7 +49,9 @@ async function sendGaslessClaimOnChain(recipient: Address): Promise<`0x${string}
 }
 
 export async function getFaucetStatus(wallet: string, ip: string): Promise<FaucetStatus> {
-  if (!isAddress(wallet)) return { eligible: false, reason: "Invalid wallet address", amount: FAUCET_AMOUNT_WORK };
+  if (!isAddress(wallet)) {
+    return { eligible: false, reason: "Invalid wallet address", amount: FAUCET_AMOUNT_WORK };
+  }
 
   const { data } = await supabaseAdmin
     .from("faucet_claims")
@@ -57,17 +62,51 @@ export async function getFaucetStatus(wallet: string, ip: string): Promise<Fauce
     .limit(1);
 
   const last = data?.[0];
-  if (!last) return { eligible: true, amount: FAUCET_AMOUNT_WORK };
+  if (!last) {
+    return {
+      eligible: true,
+      amount: FAUCET_AMOUNT_WORK,
+      remainingMs: 0,
+      remainingSeconds: 0,
+      elapsedMs: DAY_MS,
+    };
+  }
 
-  const nextClaimAt = new Date(new Date(last.created_at as string).getTime() + DAY_MS).toISOString();
+  const now = Date.now();
+  const lastTime = new Date(last.created_at as string).getTime();
+  const elapsedMs = now - lastTime;
+  const remainingMs = Math.max(0, DAY_MS - elapsedMs);
+  const remainingSeconds = Math.ceil(remainingMs / 1000);
+  const nextClaimAt = new Date(lastTime + DAY_MS).toISOString();
+
+  if (remainingMs <= 0) {
+    return {
+      eligible: true,
+      amount: FAUCET_AMOUNT_WORK,
+      lastClaimAt: last.created_at as string,
+      nextClaimAt,
+      remainingMs: 0,
+      remainingSeconds: 0,
+      elapsedMs,
+    };
+  }
+
+  const hoursRemaining = Math.floor(remainingMs / (60 * 60 * 1000));
+  const minsRemaining = Math.floor((remainingMs % (60 * 60 * 1000)) / (60 * 1000));
+
+  const isSameWallet = (last.wallet_address as string) === wallet.toLowerCase();
+  const reason = isSameWallet
+    ? `Claim cooldown active: you claimed ${Math.floor(elapsedMs / (60 * 60 * 1000))}h ${Math.floor((elapsedMs % (60 * 60 * 1000)) / 60000)}m ago. Next claim available in ${hoursRemaining}h ${minsRemaining}m.`
+    : `IP cooldown active: network claimed ${Math.floor(elapsedMs / (60 * 60 * 1000))}h ago. Next claim in ${hoursRemaining}h ${minsRemaining}m.`;
+
   return {
     eligible: false,
-    reason:
-      (last.wallet_address as string) === wallet.toLowerCase()
-        ? "This wallet already claimed in the last 24 hours"
-        : "This network address already claimed in the last 24 hours",
+    reason,
     lastClaimAt: last.created_at as string,
     nextClaimAt,
+    elapsedMs,
+    remainingMs,
+    remainingSeconds,
     amount: FAUCET_AMOUNT_WORK,
   };
 }

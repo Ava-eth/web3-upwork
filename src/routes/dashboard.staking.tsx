@@ -71,23 +71,39 @@ function StakingPage() {
       <header className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="font-display font-black text-2xl sm:text-3xl tracking-tight">WORK staking</h1>
-            <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-[10px] font-bold text-emerald-600">
-              ● WorkChain L2 Live
+            <h1 className="font-display font-black text-2xl sm:text-3xl tracking-tight">WORK Staking & Reputation</h1>
+            <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-bold text-emerald-600">
+              ● Abstract Self-Custody
             </span>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            Stake WORK to strengthen your reputation and unlock platform tiers. Unstaking has a {UNBONDING_DAYS}-day unbonding period.
+            Non-custodial staking on WorkChain L2. You retain 100% custody of your WORK tokens in your wallet.
           </p>
         </div>
         <button
           onClick={refresh}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-card hover:bg-muted text-xs font-semibold transition shrink-0"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-card hover:bg-muted text-xs font-semibold transition shrink-0 shadow-sm"
         >
           <RefreshCw className="h-3.5 w-3.5 text-primary" />
-          <span>Sync Wallet Balance</span>
+          <span>Sync Live L2 Balance</span>
         </button>
       </header>
+
+      {/* Non-Custodial Staking Banner */}
+      <div className="rounded-2xl border border-primary/30 bg-primary/5 p-4 sm:p-5 flex items-start gap-3.5">
+        <div className="p-2 rounded-xl bg-primary/20 text-primary shrink-0 mt-0.5">
+          <ShieldCheck className="h-5 w-5" />
+        </div>
+        <div className="space-y-1 text-xs">
+          <div className="font-bold text-foreground text-sm flex items-center gap-2">
+            Abstract Staking (Self-Custodial Verification)
+          </div>
+          <p className="text-muted-foreground leading-relaxed">
+            Your WORK tokens never leave your wallet. Tier privileges, job application unlocking, KYC attestation, and fee refunds activate automatically based on your live verified on-chain holdings.
+            <strong> Note:</strong> If your wallet balance drops below a tier threshold (e.g. by transferring tokens), privileges deactivate immediately.
+          </p>
+        </div>
+      </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard icon={<Wallet className="h-4 w-4" />} label="Liquid WORK" value={formatWork(position.balance)} />

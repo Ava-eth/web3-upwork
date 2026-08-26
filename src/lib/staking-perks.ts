@@ -111,14 +111,13 @@ export async function getUserAbstractStakingStatus(userAddress: string): Promise
     canClaimChainhub: totalWorkHeld >= thresholds.stake_chainhub_threshold,
   };
 
-  // Sync is_premium status to DB profile if Pro threshold met
-  if (perks.isPro) {
-    supabase
-      .from("profiles")
-      .update({ is_premium: true, updated_at: new Date().toISOString() })
-      .eq("address", userAddress.toLowerCase())
-      .then(() => {});
-  }
+  // Immediate Abstract Staking Asset Check:
+  // If user on-chain balance + stake meets threshold, grant Pro; if balance drops below, revoke Pro immediately!
+  supabase
+    .from("profiles")
+    .update({ is_premium: perks.isPro, updated_at: new Date().toISOString() })
+    .eq("address", userAddress.toLowerCase())
+    .then(() => {});
 
   return {
     totalWorkHeld,
