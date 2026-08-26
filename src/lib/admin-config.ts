@@ -65,7 +65,7 @@ export function useAdminList() {
     let cancelled = false;
 
     // Direct Supabase Client Query
-    supabase
+    void Promise.resolve(supabase
       .from("admin_wallets")
       .select("address")
       .then(({ data, error }) => {
@@ -73,7 +73,7 @@ export function useAdminList() {
           const list = data.map((a) => a.address.toLowerCase());
           setAdminList(list);
         }
-      })
+      }))
       .catch(() => {});
 
     // Server Function Query

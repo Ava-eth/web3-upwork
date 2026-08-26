@@ -204,7 +204,7 @@ function DashboardVerification() {
         <div className="mt-8 grid lg:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
           <div className="rounded-2xl border border-border bg-card p-6">
             <h2 className="font-bold text-lg">
-              {verified ? "Re-issue attestation" : "Request an attestation"}
+              {kycDone ? "Re-issue attestation" : "Request an attestation"}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Your document reference is hashed with a nonce before it is stored. WORK CHAIN never keeps the raw
@@ -277,7 +277,7 @@ function DashboardVerification() {
             <div className="mt-3 flex items-center gap-2">
               {isLoading ? (
                 <span className="text-sm text-muted-foreground">Checking…</span>
-              ) : verified ? (
+              ) : kycDone ? (
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-3 py-1 text-xs font-bold uppercase text-background">
                   <ShieldCheck className="h-3.5 w-3.5" /> Verified
                 </span>

@@ -45,6 +45,8 @@ import { getProStakeThreshold, setProStakeThreshold } from "@/lib/premium";
 import { updateStakingPerksSettings } from "@/lib/staking-perks";
 import { getDistributionContractBalance } from "@/lib/distribution";
 import { DISTRIBUTION_CONTRACT_ADDRESS, QUEST_BADGE_FACTORY_ADDRESS, QUEST_BADGE_FACTORY_ABI } from "@/config/contracts";
+import { submitMilestoneWorkProof, openMilestoneAppeal, listAppealProofs, resolveMilestoneDispute } from "@/lib/onchain-escrow";
+import { syncWnsProfileIdentity } from "@/lib/wns";
 import { stringToBytes32, generateQuestBadgeMetadata } from "@/lib/nft-badges";
 import { 
   listCampaigns, createCampaign, deleteCampaign, listTasks, createTask, 
@@ -2274,8 +2276,8 @@ function TreasuryMintingTab() {
       l2Client.readContract({
         address: WNS_ADDRESS,
         abi: WNS_ABI,
-        functionName: "getOwner",
-        args: [cleanLabel],
+        functionName: "recordOf",
+        args: [stringToBytes32(cleanLabel)],
       }).then((owner: any) => {
         if (owner && owner !== "0x0000000000000000000000000000000000000000") {
           setResolvedAddress(owner);

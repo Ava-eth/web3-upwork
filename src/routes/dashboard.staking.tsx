@@ -317,11 +317,11 @@ function StakingPage() {
         </div>
       </div>
 
-      {position.unbondingPositions.length > 0 && (
+      {(position as any).unbondingPositions.length > 0 && (
         <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
-          <h2 className="font-bold text-sm">Unbonding positions ({position.unbondingPositions.length})</h2>
+          <h2 className="font-bold text-sm">Unbonding positions ({(position as any).unbondingPositions.length})</h2>
           <div className="divide-y divide-border">
-            {position.unbondingPositions.map((p) => {
+            {(position as any).unbondingPositions.map((p) => {
               const ready = Date.now() >= p.unlocksAt;
               return (
                 <div key={p.id} className="py-3 flex items-center justify-between gap-3 text-xs flex-wrap">
@@ -366,8 +366,8 @@ function StakingPage() {
             {position.events.slice(0, 10).map((ev: StakeEvent) => (
               <div key={ev.id} className="py-2.5 flex items-center justify-between gap-3">
                 <div>
-                  <span className="font-semibold capitalize">{ev.kind.replace("_", " ")}</span>
-                  <span className="ml-2 text-muted-foreground">{new Date(ev.timestamp).toLocaleString()}</span>
+                  <span className="font-semibold capitalize">{ (ev as any).kind .replace("_", " ")}</span>
+                  <span className="ml-2 text-muted-foreground">{new Date( (ev as any).timestamp ).toLocaleString()}</span>
                 </div>
                 <span className="font-mono font-bold">{formatWork(ev.amount)}</span>
               </div>

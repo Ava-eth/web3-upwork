@@ -246,29 +246,29 @@ export async function verifyTaskAutomated(input: {
 
   // 1. WNS Domain Requirement
   if (type === "wns_domain" || input.task.title.toLowerCase().includes(".work domain")) {
-    const { data: profile } = await supabase.from("profiles").select("wns_domain").eq("wallet_address", address).maybeSingle();
-    if (profile?.wns_domain) {
+    const { data: profile } = await supabase.from("profiles").select("wns_domain").eq("address", address).maybeSingle();
+    if ((profile as any)?.wns_domain) {
       await submitTask({
         task_id: input.task.id,
         campaign_id: input.campaignId,
         submitter_address: address,
-        proof_text: `Verified WNS Domain: ${profile.wns_domain}`,
+        proof_text: `Verified WNS Domain: ${(profile as any).wns_domain}`,
         status: "approved",
       });
-      return { verified: true, message: `Verified! Found active WNS domain ${profile.wns_domain}.` };
+      return { verified: true, message: `Verified! Found active WNS domain ${(profile as any).wns_domain}.` };
     }
     return { verified: false, message: "No WNS domain registered. Go to WNS page and register your .work identity!" };
   }
 
   // 2. Pro Membership / Token Staking Requirement
   if (type === "pro_unlocked" || type === "stake_token" || input.task.title.toLowerCase().includes("pro")) {
-    const { data: profile } = await supabase.from("profiles").select("is_pro, pro_staked_amount").eq("wallet_address", address).maybeSingle();
-    if (profile?.is_pro || (profile?.pro_staked_amount && profile.pro_staked_amount > 0)) {
+    const { data: profile } = await supabase.from("profiles").select("is_pro, pro_staked_amount").eq("address", address).maybeSingle();
+    if ((profile as any)?.is_pro || ((profile as any)?.pro_staked_amount && (profile as any).pro_staked_amount > 0)) {
       await submitTask({
         task_id: input.task.id,
         campaign_id: input.campaignId,
         submitter_address: address,
-        proof_text: `Verified Pro Status (Staked: ${profile?.pro_staked_amount || 0} WORK)`,
+        proof_text: `Verified Pro Status (Staked: ${(profile as any)?.pro_staked_amount || 0} WORK)`,
         status: "approved",
       });
       return { verified: true, message: "Verified! Pro Membership / WORK Staking confirmed." };

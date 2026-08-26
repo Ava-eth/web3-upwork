@@ -86,7 +86,7 @@ export function ProfileSetupGate({ address, profile, children }: ProfileSetupGat
       }
 
       const certs: Certification[] = certName.trim()
-        ? [{ name: certName.trim(), issuer: certIssuer.trim() || "Verified Authority", url: certUrl.trim() || undefined, year: new Date().getFullYear() }]
+        ? [{ name: certName.trim(), issuer: certIssuer.trim() || "Verified Authority", url: certUrl.trim() || undefined, year: String(new Date().getFullYear()) }]
         : [];
 
       return await upsertProfile({

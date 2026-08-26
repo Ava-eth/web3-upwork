@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.17"
   }
   public: {
     Tables: {
@@ -97,6 +97,47 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "appeals"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      appeal_proofs: {
+        Row: {
+          attachment_url: string | null
+          created_at: string
+          id: string
+          milestone_id: string
+          proof_text: string
+          submitter_address: string
+          submitter_role: string
+          tx_hash: string | null
+        }
+        Insert: {
+          attachment_url?: string | null
+          created_at?: string
+          id?: string
+          milestone_id: string
+          proof_text: string
+          submitter_address: string
+          submitter_role: string
+          tx_hash?: string | null
+        }
+        Update: {
+          attachment_url?: string | null
+          created_at?: string
+          id?: string
+          milestone_id?: string
+          proof_text?: string
+          submitter_address?: string
+          submitter_role?: string
+          tx_hash?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appeal_proofs_milestone_id_fkey"
+            columns: ["milestone_id"]
+            isOneToOne: false
+            referencedRelation: "milestone_escrows"
+            referencedColumns: ["milestone_id"]
           },
         ]
       }
@@ -211,7 +252,7 @@ export type Database = {
           description: string
           ends_at: string | null
           id: string
-          organization_id: string
+          organization_id: string | null
           owner_address: string
           participant_count: number
           reward_pool_usdc: number | null
@@ -230,7 +271,7 @@ export type Database = {
           description: string
           ends_at?: string | null
           id?: string
-          organization_id: string
+          organization_id?: string | null
           owner_address: string
           participant_count?: number
           reward_pool_usdc?: number | null
@@ -249,7 +290,7 @@ export type Database = {
           description?: string
           ends_at?: string | null
           id?: string
-          organization_id?: string
+          organization_id?: string | null
           owner_address?: string
           participant_count?: number
           reward_pool_usdc?: number | null
@@ -566,6 +607,36 @@ export type Database = {
           imported?: boolean
           label?: string | null
           owner_address?: string
+        }
+        Relationships: []
+      }
+      dc_campaign_rewards: {
+        Row: {
+          amount_cgt: number
+          campaign_id: number
+          claim_id: string
+          created_at: string
+          id: string
+          participant_address: string
+          tx_hash: string | null
+        }
+        Insert: {
+          amount_cgt: number
+          campaign_id: number
+          claim_id: string
+          created_at?: string
+          id?: string
+          participant_address: string
+          tx_hash?: string | null
+        }
+        Update: {
+          amount_cgt?: number
+          campaign_id?: number
+          claim_id?: string
+          created_at?: string
+          id?: string
+          participant_address?: string
+          tx_hash?: string | null
         }
         Relationships: []
       }
@@ -953,6 +1024,77 @@ export type Database = {
           },
         ]
       }
+      milestone_escrows: {
+        Row: {
+          amount_cgt: number
+          cancel_reason: string | null
+          client_address: string
+          client_approved: boolean
+          created_at: string
+          deadline_at: string | null
+          escrow_address: string
+          freelancer_address: string
+          freelancer_confirmed: boolean
+          id: string
+          job_id: string
+          milestone_id: string
+          proof_hash: string | null
+          proof_text: string | null
+          status: string
+          submitted_at: string | null
+          tx_hash: string | null
+          updated_at: string
+        }
+        Insert: {
+          amount_cgt: number
+          cancel_reason?: string | null
+          client_address: string
+          client_approved?: boolean
+          created_at?: string
+          deadline_at?: string | null
+          escrow_address: string
+          freelancer_address: string
+          freelancer_confirmed?: boolean
+          id?: string
+          job_id: string
+          milestone_id: string
+          proof_hash?: string | null
+          proof_text?: string | null
+          status?: string
+          submitted_at?: string | null
+          tx_hash?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount_cgt?: number
+          cancel_reason?: string | null
+          client_address?: string
+          client_approved?: boolean
+          created_at?: string
+          deadline_at?: string | null
+          escrow_address?: string
+          freelancer_address?: string
+          freelancer_confirmed?: boolean
+          id?: string
+          job_id?: string
+          milestone_id?: string
+          proof_hash?: string | null
+          proof_text?: string | null
+          status?: string
+          submitted_at?: string | null
+          tx_hash?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "milestone_escrows_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       milestones: {
         Row: {
           amount_usdc: number
@@ -1155,6 +1297,27 @@ export type Database = {
           },
         ]
       }
+      platform_staking_settings: {
+        Row: {
+          description: string | null
+          key: string
+          updated_at: string
+          value: number
+        }
+        Insert: {
+          description?: string | null
+          key: string
+          updated_at?: string
+          value: number
+        }
+        Update: {
+          description?: string | null
+          key?: string
+          updated_at?: string
+          value?: number
+        }
+        Relationships: []
+      }
       portfolio_items: {
         Row: {
           case_study_url: string | null
@@ -1261,7 +1424,7 @@ export type Database = {
           twitter: string | null
           updated_at: string
           website: string | null
-          wns_domain?: string | null
+          wns_domain: string | null
           work_balance: number
           work_staked: number
           work_unstaking: number
@@ -1452,6 +1615,72 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      quest_claimed_badges: {
+        Row: {
+          badge_address: string
+          campaign_id: string
+          created_at: string
+          id: string
+          participant_address: string
+          token_id: number
+          token_uri: string
+          tx_hash: string | null
+        }
+        Insert: {
+          badge_address: string
+          campaign_id: string
+          created_at?: string
+          id?: string
+          participant_address: string
+          token_id: number
+          token_uri: string
+          tx_hash?: string | null
+        }
+        Update: {
+          badge_address?: string
+          campaign_id?: string
+          created_at?: string
+          id?: string
+          participant_address?: string
+          token_id?: number
+          token_uri?: string
+          tx_hash?: string | null
+        }
+        Relationships: []
+      }
+      quest_nft_collections: {
+        Row: {
+          base_uri: string
+          campaign_id: string
+          collection_address: string
+          created_at: string
+          id: string
+          name: string
+          symbol: string
+          tx_hash: string | null
+        }
+        Insert: {
+          base_uri: string
+          campaign_id: string
+          collection_address: string
+          created_at?: string
+          id?: string
+          name: string
+          symbol: string
+          tx_hash?: string | null
+        }
+        Update: {
+          base_uri?: string
+          campaign_id?: string
+          collection_address?: string
+          created_at?: string
+          id?: string
+          name?: string
+          symbol?: string
+          tx_hash?: string | null
+        }
+        Relationships: []
       }
       recovery_requests: {
         Row: {

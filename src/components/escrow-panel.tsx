@@ -1,3 +1,4 @@
+import { supabase } from "@/integrations/supabase/client";
 import { useState } from "react";
 import { useAccount, useWriteContract } from "wagmi";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -33,10 +34,10 @@ import { shortAddress, normalizeAddress } from "@/lib/marketplace";
 import { openWalletError } from "@/components/wallet-error-modal";
 import { cn } from "@/lib/utils";
 import {
-  submitDeliverableProof,
+  submitMilestoneWorkProof,
   approveClientDeliverable,
   confirmFreelancerCompletion,
-  triggerMilestoneTimeoutAppeal,
+  openMilestoneAppeal,
   cancelMilestoneWithAppeal,
   uploadAppealProof,
   listAppealProofs,
@@ -583,7 +584,7 @@ export function OnChainMilestoneSection({ jobId, isClient, isWorker, userAddress
     if (!cancelReasonText.trim()) return;
     setSubmitting(true);
     try {
-      await cancelMilestoneWithAppeal(milestone.milestone_id, cancelReasonText.trim());
+      await cancelMilestoneWithAppeal({ milestoneId: milestone.milestone_id, reason: cancelReasonText.trim() });
       setCancelReasonText("");
       refetch();
     } catch (e: any) {
@@ -597,7 +598,7 @@ export function OnChainMilestoneSection({ jobId, isClient, isWorker, userAddress
     if (!proofText.trim() || !userAddress) return;
     setSubmitting(true);
     try {
-      const role = isClient ? "client" : isWorker ? "freelancer" : "arbiter";
+      const role = isClient ? "client" : "freelancer";
       await uploadAppealProof({
         milestoneId: milestone.milestone_id,
         submitterAddress: userAddress,

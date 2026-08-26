@@ -1,5 +1,6 @@
+import { useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAccount, useReadContracts, useSwitchChain, useWriteContract, useSendTransaction, useWaitForTransactionReceipt } from "wagmi";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { parseEther } from "viem";
@@ -21,7 +22,7 @@ import { TokenLogo } from "@/components/token-logo";
 import { CHAIN_LOGOS, fetchTokenPrices, fetchUniswapLogos, logoFor } from "@/lib/token-prices";
 import logoAsset from "@/assets/workchain-logo.png.asset.json";
 import { FAUCET_ABI, FAUCET_ADDRESS, FAUCET_CHAIN_ID, formatDripAmount, formatNextClaim, getFaucetInfo } from "@/lib/faucet";
-import { faucetClaim } from "@/lib/faucet.functions";
+import { faucetClaim, faucetStatusData } from "@/lib/faucet.functions";
 import { L2, contractErrorKind, isBridgeConfigured } from "@/lib/l2-chain";
 
 export const Route = createFileRoute("/get-work")({
@@ -478,14 +479,14 @@ function FaucetPanel() {
 
   // 1. Fetch server cooldown & exact elapsed time from Supabase
   const {
-    data: faucetStatusData,
+    data: faucetStatusDataData,
     isLoading: statusLoading,
     refetch: refetchStatus,
   } = useQuery({
     queryKey: ["faucet-server-status", address],
     queryFn: async () => {
       if (!address) return null;
-      return await faucetStatus({ data: { wallet: address } });
+      return await faucetStatusData({ data: { wallet: address } });
     },
     enabled: !!address,
     refetchInterval: 10_000,
@@ -499,7 +500,7 @@ function FaucetPanel() {
     refetch: refetchFaucet,
   } = useQuery({
     queryKey: ["faucet-info", address],
-    queryFn: () => getFaucetInfo(address!),
+    queryFn: () => address ? getFaucetInfo(address) : Promise.resolve(null),
     enabled: !!address,
     retry: false,
     refetchInterval: 15_000,
@@ -507,12 +508,12 @@ function FaucetPanel() {
 
   // 3. Manage live second-by-second countdown
   useEffect(() => {
-    if (faucetStatusData?.remainingSeconds !== undefined && faucetStatusData.remainingSeconds > 0) {
-      setCountdown(faucetStatusData.remainingSeconds);
+    if (faucetStatusDataData?.remainingSeconds !== undefined && faucetStatusDataData.remainingSeconds > 0) {
+      setCountdown(faucetStatusDataData.remainingSeconds);
     } else {
       setCountdown(null);
     }
-  }, [faucetStatusData?.remainingSeconds]);
+  }, [faucetStatusDataData?.remainingSeconds]);
 
   useEffect(() => {
     if (countdown === null || countdown <= 0) return;
@@ -533,14 +534,14 @@ function FaucetPanel() {
 
   // Strict eligibility: Must be eligible on BOTH server DB and on-chain contract
   const isEligible = Boolean(
-    faucetStatusData?.eligible && (faucetInfo ? faucetInfo.eligible : true) && !faucetInfo?.paused
+    faucetStatusDataData?.eligible && (faucetInfo ? faucetInfo.eligible : true) && !faucetInfo?.paused
   );
 
   const claim = useMutation({
     mutationFn: async () => {
       if (!address) throw new Error("Connect your wallet first");
       if (!isEligible) {
-        throw new Error(faucetStatusData?.reason ?? "Faucet cooldown active. Please wait until cooldown expires.");
+        throw new Error(faucetStatusDataData?.reason ?? "Faucet cooldown active. Please wait until cooldown expires.");
       }
 
       const res = await faucetClaim({ data: { wallet: address } });
@@ -639,9 +640,9 @@ function FaucetPanel() {
                   <span className="font-bold text-amber-500 flex items-center gap-1.5">
                     <Clock className="h-3.5 w-3.5" /> 24h Cooldown Active
                   </span>
-                  {faucetStatusData?.elapsedMs !== undefined && (
+                  {faucetStatusDataData?.elapsedMs !== undefined && (
                     <span className="text-[11px] text-muted-foreground font-mono">
-                      Claimed {formatElapsed(faucetStatusData.elapsedMs)}
+                      Claimed {formatElapsed(faucetStatusDataData.elapsedMs)}
                     </span>
                   )}
                 </div>
@@ -653,14 +654,14 @@ function FaucetPanel() {
                   </div>
                 ) : (
                   <p className="text-muted-foreground">
-                    Next claim available at: {faucetStatusData?.nextClaimAt ? new Date(faucetStatusData.nextClaimAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "in a few hours"}
+                    Next claim available at: {faucetStatusDataData?.nextClaimAt ? new Date(faucetStatusDataData.nextClaimAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "in a few hours"}
                   </p>
                 )}
 
-                {faucetStatusData?.lastClaimAt && (
+                {faucetStatusDataData?.lastClaimAt && (
                   <div className="text-[10px] text-muted-foreground pt-1 border-t border-border flex justify-between">
-                    <span>Last Claim: {new Date(faucetStatusData.lastClaimAt).toLocaleString()}</span>
-                    <span>Next Claim: {faucetStatusData.nextClaimAt ? new Date(faucetStatusData.nextClaimAt).toLocaleString() : "—"}</span>
+                    <span>Last Claim: {new Date(faucetStatusDataData.lastClaimAt).toLocaleString()}</span>
+                    <span>Next Claim: {faucetStatusDataData.nextClaimAt ? new Date(faucetStatusDataData.nextClaimAt).toLocaleString() : "—"}</span>
                   </div>
                 )}
               </div>
