@@ -29,6 +29,7 @@ import {
   Wallet,
   Trophy,
   Award,
+  Layers,
 } from "lucide-react";
 import { useAdminList, BOOTSTRAP_ADMIN_WALLETS, ADMIN_MASTER_SECRET, addLocalAdmin, isAdminAddress } from "@/lib/admin-config";
 import { Key, Unlock } from "lucide-react";
@@ -2178,10 +2179,24 @@ const LIQUIDITY_CONTROLLER_ABI = [
 ] as const;
 
 function TreasuryMintingTab() {
-  const { chainId } = useAccount();
+  const { address, chainId } = useAccount();
   const { switchChainAsync } = useSwitchChain();
   const { writeContractAsync } = useWriteContract();
   const { sendTransactionAsync } = useSendTransaction();
+
+  const [connectedBalance, setConnectedBalance] = useState("0");
+  const [connectedNonce, setConnectedNonce] = useState<number | null>(null);
+  const [transferTo, setTransferTo] = useState("");
+  const [transferAmount, setTransferAmount] = useState("");
+  const [transferLoading, setTransferLoading] = useState(false);
+  const [resolvedAddress, setResolvedAddress] = useState<string | null>(null);
+  const [resolvingName, setResolvingName] = useState(false);
+  const [lastTxHash, setLastTxHash] = useState<string | null>(null);
+
+  // Batch transfer state
+  const [batchInput, setBatchInput] = useState("");
+  const [batchProgress, setBatchProgress] = useState<{ current: number; total: number; logs: string[] } | null>(null);
+  const [batchLoading, setBatchLoading] = useState(false);
 
   const [vaultBalances, setVaultBalances] = useState({ baseFee: "0", l1Fee: "0", sequencerFee: "0" });
   const [deployerBalance, setDeployerBalance] = useState("0");
@@ -2204,8 +2219,149 @@ function TreasuryMintingTab() {
         sequencerFee: formatEther(seqFee),
       });
       setDeployerBalance(formatEther(deployer));
+
+      if (address) {
+        const [bal, nonce] = await Promise.all([
+          l2Client.getBalance({ address }),
+          l2Client.getTransactionCount({ address }),
+        ]);
+        setConnectedBalance(formatEther(bal));
+        setConnectedNonce(nonce);
+      }
     } catch (err) {
       console.error("Error loading treasury balances:", err);
+    }
+  };
+
+  // Resolve WNS domain if user types something ending with .work
+  useEffect(() => {
+    const trimmed = transferTo.trim();
+    if (!trimmed) {
+      setResolvedAddress(null);
+      return;
+    }
+    if (isAddress(trimmed)) {
+      setResolvedAddress(getAddress(trimmed));
+      return;
+    }
+    if (trimmed.endsWith(".work") || !trimmed.includes("0x")) {
+      const cleanLabel = trimmed.replace(/\.work$/i, "");
+      setResolvingName(true);
+      l2Client.readContract({
+        address: WNS_ADDRESS,
+        abi: WNS_ABI,
+        functionName: "getOwner",
+        args: [cleanLabel],
+      }).then((owner: any) => {
+        if (owner && owner !== "0x0000000000000000000000000000000000000000") {
+          setResolvedAddress(owner);
+        } else {
+          setResolvedAddress(null);
+        }
+      }).catch(() => {
+        setResolvedAddress(null);
+      }).finally(() => {
+        setResolvingName(false);
+      });
+    }
+  }, [transferTo]);
+
+  const handleDirectTransfer = async () => {
+    if (!address) return toast.error("Please connect your admin wallet first.");
+    if (!transferAmount || parseFloat(transferAmount) <= 0) return toast.error("Enter a valid amount of WORK.");
+    
+    const target = resolvedAddress || transferTo.trim();
+    if (!target || !isAddress(target)) return toast.error("Please enter a valid 0x address or registered .work domain.");
+
+    setTransferLoading(true);
+    setLastTxHash(null);
+    try {
+      await ensureL2Chain();
+      const weiAmount = parseEther(transferAmount);
+      
+      toast.info(`Submitting transfer of ${Number(transferAmount).toLocaleString()} WORK to ${shortAddress(target)}...`);
+      
+      const hash = await sendTransactionAsync({
+        to: getAddress(target),
+        value: weiAmount,
+        chainId: L2.chainId,
+      });
+
+      setLastTxHash(hash);
+      toast.info("Transaction broadcasted to WorkChain L2, waiting for block confirmation...");
+      await l2Client.waitForTransactionReceipt({ hash });
+      
+      toast.success(`Successfully sent ${Number(transferAmount).toLocaleString()} WORK!`);
+      setTransferAmount("");
+      loadBalances();
+    } catch (err: any) {
+      console.error("Transfer error:", err);
+      const msg = err?.shortMessage ?? err?.message ?? "Transaction failed";
+      if (msg.includes("underpriced") || msg.includes("nonce")) {
+        toast.error("Nonce mismatch in wallet. Please go to MetaMask Settings -> Advanced -> Clear activity tab data.");
+      } else {
+        toast.error(`Transfer failed: ${msg}`);
+      }
+    } finally {
+      setTransferLoading(false);
+    }
+  };
+
+  const handleBatchTransfer = async () => {
+    if (!address) return toast.error("Please connect your admin wallet first.");
+    const lines = batchInput.split("\n").map(l => l.trim()).filter(Boolean);
+    if (lines.length === 0) return toast.error("Please enter at least one recipient line.");
+
+    const items: Array<{ target: string; amount: string }> = [];
+    for (let i = 0; i < lines.length; i++) {
+      const parts = lines[i].split(/[\s,;\t]+/).map(p => p.trim()).filter(Boolean);
+      if (parts.length < 2) {
+        return toast.error(`Line ${i + 1} invalid. Format: 0xAddress, Amount`);
+      }
+      const [tgt, amt] = parts;
+      if (!isAddress(tgt)) {
+        return toast.error(`Line ${i + 1}: Invalid Ethereum address "${tgt}"`);
+      }
+      if (isNaN(parseFloat(amt)) || parseFloat(amt) <= 0) {
+        return toast.error(`Line ${i + 1}: Invalid amount "${amt}"`);
+      }
+      items.push({ target: getAddress(tgt), amount: amt });
+    }
+
+    setBatchLoading(true);
+    setBatchProgress({ current: 0, total: items.length, logs: [] });
+    await ensureL2Chain();
+
+    try {
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        setBatchProgress(prev => prev ? {
+          ...prev,
+          current: i + 1,
+          logs: [...prev.logs, `Sending ${item.amount} WORK to ${shortAddress(item.target)}...`],
+        } : null);
+
+        const hash = await sendTransactionAsync({
+          to: getAddress(item.target),
+          value: parseEther(item.amount),
+          chainId: L2.chainId,
+        });
+
+        await l2Client.waitForTransactionReceipt({ hash });
+        
+        setBatchProgress(prev => prev ? {
+          ...prev,
+          logs: [...prev.logs, `Confirmed tx ${shortAddress(hash)}`],
+        } : null);
+      }
+
+      toast.success(`Batch complete! Successfully sent ${items.length} transfers.`);
+      setBatchInput("");
+      loadBalances();
+    } catch (err: any) {
+      toast.error(`Batch paused on item: ${err?.shortMessage ?? err?.message ?? "Error"}`);
+    } finally {
+      setBatchLoading(false);
     }
   };
 
@@ -2407,6 +2563,157 @@ function TreasuryMintingTab() {
               </Button>
             </div>
           ))}
+        </div>
+      </div>
+
+      {/* Direct Native WORK Token Transfer & Treasury Distribution */}
+      <div className="rounded-2xl border border-primary/40 bg-gradient-to-br from-primary/10 via-background to-card p-6 shadow-md space-y-6">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-xl bg-primary/20 text-primary">
+              <Send className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="font-bold text-lg">Send Native WORK Tokens</h3>
+              <p className="text-xs text-muted-foreground">
+                Transfer native gas tokens directly from your connected wallet to any address or .work domain.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="px-3 py-1.5 rounded-lg bg-card border border-border text-xs font-mono">
+              <span className="text-muted-foreground mr-1.5">Your Balance:</span>
+              <span className="font-bold text-primary">{parseFloat(connectedBalance).toLocaleString(undefined, { maximumFractionDigits: 4 })} WORK</span>
+            </div>
+            {connectedNonce !== null && (
+              <div className="px-2.5 py-1.5 rounded-lg bg-card border border-border text-[11px] font-mono text-muted-foreground">
+                Nonce: <span className="font-bold text-foreground">{connectedNonce}</span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Single Transfer Form */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-7 space-y-1.5">
+            <label className="text-xs font-bold uppercase text-muted-foreground flex items-center justify-between">
+              <span>Recipient Address or .work Domain</span>
+              {resolvingName && <span className="text-primary text-[10px] lowercase flex items-center gap-1"><RefreshCw className="h-2.5 w-2.5 animate-spin" /> resolving domain...</span>}
+              {resolvedAddress && resolvedAddress !== transferTo && (
+                <span className="text-emerald-500 text-[10px] font-mono">Resolved: {shortAddress(resolvedAddress)}</span>
+              )}
+            </label>
+            <input
+              type="text"
+              value={transferTo}
+              onChange={(e) => setTransferTo(e.target.value)}
+              placeholder="0x... or user.work"
+              className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm font-mono outline-none focus:border-primary focus:ring-1 focus:ring-primary transition"
+            />
+          </div>
+
+          <div className="lg:col-span-5 space-y-1.5">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold uppercase text-muted-foreground">Amount (WORK)</label>
+              <button
+                type="button"
+                onClick={() => {
+                  const maxVal = Math.max(0, parseFloat(connectedBalance) - 0.01);
+                  setTransferAmount(maxVal.toString());
+                }}
+                className="text-[10px] font-bold text-primary hover:underline uppercase"
+              >
+                Max ({Math.max(0, parseFloat(connectedBalance) - 0.01).toFixed(2)})
+              </button>
+            </div>
+            <input
+              type="number"
+              value={transferAmount}
+              onChange={(e) => setTransferAmount(e.target.value)}
+              placeholder="e.g. 1000"
+              className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm font-semibold outline-none focus:border-primary focus:ring-1 focus:ring-primary transition"
+            />
+          </div>
+        </div>
+
+        {/* Quick Amount Chips */}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-bold text-muted-foreground mr-1">Quick Select:</span>
+          {["100", "1000", "10000", "50000", "100000", "1000000", "10000000"].map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              onClick={() => setTransferAmount(preset)}
+              className={`px-2.5 py-1 rounded-lg border text-xs font-bold transition ${
+                transferAmount === preset
+                  ? "border-primary bg-primary/20 text-primary"
+                  : "border-border bg-card hover:bg-muted/60"
+              }`}
+            >
+              {Number(preset) >= 1_000_000 ? `${Number(preset)/1_000_000}M` : Number(preset) >= 1_000 ? `${Number(preset)/1_000}K` : preset} WORK
+            </button>
+          ))}
+        </div>
+
+        {/* Action Button */}
+        <div className="pt-2">
+          <Button
+            onClick={handleDirectTransfer}
+            disabled={transferLoading || !transferAmount || (!transferTo && !resolvedAddress)}
+            className="w-full rounded-xl font-bold py-5 text-sm gap-2 shadow-sm"
+          >
+            {transferLoading ? (
+              <><RefreshCw className="h-4 w-4 animate-spin" /> Confirming Transaction on WorkChain L2...</>
+            ) : (
+              <><Send className="h-4 w-4" /> Send {transferAmount ? Number(transferAmount).toLocaleString() : "0"} WORK to {resolvedAddress ? shortAddress(resolvedAddress) : transferTo ? shortAddress(transferTo) : "..."}</>
+            )}
+          </Button>
+        </div>
+
+        {lastTxHash && (
+          <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between text-xs text-emerald-600">
+            <span>Transaction Hash: <a href={`/chain/explorer`} target="_blank" rel="noreferrer" className="font-mono underline font-bold">{shortAddress(lastTxHash)}</a></span>
+            <span className="font-bold">✓ Confirmed</span>
+          </div>
+        )}
+
+        {/* Batch Multi-Send Accordion / Section */}
+        <div className="pt-4 border-t border-border space-y-3">
+          <div className="flex items-center justify-between">
+            <h4 className="font-bold text-xs uppercase text-muted-foreground flex items-center gap-1.5">
+              <Layers className="h-3.5 w-3.5 text-primary" /> Batch Multi-Send (Disperse WORK)
+            </h4>
+            <span className="text-[11px] text-muted-foreground">Format: 0xAddress, Amount (one per line)</span>
+          </div>
+          <textarea
+            value={batchInput}
+            onChange={(e) => setBatchInput(e.target.value)}
+            placeholder="0x1111111111111111111111111111111111111111, 500&#10;0x2222222222222222222222222222222222222222, 10000"
+            rows={3}
+            className="w-full rounded-xl border border-border bg-background p-3 text-xs font-mono outline-none focus:border-primary transition"
+          />
+          {batchInput.trim() && (
+            <Button
+              onClick={handleBatchTransfer}
+              disabled={batchLoading}
+              variant="outline"
+              size="sm"
+              className="w-full rounded-xl font-bold text-xs gap-1.5"
+            >
+              {batchLoading ? (
+                <><RefreshCw className="h-3.5 w-3.5 animate-spin" /> Sending Batch ({batchProgress?.current}/{batchProgress?.total})...</>
+              ) : (
+                <><Send className="h-3.5 w-3.5" /> Execute Batch Transfer</>
+              )}
+            </Button>
+          )}
+          {batchProgress && batchProgress.logs.length > 0 && (
+            <div className="p-3 rounded-xl bg-card border border-border max-h-32 overflow-y-auto space-y-1 text-[10px] font-mono">
+              {batchProgress.logs.map((log, i) => (
+                <div key={i} className="text-muted-foreground">{log}</div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
