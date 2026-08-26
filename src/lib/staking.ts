@@ -43,10 +43,11 @@ export const STAKING_TIERS: StakingTier[] = [
   { key: "premium", name: "Premium mode", threshold: 3000, benefits: ["Premium org + freelancer features", "Priority placement", "Reduced settlement fees"] },
 ];
 
-export function tierForStake(staked: number) {
-  const unlocked = STAKING_TIERS.filter((t) => staked >= t.threshold);
+export function tierForStake(stakedOrTotal: number) {
+  // All WORK tokens (MetaMask held + In-App Wallet held + Staked) count towards tier perks
+  const unlocked = STAKING_TIERS.filter((t) => stakedOrTotal >= t.threshold);
   const current = unlocked[unlocked.length - 1] ?? null;
-  const next = STAKING_TIERS.find((t) => staked < t.threshold) ?? null;
+  const next = STAKING_TIERS.find((t) => stakedOrTotal < t.threshold) ?? null;
   return { current, next, unlocked };
 }
 
@@ -66,7 +67,7 @@ function normalize(raw: any): StakeEvent {
 async function readProfileBalances(address: string) {
   if (!address) return { balance: 0, staked: 0, unstaking: 0 };
 
-  // 1. Fetch live native WORK token balance directly from WorkChain L2 RPC
+  // 1. Fetch live native WORK token balance from connected address
   let onChainWork = 0;
   try {
     const formattedAddr = isAddress(address) ? getAddress(address) : address;
@@ -76,10 +77,24 @@ async function readProfileBalances(address: string) {
     console.warn("Failed to fetch live on-chain balance from WorkChain L2:", err);
   }
 
-  // 2. Fetch recorded staking records from database
+  // 2. Fetch in-app local wallet balance if present
+  let inAppWork = 0;
+  if (typeof window !== "undefined") {
+    try {
+      const stored = localStorage.getItem("workchain_local_inapp_wallet_pk_v1");
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (parsed.address && parsed.address.toLowerCase() !== address.toLowerCase()) {
+          const inAppWei = await l2Client.getBalance({ address: parsed.address as any });
+          inAppWork = Number(formatEther(inAppWei));
+        }
+      }
+    } catch {}
+  }
+
+  // 3. Fetch recorded staking records from database
   let dbStaked = 0;
   let dbUnstaking = 0;
-  let dbBalance = onChainWork;
   try {
     const { data } = await supabase
       .from("profiles")
@@ -89,17 +104,14 @@ async function readProfileBalances(address: string) {
     
     dbStaked = Number(data?.work_staked ?? 0);
     dbUnstaking = Number((data as any)?.work_unstaking ?? 0);
-
-    // Sync on-chain balance to DB profile if changed
-    if (onChainWork > 0 && Math.abs(Number(data?.work_balance ?? 0) - onChainWork) > 0.0001) {
-      supabase.from("profiles").update({ work_balance: onChainWork }).eq("address", address.toLowerCase()).then(() => {});
-    }
   } catch (err) {
     console.warn("Failed to fetch staking profile from DB:", err);
   }
 
+  const totalLiquid = onChainWork + inAppWork;
+
   return {
-    balance: onChainWork,
+    balance: totalLiquid,
     staked: dbStaked,
     unstaking: dbUnstaking,
   };
