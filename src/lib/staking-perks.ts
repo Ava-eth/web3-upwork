@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { l2Client } from "./l2-chain";
-import { formatEther, getAddress } from "viem";
+import { formatEther, getAddress, isAddress } from "viem";
 
 export interface StakingPerksSettings {
   stake_apply_jobs_threshold: number;
@@ -12,17 +12,27 @@ export interface StakingPerksSettings {
 export const DEFAULT_STAKING_PERKS: StakingPerksSettings = {
   stake_apply_jobs_threshold: 50,
   stake_kyc_threshold: 100,
-  stake_pro_threshold: 500,
+  stake_pro_threshold: 3000,
   stake_chainhub_threshold: 25,
 };
 
 export interface AbstractStakingStatus {
   totalWorkHeld: number;
+  hasDomain: boolean;
+  hasKycStake: boolean;
+  canApplyJobs: boolean;
+  canAccessKyc: boolean;
+  isKycDone: boolean;
+  isPro: boolean;
+  isFullyVerified: boolean;
+  humanityLevel: number; // 0 to 3
+  missingSteps: string[];
   perks: {
     canApplyJobs: boolean;
     canAccessKyc: boolean;
     isPro: boolean;
     canClaimChainhub: boolean;
+    isFullyVerified: boolean;
   };
   thresholds: StakingPerksSettings;
 }
@@ -64,15 +74,28 @@ export async function updateStakingPerksSettings(newSettings: Partial<StakingPer
 }
 
 /**
- * Abstract Staking Engine:
- * Fetches user's live WorkChain L2 WORK holdings + DB profile stake,
- * and automatically unlocks all platform perks upon login!
+ * Unified Humanity & Abstract Staking Engine:
+ * Validates all 3 sovereign requirements:
+ * 1. .work domain ownership
+ * 2. Abstract WORK staking (50 to apply, 100 for KYC, 3000 for Pro)
+ * 3. KYC Attestation
+ * 
+ * Strict rule: Premium requires KYC first. Verified Badge requires all 3!
  */
 export async function getUserAbstractStakingStatus(userAddress: string): Promise<AbstractStakingStatus> {
   if (!userAddress) {
     return {
       totalWorkHeld: 0,
-      perks: { canApplyJobs: false, canAccessKyc: false, isPro: false, canClaimChainhub: false },
+      hasDomain: false,
+      hasKycStake: false,
+      canApplyJobs: false,
+      canAccessKyc: false,
+      isKycDone: false,
+      isPro: false,
+      isFullyVerified: false,
+      humanityLevel: 0,
+      missingSteps: ["Connect wallet", "Register .work domain", "Stake WORK tokens", "Complete KYC verification"],
+      perks: { canApplyJobs: false, canAccessKyc: false, isPro: false, canClaimChainhub: false, isFullyVerified: false },
       thresholds: DEFAULT_STAKING_PERKS,
     };
   }
@@ -82,45 +105,99 @@ export async function getUserAbstractStakingStatus(userAddress: string): Promise
   // 1. Read live WORK balance on WorkChain L2
   let l2BalanceWork = 0;
   try {
-    const balanceWei = await l2Client.getBalance({ address: getAddress(userAddress) });
+    const formattedAddr = isAddress(userAddress) ? getAddress(userAddress) : userAddress;
+    const balanceWei = await l2Client.getBalance({ address: formattedAddr as any });
     l2BalanceWork = Number(formatEther(balanceWei));
   } catch (err) {
     console.warn("Failed to fetch L2 balance for abstract staking:", err);
   }
 
-  // 2. Read recorded work_staked from profile DB
+  // 2. Read recorded profile + KYC status from Supabase
   let dbStakedWork = 0;
+  let hasDomain = false;
+  let isKycDone = false;
+  
   try {
-    const { data } = await supabase
-      .from("profiles")
-      .select("work_staked")
-      .eq("address", userAddress.toLowerCase())
-      .maybeSingle();
-    dbStakedWork = Number(data?.work_staked || 0);
+    const [profileRes, kycRes] = await Promise.all([
+      supabase.from("profiles").select("display_name, work_staked, wns_domain").eq("address", userAddress.toLowerCase()).maybeSingle(),
+      supabase.from("kyc_attestations").select("status").eq("address", userAddress.toLowerCase()).eq("status", "active").maybeSingle(),
+    ]);
+
+    dbStakedWork = Number(profileRes.data?.work_staked || 0);
+    hasDomain = Boolean(
+      profileRes.data?.wns_domain || 
+      profileRes.data?.display_name?.toLowerCase().endsWith(".work")
+    );
+    isKycDone = Boolean(kycRes.data && kycRes.data.status === "active");
   } catch (err) {
-    console.warn("Failed to fetch profile for abstract staking:", err);
+    console.warn("Failed to fetch profile/KYC records:", err);
   }
 
-  // Abstract Staking: Total WORK held/committed by user
+  // Abstract Staking: Total verified WORK holding on L2
   const totalWorkHeld = Math.max(l2BalanceWork, dbStakedWork);
 
+  // Requirement 2 checks:
+  const canApplyJobs = totalWorkHeld >= thresholds.stake_apply_jobs_threshold;
+  const hasKycStake = totalWorkHeld >= thresholds.stake_kyc_threshold;
+  
+  // Step 2 unlocks Step 3:
+  const canAccessKyc = hasKycStake && hasDomain;
+
+  // Strict Rule: You CANNOT do Premium without KYC!
+  const isPro = Boolean(totalWorkHeld >= thresholds.stake_pro_threshold && isKycDone && hasDomain);
+
+  // Strict Rule: Verified Badge displayed ONLY IF ALL 3 Requirements are met:
+  const isFullyVerified = Boolean(hasDomain && hasKycStake && isKycDone);
+
+  // Humanity Score (0 - 3):
+  let humanityLevel = 0;
+  const missingSteps: string[] = [];
+
+  if (hasDomain) {
+    humanityLevel += 1;
+  } else {
+    missingSteps.push("Register a sovereign .work domain");
+  }
+
+  if (hasKycStake) {
+    humanityLevel += 1;
+  } else {
+    missingSteps.push(`Hold/Stake at least ${thresholds.stake_kyc_threshold} WORK`);
+  }
+
+  if (isKycDone) {
+    humanityLevel += 1;
+  } else {
+    missingSteps.push("Complete KYC identity attestation");
+  }
+
   const perks = {
-    canApplyJobs: totalWorkHeld >= thresholds.stake_apply_jobs_threshold,
-    canAccessKyc: totalWorkHeld >= thresholds.stake_kyc_threshold,
-    isPro: totalWorkHeld >= thresholds.stake_pro_threshold,
+    canApplyJobs,
+    canAccessKyc,
+    isPro,
     canClaimChainhub: totalWorkHeld >= thresholds.stake_chainhub_threshold,
+    isFullyVerified,
   };
 
   // Immediate Abstract Staking Asset Check:
-  // If user on-chain balance + stake meets threshold, grant Pro; if balance drops below, revoke Pro immediately!
+  // Update is_premium in DB profile (turns off immediately if balance drops below threshold or KYC revoked)
   supabase
     .from("profiles")
-    .update({ is_premium: perks.isPro, updated_at: new Date().toISOString() })
+    .update({ is_premium: isPro, updated_at: new Date().toISOString() })
     .eq("address", userAddress.toLowerCase())
     .then(() => {});
 
   return {
     totalWorkHeld,
+    hasDomain,
+    hasKycStake,
+    canApplyJobs,
+    canAccessKyc,
+    isKycDone,
+    isPro,
+    isFullyVerified,
+    humanityLevel,
+    missingSteps,
     perks,
     thresholds,
   };

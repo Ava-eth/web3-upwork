@@ -1,3 +1,4 @@
+import { VerifiedBadge } from "@/components/verified-badge";
 import { createFileRoute, Link, Outlet, useRouterState, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";

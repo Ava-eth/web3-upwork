@@ -1,3 +1,4 @@
+import { VerifiedBadge } from "@/components/verified-badge";
 import { toast } from "sonner";
 import { ErrandVideoRecorder } from "@/components/errand-video-recorder";
 import { BurnerChat } from "@/components/burner-chat";

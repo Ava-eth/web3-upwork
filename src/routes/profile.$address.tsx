@@ -1,3 +1,4 @@
+import { VerifiedBadge } from "@/components/verified-badge";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useAccount } from "wagmi";
@@ -108,6 +109,7 @@ function ProfilePage() {
                 <span className="text-xs font-bold uppercase text-muted-foreground tracking-wide">
                   {isAnon ? "Anonymous" : isOrg ? "Organisation / Client" : "Freelancer"}
                 </span>
+                <VerifiedBadge address={routeAddress} isOrg={isOrg} showProgress size="sm" />
                 {profile?.is_premium && (
                   <span className="text-[10px] font-bold uppercase bg-primary/10 text-primary px-2 py-0.5 rounded">Premium</span>
                 )}
