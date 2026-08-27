@@ -978,12 +978,23 @@ export type Database = {
         Row: {
           address: string
           attestation_hash: string
+          contact_handle: string | null
+          country: string | null
           created_at: string
+          document_back_url: string | null
+          document_front_url: string | null
           expires_at: string | null
+          fee_work: number
+          full_name: string | null
           id: string
+          id_type: string | null
           provider: string
           provider_id: string | null
+          rejection_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
           revoked_at: string | null
+          selfie_url: string | null
           status: string
           updated_at: string
           verified_at: string
@@ -991,12 +1002,23 @@ export type Database = {
         Insert: {
           address: string
           attestation_hash: string
+          contact_handle?: string | null
+          country?: string | null
           created_at?: string
+          document_back_url?: string | null
+          document_front_url?: string | null
           expires_at?: string | null
+          fee_work?: number
+          full_name?: string | null
           id?: string
+          id_type?: string | null
           provider: string
           provider_id?: string | null
+          rejection_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           revoked_at?: string | null
+          selfie_url?: string | null
           status?: string
           updated_at?: string
           verified_at?: string
@@ -1004,12 +1026,23 @@ export type Database = {
         Update: {
           address?: string
           attestation_hash?: string
+          contact_handle?: string | null
+          country?: string | null
           created_at?: string
+          document_back_url?: string | null
+          document_front_url?: string | null
           expires_at?: string | null
+          fee_work?: number
+          full_name?: string | null
           id?: string
+          id_type?: string | null
           provider?: string
           provider_id?: string | null
+          rejection_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           revoked_at?: string | null
+          selfie_url?: string | null
           status?: string
           updated_at?: string
           verified_at?: string
