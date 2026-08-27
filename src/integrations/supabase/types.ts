@@ -711,6 +711,96 @@ export type Database = {
         }
         Relationships: []
       }
+      featured_errand_profiles: {
+        Row: {
+          address: string
+          avatar_url: string | null
+          completed_tasks: number
+          created_at: string
+          display_name: string | null
+          duration_hours: number
+          expires_at: string | null
+          id: string
+          location: string | null
+          price_work: number
+          queue_position: number | null
+          rating: number
+          started_at: string | null
+          status: string
+          tagline: string | null
+          updated_at: string
+        }
+        Insert: {
+          address: string
+          avatar_url?: string | null
+          completed_tasks?: number
+          created_at?: string
+          display_name?: string | null
+          duration_hours?: number
+          expires_at?: string | null
+          id?: string
+          location?: string | null
+          price_work?: number
+          queue_position?: number | null
+          rating?: number
+          started_at?: string | null
+          status?: string
+          tagline?: string | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string
+          avatar_url?: string | null
+          completed_tasks?: number
+          created_at?: string
+          display_name?: string | null
+          duration_hours?: number
+          expires_at?: string | null
+          id?: string
+          location?: string | null
+          price_work?: number
+          queue_position?: number | null
+          rating?: number
+          started_at?: string | null
+          status?: string
+          tagline?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      featured_errand_settings: {
+        Row: {
+          allow_renewal: boolean
+          duration_hours: number
+          enabled: boolean
+          id: string
+          price_work: number
+          require_kyc: boolean
+          slot_count: number
+          updated_at: string
+        }
+        Insert: {
+          allow_renewal?: boolean
+          duration_hours?: number
+          enabled?: boolean
+          id: string
+          price_work?: number
+          require_kyc?: boolean
+          slot_count?: number
+          updated_at?: string
+        }
+        Update: {
+          allow_renewal?: boolean
+          duration_hours?: number
+          enabled?: boolean
+          id?: string
+          price_work?: number
+          require_kyc?: boolean
+          slot_count?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       freelancer_trust_scores: {
         Row: {
           appeals_filed: number | null
