@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { deriveRoomKey, encryptMessage, decryptMessage, saveLocalImage, getLocalImage } from "@/lib/e2ee-crypto";
 import { ShieldCheck, EyeOff, Image as ImageIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";

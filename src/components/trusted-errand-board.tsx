@@ -46,7 +46,7 @@ export function TrustedErrandBoard() {
           tagline: data.tagline,
           location: data.location,
           displayName: userDisplayName,
-          avatarUrl: userProfile?.avatar_url,
+          avatarUrl: userProfile?.avatar_url ?? undefined,
         },
       }),
     onSuccess: (res) => {
@@ -332,7 +332,8 @@ function ErrandCard({ profile, slotIndex }: { profile: FeaturedProfile; slotInde
 
       {/* CTA Button */}
       <Link
-        to={`/profile/${profile.address}`}
+        to="/profile/$address"
+        params={{ address: profile.address }}
         className="w-full text-center rounded-xl border border-border bg-muted/50 hover:bg-foreground hover:text-background py-1.5 text-[11px] font-bold transition cursor-pointer flex items-center justify-center gap-1"
       >
         <span>Hire Runner</span>
