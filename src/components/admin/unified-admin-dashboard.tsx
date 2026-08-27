@@ -78,6 +78,7 @@ export function UnifiedAdminDashboard() {
   const [showPassModal, setShowPassModal] = useState(false);
 
   useEffect(() => {
+    let active = true;
     if (!address) {
       setDbIsAdmin(false);
       setCheckingAdmin(false);
@@ -2904,6 +2905,7 @@ function TreasuryMintingTab() {
 
 // ==================== CHAINHUB QUEST MANAGER TAB ====================
 function ChainHubQuestManagerTab({ adminAddress }: { adminAddress: string }) {
+  const { writeContractAsync } = useWriteContract();
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [selectedQuest, setSelectedQuest] = useState<Campaign | null>(null);
   const [questTasks, setQuestTasks] = useState<ChainhubTask[]>([]);

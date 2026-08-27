@@ -86,6 +86,15 @@ export async function submitHumanKyc(input: {
   if (!input.documentFrontUrl.trim()) throw new Error("ID Document Photo is required.");
   if (!input.selfieUrl.trim()) throw new Error("Live Selfie proof is required.");
 
+  // 0. Block duplicate applications — never charge twice for an open or approved case
+  const existing = await getAttestation(address);
+  if (existing?.status === "active") {
+    throw new Error("This wallet is already verified.");
+  }
+  if (existing?.status === "pending_review") {
+    throw new Error("You already have an application under review. You will be notified once a reviewer completes it.");
+  }
+
   // 1. Verify and deduct 500 WORK fee ($1.00 USD)
   const { data: profile } = await supabaseAdmin
     .from("profiles")
@@ -120,13 +129,14 @@ export async function submitHumanKyc(input: {
     toHex(`${address}|human_team|${input.fullName}|${input.country}|${Date.now()}`)
   );
 
-  // 3. Upsert KYC record with pending_review status
+  // 3. Insert KYC record with pending_review status
   const { data, error } = await supabaseAdmin
     .from("kyc_attestations")
     .insert({
       address,
       provider: "workchain_human_team",
       provider_id: input.idType,
+      id_type: input.idType,
       attestation_hash,
       status: "pending_review",
       full_name: input.fullName.trim(),
@@ -137,14 +147,22 @@ export async function submitHumanKyc(input: {
       contact_handle: input.contactHandle?.trim() || null,
       fee_work: KYC_FEE_WORK,
       created_at: new Date().toISOString(),
-    })
+    } as any)
     .select("id, status")
     .single();
 
-  if (error) throw new Error(error.message);
+  if (error) {
+    // Refund the fee if the application could not be recorded
+    await supabaseAdmin
+      .from("profiles")
+      .update({ work_balance: currentBal })
+      .eq("address", address);
+    throw new Error(error.message);
+  }
 
   return { success: true, id: data.id, status: data.status };
 }
+
 
 /**
  * Admin function: Lists all pending and processed KYC applications.

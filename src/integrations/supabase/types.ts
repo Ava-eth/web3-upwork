@@ -711,6 +711,96 @@ export type Database = {
         }
         Relationships: []
       }
+      featured_errand_profiles: {
+        Row: {
+          address: string
+          avatar_url: string | null
+          completed_tasks: number
+          created_at: string
+          display_name: string | null
+          duration_hours: number
+          expires_at: string | null
+          id: string
+          location: string | null
+          price_work: number
+          queue_position: number | null
+          rating: number
+          started_at: string | null
+          status: string
+          tagline: string | null
+          updated_at: string
+        }
+        Insert: {
+          address: string
+          avatar_url?: string | null
+          completed_tasks?: number
+          created_at?: string
+          display_name?: string | null
+          duration_hours?: number
+          expires_at?: string | null
+          id?: string
+          location?: string | null
+          price_work?: number
+          queue_position?: number | null
+          rating?: number
+          started_at?: string | null
+          status?: string
+          tagline?: string | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string
+          avatar_url?: string | null
+          completed_tasks?: number
+          created_at?: string
+          display_name?: string | null
+          duration_hours?: number
+          expires_at?: string | null
+          id?: string
+          location?: string | null
+          price_work?: number
+          queue_position?: number | null
+          rating?: number
+          started_at?: string | null
+          status?: string
+          tagline?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      featured_errand_settings: {
+        Row: {
+          allow_renewal: boolean
+          duration_hours: number
+          enabled: boolean
+          id: string
+          price_work: number
+          require_kyc: boolean
+          slot_count: number
+          updated_at: string
+        }
+        Insert: {
+          allow_renewal?: boolean
+          duration_hours?: number
+          enabled?: boolean
+          id: string
+          price_work?: number
+          require_kyc?: boolean
+          slot_count?: number
+          updated_at?: string
+        }
+        Update: {
+          allow_renewal?: boolean
+          duration_hours?: number
+          enabled?: boolean
+          id?: string
+          price_work?: number
+          require_kyc?: boolean
+          slot_count?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       freelancer_trust_scores: {
         Row: {
           appeals_filed: number | null
@@ -978,12 +1068,23 @@ export type Database = {
         Row: {
           address: string
           attestation_hash: string
+          contact_handle: string | null
+          country: string | null
           created_at: string
+          document_back_url: string | null
+          document_front_url: string | null
           expires_at: string | null
+          fee_work: number
+          full_name: string | null
           id: string
+          id_type: string | null
           provider: string
           provider_id: string | null
+          rejection_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
           revoked_at: string | null
+          selfie_url: string | null
           status: string
           updated_at: string
           verified_at: string
@@ -991,12 +1092,23 @@ export type Database = {
         Insert: {
           address: string
           attestation_hash: string
+          contact_handle?: string | null
+          country?: string | null
           created_at?: string
+          document_back_url?: string | null
+          document_front_url?: string | null
           expires_at?: string | null
+          fee_work?: number
+          full_name?: string | null
           id?: string
+          id_type?: string | null
           provider: string
           provider_id?: string | null
+          rejection_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           revoked_at?: string | null
+          selfie_url?: string | null
           status?: string
           updated_at?: string
           verified_at?: string
@@ -1004,12 +1116,23 @@ export type Database = {
         Update: {
           address?: string
           attestation_hash?: string
+          contact_handle?: string | null
+          country?: string | null
           created_at?: string
+          document_back_url?: string | null
+          document_front_url?: string | null
           expires_at?: string | null
+          fee_work?: number
+          full_name?: string | null
           id?: string
+          id_type?: string | null
           provider?: string
           provider_id?: string | null
+          rejection_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           revoked_at?: string | null
+          selfie_url?: string | null
           status?: string
           updated_at?: string
           verified_at?: string

@@ -7,7 +7,7 @@ import { Coins, Lock, Timer, Wallet, ShieldCheck, History, RefreshCw, Users, Tre
 import {
   getStakePosition, stakeWork, requestUnstake, cancelUnstake, claimUnstaked,
   tierForStake, formatWork, timeUntil, STAKING_TIERS, UNBONDING_DAYS, MIN_STAKE,
-  type StakeEvent,
+  type StakeEvent, type StakePosition,
 } from "@/lib/staking";
 import { getStakerYieldInfo, claimStakerYield, type StakerYieldInfo } from "@/lib/distribution";
 
@@ -354,7 +354,7 @@ function StakingPage() {
                     {ready && (
                       <button
                         disabled={busy}
-                        onClick={() => run(() => claimUnstaked(address!, p.id), `Claimed ${formatWork(p.amount)}`)}
+                        onClick={() => run(() => claimUnstaked(address!), `Claimed ${formatWork(p.amount)}`)}
                         className="px-3 py-1.5 rounded-lg bg-primary text-primary-foreground font-bold hover:opacity-90 transition"
                       >
                         Claim
