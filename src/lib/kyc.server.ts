@@ -184,7 +184,7 @@ export async function listAllKycSubmissions(): Promise<any[]> {
 /**
  * Admin function: Approves a KYC submission and issues the official verified badge.
  */
-export async function approveKycSubmission(submissionId: string): Promise<boolean> {
+export async function approveKycSubmission(submissionId: string, reviewer?: string): Promise<boolean> {
   const nowIso = new Date().toISOString();
 
   const { data: record, error: fetchErr } = await supabaseAdmin
@@ -206,7 +206,10 @@ export async function approveKycSubmission(submissionId: string): Promise<boolea
       status: "active",
       attestation_hash: finalHash,
       verified_at: nowIso,
-    })
+      rejection_reason: null,
+      reviewed_by: reviewer ? norm(reviewer) : null,
+      reviewed_at: nowIso,
+    } as any)
     .eq("id", submissionId);
 
   // Update profile
@@ -225,14 +228,63 @@ export async function approveKycSubmission(submissionId: string): Promise<boolea
 /**
  * Admin function: Rejects a KYC submission with a note.
  */
-export async function rejectKycSubmission(submissionId: string, reason: string): Promise<boolean> {
+export async function rejectKycSubmission(
+  submissionId: string,
+  reason: string,
+  reviewer?: string,
+): Promise<boolean> {
+  const nowIso = new Date().toISOString();
   await supabaseAdmin
     .from("kyc_attestations")
     .update({
       status: "rejected",
       rejection_reason: reason || "Document unreadable or invalid selfie proof.",
-    })
+      reviewed_by: reviewer ? norm(reviewer) : null,
+      reviewed_at: nowIso,
+    } as any)
     .eq("id", submissionId);
 
   return true;
 }
+
+/**
+ * Admin function: Revokes an already-approved attestation and clears the profile badge.
+ */
+export async function revokeKycSubmission(
+  submissionId: string,
+  reason: string,
+  reviewer?: string,
+): Promise<boolean> {
+  const nowIso = new Date().toISOString();
+
+  const { data: record } = await supabaseAdmin
+    .from("kyc_attestations")
+    .select("address")
+    .eq("id", submissionId)
+    .maybeSingle();
+
+  await supabaseAdmin
+    .from("kyc_attestations")
+    .update({
+      status: "revoked",
+      revoked_at: nowIso,
+      rejection_reason: reason || "Attestation revoked by review team.",
+      reviewed_by: reviewer ? norm(reviewer) : null,
+      reviewed_at: nowIso,
+    } as any)
+    .eq("id", submissionId);
+
+  if (record?.address) {
+    await supabaseAdmin
+      .from("profiles")
+      .update({
+        kyc_verified_at: null,
+        kyc_attestation: null,
+        kyc_provider: null,
+      } as any)
+      .eq("address", record.address);
+  }
+
+  return true;
+}
+
