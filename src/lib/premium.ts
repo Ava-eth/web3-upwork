@@ -29,8 +29,8 @@ export function setProStakeThreshold(amount: number): void {
  */
 export const PREMIUM_STAKE_WORK = 3000;
 
-export function isPremiumStake(staked: number | null | undefined): boolean {
-  return Number(staked ?? 0) >= getProStakeThreshold();
+export function isPremiumStake(staked: number | null | undefined, isKycDone: boolean = true): boolean {
+  return Number(staked ?? 0) >= getProStakeThreshold() && isKycDone;
 }
 
 // Protocol treasury address used for escrow settlement transfers.

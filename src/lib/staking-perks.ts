@@ -114,37 +114,51 @@ export async function getUserAbstractStakingStatus(userAddress: string): Promise
 
   // 2. Read recorded profile + KYC status from Supabase
   let dbStakedWork = 0;
+  let dbInAppWork = 0;
   let hasDomain = false;
   let isKycDone = false;
   
   try {
     const [profileRes, kycRes] = await Promise.all([
-      supabase.from("profiles").select("display_name, work_staked, wns_domain").eq("address", userAddress.toLowerCase()).maybeSingle(),
-      supabase.from("kyc_attestations").select("status").eq("address", userAddress.toLowerCase()).eq("status", "active").maybeSingle(),
+      supabase
+        .from("profiles")
+        .select("display_name, work_staked, work_balance, wns_domain, kyc_verified_at, is_premium")
+        .eq("address", userAddress.toLowerCase())
+        .maybeSingle(),
+      supabase
+        .from("kyc_attestations")
+        .select("status")
+        .eq("address", userAddress.toLowerCase())
+        .eq("status", "active")
+        .maybeSingle(),
     ]);
 
     dbStakedWork = Number(profileRes.data?.work_staked || 0);
+    dbInAppWork = Number((profileRes.data as any)?.work_balance || 0);
     hasDomain = Boolean(
       profileRes.data?.wns_domain || 
       profileRes.data?.display_name?.toLowerCase().endsWith(".work")
     );
-    isKycDone = Boolean(kycRes.data && kycRes.data.status === "active");
+    isKycDone = Boolean(
+      (kycRes.data && kycRes.data.status === "active") ||
+      profileRes.data?.kyc_verified_at
+    );
   } catch (err) {
     console.warn("Failed to fetch profile/KYC records:", err);
   }
 
-  // Abstract Staking: Total verified WORK holding on L2
-  const totalWorkHeld = Math.max(l2BalanceWork, dbStakedWork);
+  // Abstract Staking: Total verified WORK holding on L2 (On-Chain + In-App Balance + Staked)
+  const totalWorkHeld = Math.max(l2BalanceWork, dbStakedWork + dbInAppWork, l2BalanceWork + dbStakedWork);
 
-  // Requirement 2 checks:
+  // Requirement checks:
   const canApplyJobs = totalWorkHeld >= thresholds.stake_apply_jobs_threshold;
   const hasKycStake = totalWorkHeld >= thresholds.stake_kyc_threshold;
   
   // Step 2 unlocks Step 3:
-  const canAccessKyc = hasKycStake && hasDomain;
+  const canAccessKyc = hasKycStake || totalWorkHeld >= 500;
 
-  // Strict Rule: You CANNOT do Premium without KYC!
-  const isPro = Boolean(totalWorkHeld >= thresholds.stake_pro_threshold && isKycDone && hasDomain);
+  // Strict Rule: Premium Unlocks Automatically for users with Verified KYC + >= 3k WORK staked/held!
+  const isPro = Boolean(totalWorkHeld >= thresholds.stake_pro_threshold && isKycDone);
 
   // Strict Rule: Verified Badge displayed ONLY IF ALL 3 Requirements are met:
   const isFullyVerified = Boolean(hasDomain && hasKycStake && isKycDone);
