@@ -1,3 +1,4 @@
+import { getUserAbstractStakingStatus } from "@/lib/staking-perks";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { KycModal } from "@/components/kyc-modal";
 import { ProfileSetupGate } from "@/components/profile-setup-gate";
@@ -47,6 +48,18 @@ function DashboardLayout() {
     queryFn: () => getProfile(address!),
     enabled: !!address,
   });
+
+  const { data: stakingStatus } = useQuery({
+    queryKey: ["abstract-staking-status", address],
+    queryFn: () => getUserAbstractStakingStatus(address!),
+    enabled: !!address,
+  });
+
+  const isUserPremium = Boolean(
+    profile?.is_premium ||
+    stakingStatus?.isPro ||
+    ((profile?.work_staked ?? 0) >= 3000 && (profile?.kyc_verified_at || profile?.kyc_attestation))
+  );
 
   const wnsLabel = getPreferredWnsLabel();
   const wnsName = wnsLabel ? fullName(wnsLabel) : profile?.wns_domain || null;
@@ -125,7 +138,7 @@ function DashboardLayout() {
                   types={types}
                   ctx={ctx}
                   onCtxChange={changeCtx}
-                  isPremium={!!profile?.is_premium}
+                  isPremium={isUserPremium}
                   isLoadingTypes={isLoading}
                   profile={profile}
                   wnsName={wnsName}
@@ -143,7 +156,7 @@ function DashboardLayout() {
               types={types}
               ctx={ctx}
               onCtxChange={changeCtx}
-              isPremium={!!profile?.is_premium}
+              isPremium={isUserPremium}
               isLoadingTypes={isLoading}
               profile={profile}
               wnsName={wnsName}

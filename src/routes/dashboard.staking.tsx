@@ -379,7 +379,7 @@ function StakingPage() {
               <div key={ev.id} className="py-2.5 flex items-center justify-between gap-3">
                 <div>
                   <span className="font-semibold capitalize">{((ev.action || (ev as any).kind || "stake").toString()).replace("_", " ")}</span>
-                  <span className="ml-2 text-muted-foreground">{new Date( (ev as any).timestamp ).toLocaleString()}</span>
+                  <span className="ml-2 text-muted-foreground">{new Date(ev.created_at || (ev as any).timestamp || Date.now()).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
                 </div>
                 <span className="font-mono font-bold">{formatWork(ev.amount)}</span>
               </div>
