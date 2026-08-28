@@ -3545,11 +3545,31 @@ function HumanKycAdminTab() {
   const loadSubmissions = async () => {
     try {
       setLoading(true);
-      const { adminListKycQueue } = await import("@/lib/kyc.functions");
-      const list = await adminListKycQueue();
+      let list: any[] = [];
+      
+      // 1. Try server function first
+      try {
+        const { adminListKycQueue } = await import("@/lib/kyc.functions");
+        list = await adminListKycQueue();
+      } catch (e) {
+        console.warn("Server function KYC queue fetch error, trying client query:", e);
+      }
+
+      // 2. If empty or failed, fallback to direct Supabase query
+      if (!list || list.length === 0) {
+        const { data } = await supabase
+          .from("kyc_attestations")
+          .select("*")
+          .order("created_at", { ascending: false });
+        if (data && data.length > 0) {
+          list = data;
+        }
+      }
+
       setSubmissions(list || []);
     } catch (err) {
       console.warn("Failed to load KYC queue:", err);
+      toast.error("Failed to refresh KYC applications");
     } finally {
       setLoading(false);
     }
