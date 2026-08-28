@@ -1,3 +1,5 @@
+import { getUserAbstractStakingStatus } from "@/lib/staking-perks";
+import { getProfile } from "@/lib/marketplace";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -14,6 +16,9 @@ import { BOND_USD_MIN, BOND_USD_MAX, DEFAULT_BOND_USD, clampBondUsd } from "@/li
 
 
 export const Route = createFileRoute("/post-job")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    type: (search.type as string) || "freelance",
+  }),
   head: () => ({
     meta: [
       { title: "Post a job — WORK CHAIN" },
@@ -29,9 +34,28 @@ export const Route = createFileRoute("/post-job")({
 function PostJobPage() {
   const { address, isConnected } = useAccount();
   const role = useAccountRole();
+  const search = Route.useSearch();
 
   const navigate = useNavigate();
   const qc = useQueryClient();
+
+  const { data: profile } = useQuery({
+    queryKey: ["profile", address],
+    queryFn: () => getProfile(address!),
+    enabled: !!address,
+  });
+
+  const { data: stakingStatus } = useQuery({
+    queryKey: ["abstract-staking-status", address],
+    queryFn: () => getUserAbstractStakingStatus(address!),
+    enabled: !!address,
+  });
+
+  const isPro = Boolean(
+    profile?.is_premium ||
+    stakingStatus?.isPro ||
+    ((profile?.work_staked ?? 0) >= 3000 && (profile?.kyc_verified_at || profile?.kyc_attestation))
+  );
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -43,7 +67,7 @@ function PostJobPage() {
   const [contractType, setContractType] = useState<"fixed" | "hourly">("fixed");
   const [hourlyRateMin, setHourlyRateMin] = useState("");
   const [hourlyRateMax, setHourlyRateMax] = useState("");
-  const [jobType, setJobType] = useState("freelance");
+  const [jobType, setJobType] = useState(search.type === "errand" ? "errand" : "freelance");
   const [experienceLevel, setExperienceLevel] = useState("mid");
   const [location, setLocation] = useState("remote");
   const [duration, setDuration] = useState("");
@@ -129,23 +153,33 @@ function PostJobPage() {
     });
   };
 
-  if (isConnected && !role.isLoading && !role.canPostJobs) {
+  // Errands & Jobs are open to all Pro members (freelancers & clients)
+  const canPostThis = role.canPostJobs || isPro || jobType === "errand";
+
+  if (isConnected && !role.isLoading && !canPostThis) {
     return (
       <ResponsiveLayout>
         <section className="mx-auto max-w-3xl px-4 sm:px-6 py-12 sm:py-20">
-          <h1 className="font-display font-black text-3xl md:text-4xl tracking-tight">Post a job</h1>
+          <h1 className="font-display font-black text-3xl md:text-4xl tracking-tight">Post a Job or Errand</h1>
           <div className="mt-6">
-            {role.isFreelancer ? (
+            {jobType === "errand" || search.type === "errand" ? (
               <RoleNotice
-                title="Freelancer accounts can't post jobs"
-                body="You're signed in with a freelancer account, which is for finding and bidding on work. Add a client (or anonymous) account to hire on WORK CHAIN — your reputation and wallet stay the same."
-                actionLabel="Add a client account"
+                title="Pro Membership Required to Post Errands"
+                body="Posting local errands and physical bounties is open to both freelancers and clients who have active Pro membership (Stake 3,000 WORK + KYC)."
+                actionLabel="Upgrade to Pro"
+                actionTo="/dashboard/staking"
+              />
+            ) : role.isFreelancer ? (
+              <RoleNotice
+                title="Pro Membership or Client Account Required"
+                body="You're signed in with a freelancer account. To post jobs or errands, upgrade to Pro membership (Stake 3,000 WORK) or switch to a client account."
+                actionLabel="Upgrade to Pro in Staking"
                 actionTo="/dashboard/staking"
               />
             ) : (
               <RoleNotice
                 title="Choose an account type first"
-                body="Pick a client or anonymous account to start hiring. Freelancer accounts are limited to applying for work."
+                body="Pick a client account or upgrade to Pro to start hiring and posting errands."
                 actionLabel="Open dashboard"
                 actionTo="/dashboard"
               />

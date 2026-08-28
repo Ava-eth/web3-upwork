@@ -70,7 +70,7 @@ function ErrandsPage() {
           <div>
             {isPremium ? (
               <Link
-                to="/post-job"
+                to="/post-job" search={{ type: "errand" }}
                 className="inline-flex items-center gap-2 rounded-2xl bg-primary text-primary-foreground px-5 py-3 font-bold text-sm shadow-md hover:opacity-95 transition"
               >
                 <Plus className="h-4 w-4" /> Post an Errand (WORK Escrow)
@@ -99,7 +99,7 @@ function ErrandsPage() {
                   <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-600">3,000 WORK Staked + KYC</span>
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed max-w-2xl">
-                  To protect community members, ensure dispute resolution integrity, and prevent fraudulent errands, creating and executing local physical errands requires verified Premium status.
+                  Posting local physical errands is open to all community members (both freelancers and clients) who have active Pro membership (3,000 WORK Staked + KYC).
                 </p>
               </div>
             </div>
@@ -141,7 +141,7 @@ function ErrandsPage() {
               </p>
               {isPremium && (
                 <Link
-                  to="/post-job"
+                  to="/post-job" search={{ type: "errand" }}
                   className="mt-4 inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-4 py-2 text-xs font-bold"
                 >
                   <Plus className="h-3.5 w-3.5" /> Post First Errand
