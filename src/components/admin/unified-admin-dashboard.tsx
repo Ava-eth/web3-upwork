@@ -334,6 +334,7 @@ export function UnifiedAdminDashboard() {
         {activeTab === "marketplace" && <MarketplaceTab stats={stats} />}
         {activeTab === "appeals" && <AppealsTab stats={stats} />}
         {activeTab === "users" && <UsersTab stats={stats} />}
+        {activeTab === "kyc" && <HumanKycAdminTab />}
       </div>
     </div>
   );
