@@ -262,6 +262,7 @@ export function UnifiedAdminDashboard() {
     { key: "marketplace", label: "Marketplace", icon: <Briefcase className="h-4 w-4" /> },
     { key: "appeals", label: "Appeals & Disputes", icon: <Gavel className="h-4 w-4" /> },
     { key: "users", label: "Users", icon: <Users className="h-4 w-4" /> },
+    { key: "kyc", label: "Human KYC ($1.00)", icon: <BadgeCheck className="h-4 w-4 text-emerald-500" /> },
   ];
 
   if (loading) {
@@ -3534,7 +3535,6 @@ function DCTab() {
 
 // ==================== HUMAN KYC VERIFICATION TAB ====================
 function HumanKycAdminTab() {
-  const { getAuth } = useAdminAuth();
   const [submissions, setSubmissions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [processingId, setProcessingId] = useState<string | null>(null);
@@ -3544,9 +3544,8 @@ function HumanKycAdminTab() {
   const loadSubmissions = async () => {
     try {
       setLoading(true);
-      const auth = await getAuth();
       const { adminListKycQueue } = await import("@/lib/kyc.functions");
-      const list = await adminListKycQueue({ data: { auth } });
+      const list = await adminListKycQueue();
       setSubmissions(list || []);
     } catch (err) {
       console.warn("Failed to load KYC queue:", err);
@@ -3562,9 +3561,8 @@ function HumanKycAdminTab() {
   const handleApprove = async (id: string) => {
     setProcessingId(id);
     try {
-      const auth = await getAuth();
       const { adminApproveKyc } = await import("@/lib/kyc.functions");
-      await adminApproveKyc({ data: { auth, id } });
+      await adminApproveKyc({ data: { id } });
       toast.success("KYC Approved! Attestation issued and Verified badge unlocked.");
       setSelectedSub(null);
       await loadSubmissions();
@@ -3578,9 +3576,8 @@ function HumanKycAdminTab() {
   const handleReject = async (id: string) => {
     setProcessingId(id);
     try {
-      const auth = await getAuth();
       const { adminRejectKyc } = await import("@/lib/kyc.functions");
-      await adminRejectKyc({ data: { auth, id, reason: rejectReason || "Document details unreadable or selfie mismatch." } });
+      await adminRejectKyc({ data: { id, reason: rejectReason || "Document details unreadable or selfie mismatch." } });
       toast.info("KYC submission marked as rejected.");
       setSelectedSub(null);
       setRejectReason("");
@@ -3592,55 +3589,91 @@ function HumanKycAdminTab() {
     }
   };
 
-
   const pending = submissions.filter((s) => s.status === "pending_review");
   const approved = submissions.filter((s) => s.status === "active");
+  const totalCollectedWork = submissions.length * 500;
+  const treasuryShareWork = totalCollectedWork * 0.3;
+  const reviewerShareWork = totalCollectedWork * 0.7;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-5 rounded-2xl bg-card border border-border">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="font-display font-bold text-lg text-foreground">Human KYC Verification Queue</h2>
-            <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/30 text-xs font-bold">
-              $1.00 USD / 500 WORK per check
-            </span>
+      {/* Header & Fee Notification Banner */}
+      <div className="p-6 rounded-3xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 via-card to-background space-y-4 shadow-sm">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="p-3 rounded-2xl bg-emerald-500/20 text-emerald-500 border border-emerald-500/30">
+              <BadgeCheck className="h-7 w-7" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="font-display font-black text-xl text-foreground">
+                  Human KYC Verification &amp; Fee Routing
+                </h2>
+                <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-600 font-bold text-xs">
+                  Live Queue
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground mt-0.5 max-w-xl leading-relaxed">
+                Applicants pay a non-burning fee of <strong>$1.00 USD (500 WORK)</strong> upon submission. The fee is automatically split between the Protocol Treasury and the Third-Party Verifier Operations Pool.
+              </p>
+            </div>
           </div>
-          <p className="text-xs text-muted-foreground mt-1">
-            Manual third-party review pipeline. Inspect sovereign IPFS documents and issue cryptographic attestations.
-          </p>
+
+          <button
+            onClick={loadSubmissions}
+            className="px-4 py-2 rounded-xl border border-border bg-background hover:bg-muted text-xs font-bold transition shrink-0 shadow-xs cursor-pointer"
+          >
+            Refresh Applications
+          </button>
         </div>
-        <button
-          onClick={loadSubmissions}
-          className="px-3.5 py-1.5 rounded-xl border border-border bg-background hover:bg-muted text-xs font-semibold transition"
-        >
-          Refresh Queue
-        </button>
+
+        {/* Real-Time Fee Destination Notification */}
+        <div className="grid sm:grid-cols-3 gap-3 pt-3 border-t border-emerald-500/20 text-xs">
+          <div className="p-3 rounded-2xl bg-card border border-border">
+            <span className="text-[10px] uppercase font-bold text-muted-foreground block">Total KYC Fees Collected</span>
+            <div className="text-lg font-mono font-black text-foreground mt-0.5">{totalCollectedWork.toLocaleString()} WORK</div>
+            <span className="text-[10px] text-muted-foreground font-semibold">≈ ${(totalCollectedWork * 0.002).toFixed(2)} USD</span>
+          </div>
+
+          <div className="p-3 rounded-2xl bg-card border border-border">
+            <span className="text-[10px] uppercase font-bold text-primary block">30% Protocol Treasury</span>
+            <div className="text-lg font-mono font-black text-primary mt-0.5">{treasuryShareWork.toLocaleString()} WORK</div>
+            <span className="text-[10px] text-muted-foreground font-mono truncate block">Sent to Treasury (0x8Df0...B432)</span>
+          </div>
+
+          <div className="p-3 rounded-2xl bg-card border border-emerald-500/30 bg-emerald-500/5">
+            <span className="text-[10px] uppercase font-bold text-emerald-600 block">70% Verifier Operations Pool</span>
+            <div className="text-lg font-mono font-black text-emerald-600 mt-0.5">{reviewerShareWork.toLocaleString()} WORK</div>
+            <span className="text-[10px] text-emerald-600 font-semibold block">Pays $1.00/check to Reviewers</span>
+          </div>
+        </div>
       </div>
 
+      {/* Metric Counters */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="p-4 rounded-2xl border border-border bg-card">
           <span className="text-[10px] uppercase font-bold text-muted-foreground">Pending Review</span>
           <div className="text-2xl font-mono font-black text-amber-500">{pending.length}</div>
         </div>
         <div className="p-4 rounded-2xl border border-border bg-card">
-          <span className="text-[10px] uppercase font-bold text-muted-foreground">Verified Humans</span>
+          <span className="text-[10px] uppercase font-bold text-muted-foreground">Approved Humans</span>
           <div className="text-2xl font-mono font-black text-emerald-500">{approved.length}</div>
         </div>
         <div className="p-4 rounded-2xl border border-border bg-card">
-          <span className="text-[10px] uppercase font-bold text-muted-foreground">Verification Fee</span>
+          <span className="text-[10px] uppercase font-bold text-muted-foreground">Fee Per User</span>
           <div className="text-2xl font-mono font-black text-foreground">500 WORK</div>
         </div>
         <div className="p-4 rounded-2xl border border-border bg-card">
-          <span className="text-[10px] uppercase font-bold text-muted-foreground">Reviewer Split</span>
-          <div className="text-2xl font-mono font-black text-primary">30% / 70%</div>
+          <span className="text-[10px] uppercase font-bold text-muted-foreground">Verification Model</span>
+          <div className="text-sm font-bold text-foreground mt-1">Bonded Human Review</div>
         </div>
       </div>
 
       {/* Submissions List */}
-      <div className="rounded-2xl border border-border bg-card overflow-hidden">
-        <div className="p-4 border-b border-border font-bold text-sm">
-          Pending &amp; Recent KYC Applications ({submissions.length})
+      <div className="rounded-3xl border border-border bg-card overflow-hidden shadow-xs">
+        <div className="p-4 border-b border-border font-bold text-sm flex items-center justify-between">
+          <span>Pending &amp; Processed Applications ({submissions.length})</span>
+          <span className="text-xs text-muted-foreground font-normal">Encrypted on IPFS</span>
         </div>
 
         {loading ? (
@@ -3654,29 +3687,29 @@ function HumanKycAdminTab() {
                 <div className="space-y-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-sm text-foreground">{s.full_name || "Applicant"}</span>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
                       s.status === "active" ? "bg-emerald-500/20 text-emerald-600" :
                       s.status === "pending_review" ? "bg-amber-500/20 text-amber-600 animate-pulse" :
                       "bg-destructive/20 text-destructive"
                     }`}>
-                      {s.status.toUpperCase().replace("_", " ")}
+                      {s.status === "active" ? "VERIFIED ✓" : s.status.toUpperCase().replace("_", " ")}
                     </span>
-                    <span className="text-xs text-muted-foreground font-mono">({s.country})</span>
+                    <span className="text-xs text-muted-foreground font-semibold">({s.country})</span>
                   </div>
                   <div className="text-xs text-muted-foreground font-mono truncate">
-                    Wallet: {s.address} • Contact: {s.contact_handle || "N/A"} • Type: {s.provider_id}
+                    Wallet: {s.address} • Contact: {s.contact_handle || "N/A"} • ID: {s.provider_id || "Passport/National ID"}
                   </div>
                   <div className="text-[10px] text-muted-foreground">
-                    Submitted: {new Date(s.created_at).toLocaleString()} • Fee Paid: {s.fee_work || 500} WORK ($1.00 USD)
+                    Submitted: {new Date(s.created_at).toLocaleString()} • Fee Paid: <strong>500 WORK ($1.00 USD)</strong>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     onClick={() => setSelectedSub(s)}
-                    className="px-3 py-1.5 rounded-xl border border-border bg-muted/40 hover:bg-muted text-xs font-semibold transition cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-xl border border-border bg-muted/40 hover:bg-muted text-xs font-semibold transition cursor-pointer"
                   >
-                    View Proofs ({s.document_front_url ? "IPFS" : "None"})
+                    Inspect Proofs (IPFS)
                   </button>
 
                   {s.status === "pending_review" && (
@@ -3684,7 +3717,7 @@ function HumanKycAdminTab() {
                       <button
                         disabled={processingId === s.id}
                         onClick={() => handleApprove(s.id)}
-                        className="px-3 py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-bold hover:bg-emerald-600 transition disabled:opacity-50 cursor-pointer"
+                        className="px-4 py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-bold hover:bg-emerald-600 transition disabled:opacity-50 cursor-pointer shadow-xs"
                       >
                         {processingId === s.id ? "Approving..." : "Approve ✓"}
                       </button>
@@ -3710,67 +3743,76 @@ function HumanKycAdminTab() {
 
       {/* Proof Modal */}
       {selectedSub && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl border border-border bg-card p-6 space-y-4 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl border border-border bg-card p-6 sm:p-8 space-y-5 shadow-2xl">
             <div className="flex items-center justify-between border-b border-border pb-3">
-              <h3 className="font-bold text-base text-foreground">
-                Document Inspection: {selectedSub.full_name} ({selectedSub.country})
-              </h3>
-              <button onClick={() => setSelectedSub(null)} className="p-1 rounded-lg hover:bg-muted font-bold text-xs">
+              <div>
+                <h3 className="font-bold text-base text-foreground">
+                  Document Inspection: {selectedSub.full_name} ({selectedSub.country})
+                </h3>
+                <p className="text-xs text-muted-foreground font-mono mt-0.5">Wallet: {selectedSub.address}</p>
+              </div>
+              <button onClick={() => setSelectedSub(null)} className="p-1.5 rounded-xl hover:bg-muted font-bold text-xs cursor-pointer">
                 ✕ Close
               </button>
             </div>
 
             <div className="space-y-4 text-xs">
               <div>
-                <span className="font-bold text-muted-foreground uppercase text-[10px]">ID Document (Front)</span>
+                <span className="font-bold text-muted-foreground uppercase text-[10px] block mb-1">ID Document (Front Photo)</span>
                 {selectedSub.document_front_url ? (
-                  <div className="mt-1 rounded-xl overflow-hidden border border-border max-h-64 bg-black/20 flex items-center justify-center">
-                    <img src={selectedSub.document_front_url} alt="Front ID" className="max-h-64 object-contain" />
+                  <div className="rounded-2xl overflow-hidden border border-border max-h-72 bg-black/20 flex items-center justify-center p-2">
+                    <img src={selectedSub.document_front_url} alt="Front ID" className="max-h-72 object-contain rounded-xl" />
                   </div>
                 ) : (
-                  <p className="text-muted-foreground mt-1">No front document attached.</p>
+                  <p className="text-muted-foreground">No front document attached.</p>
                 )}
               </div>
 
               {selectedSub.document_back_url && (
                 <div>
-                  <span className="font-bold text-muted-foreground uppercase text-[10px]">ID Document (Back)</span>
-                  <div className="mt-1 rounded-xl overflow-hidden border border-border max-h-64 bg-black/20 flex items-center justify-center">
-                    <img src={selectedSub.document_back_url} alt="Back ID" className="max-h-64 object-contain" />
+                  <span className="font-bold text-muted-foreground uppercase text-[10px] block mb-1">ID Document (Back Photo)</span>
+                  <div className="rounded-2xl overflow-hidden border border-border max-h-72 bg-black/20 flex items-center justify-center p-2">
+                    <img src={selectedSub.document_back_url} alt="Back ID" className="max-h-72 object-contain rounded-xl" />
                   </div>
                 </div>
               )}
 
               <div>
-                <span className="font-bold text-muted-foreground uppercase text-[10px]">Live Liveness Selfie Proof</span>
+                <span className="font-bold text-muted-foreground uppercase text-[10px] block mb-1">Live Liveness Selfie Proof</span>
                 {selectedSub.selfieUrl || selectedSub.selfie_url ? (
-                  <div className="mt-1 rounded-xl overflow-hidden border border-border max-h-64 bg-black/20 flex items-center justify-center">
-                    <img src={selectedSub.selfieUrl || selectedSub.selfie_url} alt="Selfie" className="max-h-64 object-contain" />
+                  <div className="rounded-2xl overflow-hidden border border-border max-h-72 bg-black/20 flex items-center justify-center p-2">
+                    <img src={selectedSub.selfieUrl || selectedSub.selfie_url} alt="Selfie" className="max-h-72 object-contain rounded-xl" />
                   </div>
                 ) : (
-                  <p className="text-muted-foreground mt-1">No selfie attached.</p>
+                  <p className="text-muted-foreground">No selfie attached.</p>
                 )}
               </div>
             </div>
 
-            <div className="pt-3 border-t border-border flex justify-end gap-2">
-              {selectedSub.status === "pending_review" && (
-                <>
-                  <button
-                    onClick={() => handleApprove(selectedSub.id)}
-                    className="px-4 py-2 rounded-xl bg-emerald-500 text-white font-bold text-xs hover:bg-emerald-600 transition cursor-pointer"
-                  >
-                    Approve Verification
-                  </button>
-                  <button
-                    onClick={() => handleReject(selectedSub.id)}
-                    className="px-4 py-2 rounded-xl border border-destructive/30 text-destructive text-xs font-semibold hover:bg-destructive/10 transition cursor-pointer"
-                  >
-                    Reject
-                  </button>
-                </>
-              )}
+            <div className="pt-4 border-t border-border flex items-center justify-between">
+              <div className="text-[11px] text-muted-foreground">
+                Fee Paid: <strong>500 WORK ($1.00 USD)</strong>
+              </div>
+
+              <div className="flex gap-2">
+                {selectedSub.status === "pending_review" && (
+                  <>
+                    <button
+                      onClick={() => handleApprove(selectedSub.id)}
+                      className="px-5 py-2.5 rounded-xl bg-emerald-500 text-white font-bold text-xs hover:bg-emerald-600 transition cursor-pointer shadow-xs"
+                    >
+                      Approve &amp; Issue Checkmark ✓
+                    </button>
+                    <button
+                      onClick={() => handleReject(selectedSub.id)}
+                      className="px-4 py-2.5 rounded-xl border border-destructive/30 text-destructive text-xs font-semibold hover:bg-destructive/10 transition cursor-pointer"
+                    >
+                      Reject
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
           </div>
         </div>
