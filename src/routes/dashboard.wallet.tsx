@@ -1,3 +1,5 @@
+import { FiatOnrampModal } from "@/components/fiat-onramp-modal";
+import { CreditCard } from "lucide-react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { useAccount } from "wagmi";
@@ -32,6 +34,7 @@ function WalletPage() {
   const [importKey, setImportKey] = useState("");
   const [showPrivateKey, setShowPrivateKey] = useState(false);
   const [copiedAddr, setCopiedAddr] = useState(false);
+  const [showOnrampModal, setShowOnrampModal] = useState(false);
   const [copiedPk, setCopiedPk] = useState(false);
 
   useEffect(() => {
@@ -114,13 +117,24 @@ function WalletPage() {
           </p>
         </div>
 
-        <button
-          onClick={() => { refetch(); toast.success("Balances refreshed!"); }}
-          className="inline-flex items-center gap-2 rounded-xl border border-border bg-card hover:bg-muted px-3.5 py-2 text-xs font-bold transition self-start cursor-pointer shadow-xs"
-        >
-          <RefreshCw className="h-3.5 w-3.5" />
-          <span>Refresh</span>
-        </button>
+        <div className="flex items-center gap-2.5 self-start">
+          <button
+            type="button"
+            onClick={() => setShowOnrampModal(true)}
+            className="inline-flex items-center gap-2 rounded-xl bg-foreground text-background px-4 py-2 text-xs font-bold shadow-sm hover:opacity-90 active:scale-95 transition cursor-pointer"
+          >
+            <CreditCard className="h-3.5 w-3.5" />
+            <span>Top Up with Card (Visa/Mastercard)</span>
+          </button>
+
+          <button
+            onClick={() => { refetch(); toast.success("Balances refreshed!"); }}
+            className="inline-flex items-center gap-2 rounded-xl border border-border bg-card hover:bg-muted px-3.5 py-2 text-xs font-bold transition cursor-pointer shadow-xs"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            <span>Refresh</span>
+          </button>
+        </div>
       </header>
 
       {/* Top 3 WORK Balance Cards */}
@@ -297,6 +311,12 @@ function WalletPage() {
           <ExternalLink className="h-3.5 w-3.5" />
         </Link>
       </div>
+
+      <FiatOnrampModal
+        isOpen={showOnrampModal}
+        onClose={() => setShowOnrampModal(false)}
+        defaultAddress={effectiveAddress}
+      />
     </div>
   );
 }

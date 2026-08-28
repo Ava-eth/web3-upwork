@@ -1,3 +1,5 @@
+import { FiatOnrampModal } from "@/components/fiat-onramp-modal";
+import { CreditCard } from "lucide-react";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { toast } from "sonner";
 import { ErrandVideoRecorder } from "@/components/errand-video-recorder";
@@ -390,6 +392,13 @@ function JobDetailPage() {
           </div>
         )}
       </section>
+      <FiatOnrampModal
+        isOpen={showCardFundingModal}
+        onClose={() => setShowCardFundingModal(false)}
+        defaultAddress={address || ""}
+        defaultAmountUsd={job?.budget_usdc || 100}
+        jobTitle={job?.title}
+      />
     </ResponsiveLayout>
   );
 }
