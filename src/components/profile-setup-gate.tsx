@@ -53,6 +53,10 @@ export function ProfileSetupGate({ address, profile, children }: ProfileSetupGat
   const [title, setTitle] = useState(profile?.title || "");
   const [bio, setBio] = useState(profile?.bio || "");
   const [skills, setSkills] = useState((profile?.skills || []).join(", "));
+  const [location, setLocation] = useState(profile?.location || "Remote / Global");
+  const [hourlyRate, setHourlyRate] = useState(profile?.hourly_rate_usdc ? String(profile.hourly_rate_usdc) : "50");
+  const [languages, setLanguages] = useState((profile?.languages || ["English"]).join(", "));
+  const [yearsExp, setYearsExp] = useState(profile?.years_experience ? String(profile.years_experience) : "3");
   const [github, setGithub] = useState(profile?.github || "");
   const [website, setWebsite] = useState(profile?.website || "");
   const [linkedin, setLinkedin] = useState(profile?.linkedin || "");
@@ -114,6 +118,10 @@ export function ProfileSetupGate({ address, profile, children }: ProfileSetupGat
         title: title.trim().slice(0, 120) || null,
         bio: bio.trim().slice(0, 2000),
         skills: skillsArray.slice(0, 30),
+        location: location.trim() || "Remote / Global",
+        hourly_rate_usdc: hourlyRate ? Number(hourlyRate) : null,
+        languages: languages.split(",").map((l) => l.trim()).filter(Boolean),
+        years_experience: yearsExp ? Number(yearsExp) : null,
         github: github.trim() || null,
         website: website.trim() || null,
         linkedin: linkedin.trim() || null,

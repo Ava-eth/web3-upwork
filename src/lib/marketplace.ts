@@ -58,8 +58,18 @@ function normalizeProfile(raw: any): Profile {
   const certifications = Array.isArray(raw.certifications)
     ? raw.certifications
     : [];
+  const skills = Array.isArray(raw.skills) ? raw.skills : [];
+  const languages = Array.isArray(raw.languages) && raw.languages.length > 0 ? raw.languages : ["English"];
+
   return {
     ...raw,
+    display_name: raw.display_name || raw.wns_domain || shortAddress(raw.address),
+    role: raw.role || "freelancer",
+    skills,
+    languages,
+    availability: raw.availability || "available",
+    location: raw.location || "Remote / Global",
+    timezone: raw.timezone || "UTC",
     certifications,
     work_balance: Number(raw.work_balance ?? 0),
     work_staked: Number(raw.work_staked ?? 0),
