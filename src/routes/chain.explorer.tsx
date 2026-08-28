@@ -19,7 +19,6 @@ export const Route = createFileRoute("/chain/explorer")({
       { property: "og:title", content: "WorkChain Blockscout Explorer" },
       { property: "og:description", content: "Live block feed, transaction inspector and contract search across WorkChain Testnet." },
       { property: "og:type", content: "website" },
-      { property: "og:image", content: "https://workchain.website/workchain-logo.png" },
       { name: "twitter:card", content: "summary_large_image" },
       { property: "og:url", content: "https://workchain.website/chain/explorer" },
     ],

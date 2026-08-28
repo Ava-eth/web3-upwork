@@ -22,7 +22,6 @@ export const Route = createFileRoute("/dashboard")({
     meta: [
       { title: "WorkChain Dashboard — Sovereign Web3 Labor Workspace" },
       { name: "description", content: "Your WorkChain workspace: proposals, projects, reputation, WNS identity, staking and wallet." },
-      { property: "og:image", content: "https://workchain.website/workchain-logo.png" },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),

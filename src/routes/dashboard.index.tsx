@@ -20,7 +20,6 @@ export const Route = createFileRoute("/dashboard/")({
     meta: [
       { title: "Dashboard — WORK CHAIN" },
       { name: "description", content: "Your WorkChain dashboard: overview, earnings, projects, and top hiring organizations." },
-      { property: "og:image", content: "https://workchain.website/workchain-logo.png" },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
