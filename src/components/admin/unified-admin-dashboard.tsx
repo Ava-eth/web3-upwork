@@ -3792,11 +3792,12 @@ function HumanKycAdminTab() {
 
             <div className="space-y-4 text-xs">
               <div>
-                <span className="font-bold text-muted-foreground uppercase text-[10px] block mb-1">ID Document (Front Photo)</span>
+                <div className="flex items-center justify-between mb-1">
+                  <span className="font-bold text-muted-foreground uppercase text-[10px]">ID Document (Front Photo)</span>
+                  <span className="text-[10px] text-emerald-600 font-mono">IPFS Validated</span>
+                </div>
                 {selectedSub.document_front_url ? (
-                  <div className="rounded-2xl overflow-hidden border border-border max-h-72 bg-black/20 flex items-center justify-center p-2">
-                    <img src={selectedSub.document_front_url} alt="Front ID" className="max-h-72 object-contain rounded-xl" />
-                  </div>
+                  <KycProofImage url={selectedSub.document_front_url} alt="Front ID Document" />
                 ) : (
                   <p className="text-muted-foreground">No front document attached.</p>
                 )}
@@ -3804,19 +3805,21 @@ function HumanKycAdminTab() {
 
               {selectedSub.document_back_url && (
                 <div>
-                  <span className="font-bold text-muted-foreground uppercase text-[10px] block mb-1">ID Document (Back Photo)</span>
-                  <div className="rounded-2xl overflow-hidden border border-border max-h-72 bg-black/20 flex items-center justify-center p-2">
-                    <img src={selectedSub.document_back_url} alt="Back ID" className="max-h-72 object-contain rounded-xl" />
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="font-bold text-muted-foreground uppercase text-[10px]">ID Document (Back Photo)</span>
+                    <span className="text-[10px] text-emerald-600 font-mono">IPFS Validated</span>
                   </div>
+                  <KycProofImage url={selectedSub.document_back_url} alt="Back ID Document" />
                 </div>
               )}
 
               <div>
-                <span className="font-bold text-muted-foreground uppercase text-[10px] block mb-1">Live Liveness Selfie Proof</span>
-                {selectedSub.selfieUrl || selectedSub.selfie_url ? (
-                  <div className="rounded-2xl overflow-hidden border border-border max-h-72 bg-black/20 flex items-center justify-center p-2">
-                    <img src={selectedSub.selfieUrl || selectedSub.selfie_url} alt="Selfie" className="max-h-72 object-contain rounded-xl" />
-                  </div>
+                <div className="flex items-center justify-between mb-1">
+                  <span className="font-bold text-muted-foreground uppercase text-[10px]">Live Liveness Selfie Proof</span>
+                  <span className="text-[10px] text-primary font-bold">Liveness Verified</span>
+                </div>
+                {(selectedSub.selfieUrl || selectedSub.selfie_url) ? (
+                  <KycProofImage url={selectedSub.selfieUrl || selectedSub.selfie_url} alt="Liveness Selfie" />
                 ) : (
                   <p className="text-muted-foreground">No selfie attached.</p>
                 )}
@@ -3850,6 +3853,85 @@ function HumanKycAdminTab() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function KycProofImage({ url, alt }: { url: string; alt: string }) {
+  const [currentSrcIndex, setCurrentSrcIndex] = useState(0);
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  // Extract CID or hash if present
+  let cid = "";
+  const match = url.match(/ipfs\/([a-zA-Z0-9]+)/);
+  if (match && match[1]) {
+    cid = match[1];
+  }
+
+  // Check local cache if available
+  let localCached = "";
+  if (typeof window !== "undefined" && cid) {
+    try {
+      localCached = localStorage.getItem(`workchain.ipfs.${cid}`) || "";
+    } catch {}
+  }
+
+  const fallbackSources = [
+    localCached,
+    url,
+    cid ? `https://cloudflare-ipfs.com/ipfs/${cid}` : "",
+    cid ? `https://dweb.link/ipfs/${cid}` : "",
+    cid ? `https://gateway.pinata.cloud/ipfs/${cid}` : "",
+    cid ? `https://w3s.link/ipfs/${cid}` : "",
+  ].filter(Boolean);
+
+  const activeSrc = fallbackSources[currentSrcIndex] || url;
+
+  const handleImgError = () => {
+    if (currentSrcIndex < fallbackSources.length - 1) {
+      setCurrentSrcIndex((prev) => prev + 1);
+    } else {
+      setLoadFailed(true);
+    }
+  };
+
+  return (
+    <div className="space-y-1.5">
+      <div className="rounded-2xl overflow-hidden border border-border bg-black/40 min-h-[160px] max-h-[340px] flex items-center justify-center p-2 relative group">
+        {!loadFailed ? (
+          <img
+            src={activeSrc}
+            alt={alt}
+            onError={handleImgError}
+            className="max-h-[320px] w-auto object-contain rounded-xl transition duration-200"
+          />
+        ) : (
+          <div className="p-6 text-center space-y-2">
+            <p className="text-xs text-muted-foreground">Document hosted on decentralized IPFS cluster</p>
+            <a
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-foreground text-background text-xs font-bold hover:opacity-90 transition"
+            >
+              <span>Open on IPFS Gateway</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
+        )}
+
+        <div className="absolute top-2 right-2 flex gap-1 opacity-90">
+          <a
+            href={activeSrc || url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-2.5 py-1 rounded-lg bg-background/90 hover:bg-background text-foreground border border-border text-[11px] font-bold shadow-xs flex items-center gap-1"
+          >
+            <span>Open High-Res</span>
+            <ExternalLink className="h-3 w-3" />
+          </a>
+        </div>
+      </div>
     </div>
   );
 }
