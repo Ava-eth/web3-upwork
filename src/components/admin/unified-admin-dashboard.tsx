@@ -3543,16 +3543,42 @@ function HumanKycAdminTab() {
   const [rejectReason, setRejectReason] = useState("");
   const [selectedSub, setSelectedSub] = useState<any | null>(null);
 
-  const loadSubmissions = async () => {
+  const loadSubmissions = async (promptSignature = false) => {
     try {
       setLoading(true);
-      const auth = await getAuth();
-      const { adminListKycQueue } = await import("@/lib/kyc.functions");
-      const list = await adminListKycQueue({ data: { auth } });
-      setSubmissions(list || []);
+      let list: any[] = [];
+
+      // 1. Direct Supabase client query first (immediate response)
+      try {
+        const { data, error } = await supabase
+          .from("kyc_attestations")
+          .select("*")
+          .order("created_at", { ascending: false });
+        if (!error && data && data.length > 0) {
+          list = data;
+        }
+      } catch (e) {
+        console.warn("Direct query attempt:", e);
+      }
+
+      // 2. Server function query with auth if requested or if list is empty
+      if (promptSignature || list.length === 0) {
+        try {
+          const auth = await getAuth();
+          const { adminListKycQueue } = await import("@/lib/kyc.functions");
+          const serverList = await adminListKycQueue({ data: { auth } });
+          if (serverList && serverList.length > 0) {
+            list = serverList;
+          }
+        } catch (e: any) {
+          console.warn("Authenticated server fetch:", e?.message);
+        }
+      }
+
+      setSubmissions(list);
     } catch (err: any) {
       console.warn("Failed to load KYC queue:", err);
-      toast.error(err?.message ?? "Failed to refresh KYC applications");
+      toast.error("Failed to load KYC applications");
     } finally {
       setLoading(false);
     }
@@ -3626,7 +3652,7 @@ function HumanKycAdminTab() {
           </div>
 
           <button
-            onClick={loadSubmissions}
+            onClick={() => loadSubmissions(true)}
             className="px-4 py-2 rounded-xl border border-border bg-background hover:bg-muted text-xs font-bold transition shrink-0 shadow-xs cursor-pointer"
           >
             Refresh Applications
