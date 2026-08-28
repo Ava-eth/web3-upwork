@@ -55,6 +55,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { UserConnectButton } from "@/components/wallet-error-modal";
 import { toast } from "sonner";
+import { useAdminAuth } from "@/hooks/use-admin-auth";
+
 
 interface DashboardStats {
   totalUsers: number;
