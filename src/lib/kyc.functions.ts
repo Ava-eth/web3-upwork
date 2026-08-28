@@ -27,6 +27,7 @@ export const submitKycApplication = createServerFn({ method: "POST" })
       documentBackUrl?: string;
       selfieUrl: string;
       contactHandle?: string;
+      txHash?: string;
     }) => d
   )
   .handler(async ({ data }) => {

@@ -3,9 +3,17 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 const norm = (a: string) => a.trim().toLowerCase();
 
-export const KYC_VERIFICATION_FEE_USD = 1.0;
-export const WORK_PER_USD = 500; // $1.00 = 500 WORK at $0.002/WORK
-export const KYC_FEE_WORK = KYC_VERIFICATION_FEE_USD * WORK_PER_USD; // 500 WORK
+import { WORK_PRICE_USD } from "@/lib/settlement";
+
+export const KYC_VERIFICATION_FEE_USD = 1.0; // Strictly $1.00 USD
+
+/** Calculates the exact WORK amount for $1.00 USD at any current WORK price */
+export function getKycFeeInWork(customPriceUsd?: number): number {
+  const price = customPriceUsd && customPriceUsd > 0 ? customPriceUsd : WORK_PRICE_USD;
+  return Math.max(1, Math.ceil(KYC_VERIFICATION_FEE_USD / (price > 0 ? price : 0.002)));
+}
+
+export const KYC_FEE_WORK = getKycFeeInWork();
 
 export type WalletAuth = {
   address: string;
@@ -78,6 +86,7 @@ export async function submitHumanKyc(input: {
   documentBackUrl?: string;
   selfieUrl: string;
   contactHandle?: string;
+  txHash?: string;
 }): Promise<{ success: boolean; id: string; status: string }> {
   const address = await verifyWalletAuth(input.auth);
 
@@ -102,18 +111,22 @@ export async function submitHumanKyc(input: {
     .eq("address", address)
     .maybeSingle();
 
+  const dynamicKycFee = getKycFeeInWork();
   const currentBal = Number(profile?.work_balance ?? 0);
-  if (currentBal < KYC_FEE_WORK) {
+
+  // If paid on-chain via txHash, we do not double-deduct from DB balance
+  if (!input.txHash && currentBal < dynamicKycFee) {
     throw new Error(
-      `Insufficient WORK balance for KYC verification. Required: ${KYC_FEE_WORK} WORK ($1.00 USD). You have ${currentBal.toFixed(2)} WORK.`
+      `Insufficient WORK balance for KYC verification. Required: ${dynamicKycFee} WORK ($1.00 USD). You have ${currentBal.toFixed(2)} WORK.`
     );
   }
 
-  // Deduct fee: 30% to Treasury, 70% to Human Verifier Operations Pool
-  await supabaseAdmin
-    .from("profiles")
-    .update({ work_balance: currentBal - KYC_FEE_WORK })
-    .eq("address", address);
+  if (!input.txHash) {
+    await supabaseAdmin
+      .from("profiles")
+      .update({ work_balance: Math.max(0, currentBal - dynamicKycFee) })
+      .eq("address", address);
+  }
 
   try {
     await supabaseAdmin.from("custodial_transactions").insert({
@@ -145,7 +158,8 @@ export async function submitHumanKyc(input: {
       document_back_url: input.documentBackUrl || null,
       selfie_url: input.selfieUrl,
       contact_handle: input.contactHandle?.trim() || null,
-      fee_work: KYC_FEE_WORK,
+      fee_work: dynamicKycFee,
+      tx_hash: input.txHash || null,
       created_at: new Date().toISOString(),
     } as any)
     .select("id, status")

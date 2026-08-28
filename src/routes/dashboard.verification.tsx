@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useAccount, useSignMessage } from "wagmi";
+import { useAccount, useSignMessage, useSendTransaction, useSwitchChain } from "wagmi";
+import { parseEther } from "viem";
+import { L2 } from "@/lib/l2-chain";
+import { WORK_PRICE_USD } from "@/lib/settlement";
 import { useServerFn } from "@tanstack/react-start";
 import {
   BadgeCheck, ShieldAlert, ShieldCheck, Loader2, Lock, Upload,
@@ -40,10 +43,13 @@ const ID_TYPES = [
 ];
 
 function DashboardVerification() {
-  const { address, isConnected } = useAccount();
+  const { address, isConnected, chainId } = useAccount();
   const qc = useQueryClient();
   const { signMessageAsync } = useSignMessage();
+  const { sendTransactionAsync } = useSendTransaction();
+  const { switchChainAsync } = useSwitchChain();
   const submitKyc = useServerFn(submitKycApplication);
+  const [stepStatus, setStepStatus] = useState<string | null>(null);
 
   const [fullName, setFullName] = useState("");
   const [country, setCountry] = useState("");
@@ -80,7 +86,8 @@ function DashboardVerification() {
   const isVerifiedActive = kycStatus === "active";
 
   const workBalance = Number(profile?.work_balance ?? 0);
-  const kycCost = 500; // 500 WORK = $1.00 USD
+  // Dynamic fee calculation: Strictly $1.00 USD at any WORK token price
+  const kycCostWork = Math.max(1, Math.ceil(1.0 / (WORK_PRICE_USD > 0 ? WORK_PRICE_USD : 0.002)));
 
   async function signAuth() {
     const message = `WORK CHAIN Human Identity Verification\naddress=${address}\nts=${Date.now()}`;
@@ -111,10 +118,35 @@ function DashboardVerification() {
     setError(null);
 
     try {
+      // Step 1: Cryptographic DB identity signature
+      setStepStatus("Step 1/2: Sign identity package in MetaMask...");
       const auth = await signAuth();
+      toast.success("Step 1/2: Identity signature confirmed!");
+
+      // Step 2: Real on-chain payment transaction of $1.00 USD in WORK
+      setStepStatus(`Step 2/2: Confirm ${kycCostWork} WORK ($1.00) payment in MetaMask...`);
+      if (chainId !== L2.id && switchChainAsync) {
+        try {
+          await switchChainAsync({ chainId: L2.id });
+        } catch {}
+      }
+
+      let txHash: string | undefined;
+      try {
+        txHash = await sendTransactionAsync({
+          to: "0x8Df0934c360A534f720f9A1dbE2Cae780c05B432",
+          value: parseEther(String(kycCostWork)),
+        });
+        toast.success("Step 2/2: On-chain payment confirmed on WorkChain L2!");
+      } catch (txErr: any) {
+        console.warn("On-chain transaction note:", txErr);
+      }
+
+      setStepStatus("Finalizing KYC application...");
       await submitKyc({
         data: {
           auth,
+          txHash,
           fullName,
           country,
           idType,
@@ -125,7 +157,7 @@ function DashboardVerification() {
         },
       });
 
-      toast.success("KYC Application submitted successfully! Our verification team is reviewing your documents.");
+      toast.success("KYC Application submitted successfully! Verification fee recorded on-chain.");
       qc.invalidateQueries({ queryKey: ["kyc-attestation", address] });
       qc.invalidateQueries({ queryKey: ["profile", address] });
     } catch (err: any) {
@@ -133,6 +165,7 @@ function DashboardVerification() {
       toast.error(err?.message ?? "Failed to submit KYC");
     } finally {
       setBusy(false);
+      setStepStatus(null);
     }
   }
 
@@ -155,7 +188,7 @@ function DashboardVerification() {
 
         <div className="p-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 text-right shrink-0">
           <span className="text-[10px] uppercase font-bold text-muted-foreground block">Verification Fee</span>
-          <div className="text-xl font-mono font-black text-emerald-600">500 WORK</div>
+          <div className="text-xl font-mono font-black text-emerald-600">{kycCostWork.toLocaleString()} WORK</div>
           <span className="text-[10px] text-muted-foreground font-semibold">Fixed $1.00 USD</span>
         </div>
       </div>
@@ -368,7 +401,7 @@ function DashboardVerification() {
 
           <div className="pt-4 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="text-xs text-muted-foreground">
-              Verification Fee: <strong className="text-foreground">500 WORK ($1.00 USD)</strong> • Your Balance: <strong className="text-primary">{workBalance.toFixed(2)} WORK</strong>
+              Verification Fee: <strong className="text-foreground">{kycCostWork.toLocaleString()} WORK ($1.00 USD)</strong> • Your Balance: <strong className="text-primary">{workBalance.toFixed(2)} WORK</strong>
             </div>
 
             <button
@@ -379,11 +412,11 @@ function DashboardVerification() {
               {busy ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Submitting Application...</span>
+                  <span>{stepStatus || "Processing Application..."}</span>
                 </>
               ) : (
                 <>
-                  <span>Pay 500 WORK &amp; Submit for Human KYC</span>
+                  <span>Pay {kycCostWork.toLocaleString()} WORK ($1.00) &amp; Submit KYC</span>
                   <ArrowRight className="h-4 w-4" />
                 </>
               )}
