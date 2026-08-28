@@ -55,6 +55,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { UserConnectButton } from "@/components/wallet-error-modal";
 import { toast } from "sonner";
+import { useAdminAuth } from "@/hooks/use-admin-auth";
+
 
 interface DashboardStats {
   totalUsers: number;
@@ -3532,6 +3534,7 @@ function DCTab() {
 
 // ==================== HUMAN KYC VERIFICATION TAB ====================
 function HumanKycAdminTab() {
+  const { getAuth } = useAdminAuth();
   const [submissions, setSubmissions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [processingId, setProcessingId] = useState<string | null>(null);
@@ -3541,8 +3544,9 @@ function HumanKycAdminTab() {
   const loadSubmissions = async () => {
     try {
       setLoading(true);
+      const auth = await getAuth();
       const { adminListKycQueue } = await import("@/lib/kyc.functions");
-      const list = await adminListKycQueue();
+      const list = await adminListKycQueue({ data: { auth } });
       setSubmissions(list || []);
     } catch (err) {
       console.warn("Failed to load KYC queue:", err);
@@ -3558,8 +3562,9 @@ function HumanKycAdminTab() {
   const handleApprove = async (id: string) => {
     setProcessingId(id);
     try {
+      const auth = await getAuth();
       const { adminApproveKyc } = await import("@/lib/kyc.functions");
-      await adminApproveKyc({ data: { id } });
+      await adminApproveKyc({ data: { auth, id } });
       toast.success("KYC Approved! Attestation issued and Verified badge unlocked.");
       setSelectedSub(null);
       await loadSubmissions();
@@ -3573,8 +3578,9 @@ function HumanKycAdminTab() {
   const handleReject = async (id: string) => {
     setProcessingId(id);
     try {
+      const auth = await getAuth();
       const { adminRejectKyc } = await import("@/lib/kyc.functions");
-      await adminRejectKyc({ data: { id, reason: rejectReason || "Document details unreadable or selfie mismatch." } });
+      await adminRejectKyc({ data: { auth, id, reason: rejectReason || "Document details unreadable or selfie mismatch." } });
       toast.info("KYC submission marked as rejected.");
       setSelectedSub(null);
       setRejectReason("");
@@ -3585,6 +3591,7 @@ function HumanKycAdminTab() {
       setProcessingId(null);
     }
   };
+
 
   const pending = submissions.filter((s) => s.status === "pending_review");
   const approved = submissions.filter((s) => s.status === "active");
