@@ -233,6 +233,48 @@ export function setPreferredWnsLabel(label: string): void {
   window.dispatchEvent(new Event("workchain:wns-updated"));
 }
 
+/** Persist a registered label against the owning wallet so it is visible on any device. */
+export async function recordWnsName(address: string, label: string): Promise<void> {
+  const cleanLabel = normalizeLabel(label);
+  if (validateLabel(cleanLabel)) return;
+  try {
+    await (supabase.from("wns_names") as any).upsert(
+      { label: cleanLabel, owner_address: address.toLowerCase() },
+      { onConflict: "label" },
+    );
+  } catch (e) {
+    console.error("Failed to record WNS name:", e);
+  }
+}
+
+/** All labels known for a wallet: on-chain registrations recorded in the directory + this browser. */
+export async function listWnsLabelsForAddress(address: string): Promise<string[]> {
+  const labels = new Set<string>(getSavedWnsLabels());
+  try {
+    const { data } = await (supabase.from("wns_names") as any)
+      .select("label")
+      .eq("owner_address", address.toLowerCase());
+    for (const row of (data ?? []) as { label: string }[]) {
+      const clean = normalizeLabel(row.label);
+      if (clean && !validateLabel(clean)) labels.add(clean);
+    }
+  } catch (e) {
+    console.error("Failed to list WNS names:", e);
+  }
+  try {
+    const { data } = await supabase
+      .from("profiles")
+      .select("wns_domain")
+      .eq("address", address.toLowerCase())
+      .maybeSingle();
+    const clean = data?.wns_domain ? normalizeLabel(data.wns_domain) : "";
+    if (clean && !validateLabel(clean)) labels.add(clean);
+  } catch {
+    /* ignore */
+  }
+  return Array.from(labels);
+}
+
 export async function syncWnsProfileIdentity(address: string, label: string): Promise<void> {
   const cleanLabel = normalizeLabel(label);
   if (validateLabel(cleanLabel)) return;
@@ -243,8 +285,11 @@ export async function syncWnsProfileIdentity(address: string, label: string): Pr
       { address: addr, display_name: domain, wns_domain: domain } as any,
       { onConflict: "address" }
     );
+    await recordWnsName(addr, cleanLabel);
+    setPreferredWnsLabel(cleanLabel);
     window.dispatchEvent(new Event("workchain:wns-updated"));
   } catch (e) {
     console.error("Failed to sync WNS profile identity:", e);
   }
 }
+
