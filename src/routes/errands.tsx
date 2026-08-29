@@ -70,7 +70,7 @@ function ErrandsPage() {
           <div>
             {isPremium ? (
               <Link
-                to="/post-job" search={{ type: "errand" }}
+                to="/post-job" 
                 className="inline-flex items-center gap-2 rounded-2xl bg-primary text-primary-foreground px-5 py-3 font-bold text-sm shadow-md hover:opacity-95 transition"
               >
                 <Plus className="h-4 w-4" /> Post an Errand (WORK Escrow)
@@ -141,7 +141,7 @@ function ErrandsPage() {
               </p>
               {isPremium && (
                 <Link
-                  to="/post-job" search={{ type: "errand" }}
+                  to="/post-job" 
                   className="mt-4 inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-4 py-2 text-xs font-bold"
                 >
                   <Plus className="h-3.5 w-3.5" /> Post First Errand

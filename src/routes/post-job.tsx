@@ -16,9 +16,6 @@ import { BOND_USD_MIN, BOND_USD_MAX, DEFAULT_BOND_USD, clampBondUsd } from "@/li
 
 
 export const Route = createFileRoute("/post-job")({
-  validateSearch: (search: Record<string, unknown>) => ({
-    type: (search.type as string) || "freelance",
-  }),
   head: () => ({
     meta: [
       { title: "Post a job — WORK CHAIN" },
@@ -34,7 +31,7 @@ export const Route = createFileRoute("/post-job")({
 function PostJobPage() {
   const { address, isConnected } = useAccount();
   const role = useAccountRole();
-  const search = Route.useSearch();
+  
 
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -67,7 +64,8 @@ function PostJobPage() {
   const [contractType, setContractType] = useState<"fixed" | "hourly">("fixed");
   const [hourlyRateMin, setHourlyRateMin] = useState("");
   const [hourlyRateMax, setHourlyRateMax] = useState("");
-  const [jobType, setJobType] = useState(search.type === "errand" ? "errand" : "freelance");
+  const initialType = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("type") === "errand" ? "errand" : "freelance";
+  const [jobType, setJobType] = useState(initialType);
   const [experienceLevel, setExperienceLevel] = useState("mid");
   const [location, setLocation] = useState("remote");
   const [duration, setDuration] = useState("");
@@ -162,7 +160,7 @@ function PostJobPage() {
         <section className="mx-auto max-w-3xl px-4 sm:px-6 py-12 sm:py-20">
           <h1 className="font-display font-black text-3xl md:text-4xl tracking-tight">Post a Job or Errand</h1>
           <div className="mt-6">
-            {jobType === "errand" || search.type === "errand" ? (
+            {jobType === "errand" ? (
               <RoleNotice
                 title="Pro Membership Required to Post Errands"
                 body="Posting local errands and physical bounties is open to both freelancers and clients who have active Pro membership (Stake 3,000 WORK + KYC)."

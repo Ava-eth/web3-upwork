@@ -216,13 +216,21 @@ function JobDetailPage() {
                 <div className="text-xs text-muted-foreground">USDC budget</div>
               </div>
               {!isOwner && job.status === "open" && (
-                <Link
-                  to="/jobs/$jobId/apply"
-                  params={{ jobId: job.id }}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-foreground text-background px-5 py-2.5 text-sm font-bold shadow-md transition hover:-translate-y-px hover:shadow-lg"
-                >
-                  Apply Now →
-                </Link>
+                role.isClient && !role.isFreelancer ? (
+                  <div className="text-right">
+                    <span className="text-[11px] font-semibold text-muted-foreground bg-muted border border-border px-3 py-1.5 rounded-xl inline-block">
+                      Client Account Active (Switch to Freelancer to apply)
+                    </span>
+                  </div>
+                ) : (
+                  <Link
+                    to="/jobs/$jobId/apply"
+                    params={{ jobId: job.id }}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-foreground text-background px-5 py-2.5 text-sm font-bold shadow-md transition hover:-translate-y-px hover:shadow-lg"
+                  >
+                    Apply Now →
+                  </Link>
+                )
               )}
             </div>
           </div>

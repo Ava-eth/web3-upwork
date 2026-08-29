@@ -83,8 +83,18 @@ function JobApplyPage() {
       return;
     }
 
+    if (role.isClient && !role.isFreelancer) {
+      const roleMsg = "Client accounts are dedicated to hiring and cannot submit job proposals. Please switch to your Freelancer account in the Dashboard to apply.";
+      toast.error(roleMsg, {
+        action: { label: "Go to Dashboard", onClick: () => navigate({ to: "/dashboard" }) },
+        duration: 6000,
+      });
+      setError(roleMsg);
+      return;
+    }
+
     if (!role.isFreelancer && !role.canApply) {
-      const roleMsg = "Only Freelancer accounts can submit proposals. Please switch or choose Freelancer in your dashboard.";
+      const roleMsg = "Only Freelancer accounts can submit proposals. Please configure a Freelancer role in your dashboard.";
       toast.error(roleMsg, {
         action: { label: "Go to Dashboard", onClick: () => navigate({ to: "/dashboard" }) },
         duration: 5000,
