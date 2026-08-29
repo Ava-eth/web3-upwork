@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { HostLink } from "@/components/host-link";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { 
@@ -49,22 +50,36 @@ function HomePage() {
 }
 
 function Hero() {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const { address, isConnected } = useAccount();
 
   const { data: profile } = useQuery({
     queryKey: ["profile", address],
     queryFn: () => getProfile(address!),
-    enabled: !!address,
+    enabled: Boolean(mounted && isConnected && address),
   });
 
   const { data: stakingStatus } = useQuery({
     queryKey: ["abstract-staking-status", address],
     queryFn: () => getUserAbstractStakingStatus(address!),
-    enabled: !!address,
+    enabled: Boolean(mounted && isConnected && address),
   });
 
-  const wnsLabel = getPreferredWnsLabel();
-  const displayName = wnsLabel ? fullName(wnsLabel) : profile?.wns_domain || profile?.display_name || (address ? shortAddress(address) : "");
+  let displayName = "";
+  if (mounted && address) {
+    try {
+      const wnsLabel = getPreferredWnsLabel();
+      displayName = wnsLabel ? fullName(wnsLabel) : profile?.wns_domain || profile?.display_name || shortAddress(address);
+    } catch {
+      displayName = shortAddress(address);
+    }
+  }
+
+  const isUserLoggedIn = Boolean(mounted && isConnected && address);
 
   return (
     <section className="relative overflow-hidden">
@@ -72,7 +87,7 @@ function Hero() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-20 md:py-24 grid md:grid-cols-2 gap-8 sm:gap-12 items-center">
         <div>
           {/* Dynamic Headline Based on Connection */}
-          {isConnected && address ? (
+          {isUserLoggedIn ? (
             <div>
               <h1 className="font-display font-black text-3xl sm:text-5xl md:text-6xl leading-[1.05] tracking-tight text-foreground">
                 Welcome back,<br />
