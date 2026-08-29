@@ -141,13 +141,14 @@ export function UnifiedAdminDashboard() {
 
   const loadStats = async () => {
     try {
-      const [userCount, jobCount, activeCount, proposalCount, jobs, appeals] = await Promise.all([
+      const [userCount, jobCount, activeCount, proposalCount, jobs, appeals, verifiedCount] = await Promise.all([
         supabase.from('profiles').select('*', { count: 'exact', head: true }),
         supabase.from('jobs').select('*', { count: 'exact', head: true }),
         supabase.from('jobs').select('*', { count: 'exact', head: true }).eq('status', 'open'),
         supabase.from('proposals').select('*', { count: 'exact', head: true }),
         supabase.from('jobs').select('budget_usdc'),
         supabase.from('appeals').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
+        supabase.from('profiles').select('*', { count: 'exact', head: true }).not('kyc_verified_at', 'is', null),
       ]);
 
       const totalValue = jobs.data?.reduce((sum, job) => sum + (job.budget_usdc || 0), 0) || 0;
@@ -159,7 +160,7 @@ export function UnifiedAdminDashboard() {
         totalProposals: proposalCount.count || 0,
         totalValue,
         appeals: appeals.count || 0,
-        verifiedUsers: 0,
+        verifiedUsers: verifiedCount.count || 0,
         completedJobs: (jobCount.count || 0) - (activeCount.count || 0)
       });
     } catch (error) {
@@ -420,12 +421,7 @@ function OverviewTab({ stats }: { stats: DashboardStats }) {
             <Clock className="h-5 w-5" />
             Recent Events
           </h3>
-          <div className="space-y-3 text-sm">
-            <EventRow event="User registered" time="2m ago" />
-            <EventRow event="Job posted" time="15m ago" />
-            <EventRow event="Proposal submitted" time="1h ago" />
-            <EventRow event="Payment completed" time="3h ago" />
-          </div>
+          <LiveRecentEventsList />
         </div>
       </div>
     </div>
@@ -1263,31 +1259,241 @@ function AppealsTab({ stats }: { stats: DashboardStats }) {
 // ==================== USERS TAB ====================
 function UsersTab({ stats }: { stats: DashboardStats }) {
   const [searchTerm, setSearchTerm] = useState("");
+  const [roleFilter, setRoleFilter] = useState<string>("all");
+  const [verifiedFilter, setVerifiedFilter] = useState<string>("all");
+  const [users, setUsers] = useState<any[]>([]);
+  const [loadingUsers, setLoadingUsers] = useState(true);
+
+  const fetchUsers = async () => {
+    setLoadingUsers(true);
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      setUsers(data || []);
+    } catch (err) {
+      console.error("Failed to load users:", err);
+      toast.error("Failed to load users list");
+    } finally {
+      setLoadingUsers(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  const filteredUsers = users.filter((u) => {
+    const search = searchTerm.toLowerCase();
+    const matchesSearch =
+      !searchTerm ||
+      (u.address && u.address.toLowerCase().includes(search)) ||
+      (u.display_name && u.display_name.toLowerCase().includes(search)) ||
+      (u.wns_domain && u.wns_domain.toLowerCase().includes(search)) ||
+      (u.bio && u.bio.toLowerCase().includes(search));
+
+    const matchesRole =
+      roleFilter === "all" ||
+      (roleFilter === "verified" && (u.kyc_verified_at || u.kyc_attestation)) ||
+      u.role === roleFilter;
+
+    const matchesVerified =
+      verifiedFilter === "all" ||
+      (verifiedFilter === "verified" && Boolean(u.kyc_verified_at || u.kyc_attestation)) ||
+      (verifiedFilter === "unverified" && !u.kyc_verified_at && !u.kyc_attestation);
+
+    return matchesSearch && matchesRole && matchesVerified;
+  });
+
+  const verifiedCount = users.filter((u) => u.kyc_verified_at || u.kyc_attestation).length;
+  const proCount = users.filter((u) => u.is_premium || (u.work_staked || 0) >= 3000).length;
 
   return (
     <div className="space-y-6">
-      <div className="flex gap-2">
-        <div className="relative flex-1">
+      {/* Search & Filter Bar */}
+      <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
+        <div className="relative flex-1 w-full">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search by address or username..."
-            className="w-full pl-10 pr-4 py-2 rounded-lg border border-border bg-background"
+            placeholder="Search users by address (0x...), .work domain, or name..."
+            className="w-full pl-9 pr-4 py-2.5 text-xs rounded-xl border border-border bg-card font-medium text-foreground outline-none focus:border-primary shadow-xs"
           />
+        </div>
+
+        <div className="flex gap-2 w-full sm:w-auto">
+          <select
+            value={roleFilter}
+            onChange={(e) => setRoleFilter(e.target.value)}
+            className="px-3 py-2 text-xs rounded-xl border border-border bg-card font-medium text-foreground outline-none"
+          >
+            <option value="all">All Roles</option>
+            <option value="freelancer">Freelancers</option>
+            <option value="client">Clients</option>
+            <option value="anonymous">Anonymous</option>
+          </select>
+
+          <select
+            value={verifiedFilter}
+            onChange={(e) => setVerifiedFilter(e.target.value)}
+            className="px-3 py-2 text-xs rounded-xl border border-border bg-card font-medium text-foreground outline-none"
+          >
+            <option value="all">All Verification</option>
+            <option value="verified">Verified (KYC ✓)</option>
+            <option value="unverified">Unverified</option>
+          </select>
+
+          <button
+            onClick={fetchUsers}
+            className="p-2.5 rounded-xl border border-border bg-card hover:bg-muted text-foreground transition"
+            title="Refresh Users"
+          >
+            <RefreshCw className={`h-4 w-4 ${loadingUsers ? 'animate-spin' : ''}`} />
+          </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <MiniStatCard title="Total Users" value={stats.totalUsers} icon={<Users className="h-4 w-4" />} />
-        <MiniStatCard title="Verified" value={stats.verifiedUsers} icon={<Shield className="h-4 w-4" />} />
-        <MiniStatCard title="Active This Week" value="--" icon={<Activity className="h-4 w-4" />} />
+      {/* Metrics Bar */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="p-4 rounded-2xl border border-border bg-card shadow-xs space-y-1">
+          <span className="text-[10px] font-bold uppercase text-muted-foreground">Total Registered</span>
+          <div className="text-xl sm:text-2xl font-black text-foreground">{users.length}</div>
+        </div>
+        <div className="p-4 rounded-2xl border border-border bg-card shadow-xs space-y-1">
+          <span className="text-[10px] font-bold uppercase text-muted-foreground">Human Verified (KYC)</span>
+          <div className="text-xl sm:text-2xl font-black text-emerald-600">{verifiedCount}</div>
+        </div>
+        <div className="p-4 rounded-2xl border border-border bg-card shadow-xs space-y-1">
+          <span className="text-[10px] font-bold uppercase text-muted-foreground">Pro Members</span>
+          <div className="text-xl sm:text-2xl font-black text-amber-500">{proCount}</div>
+        </div>
+        <div className="p-4 rounded-2xl border border-border bg-card shadow-xs space-y-1">
+          <span className="text-[10px] font-bold uppercase text-muted-foreground">Showing Results</span>
+          <div className="text-xl sm:text-2xl font-black text-primary">{filteredUsers.length}</div>
+        </div>
       </div>
 
-      <div className="bg-card border border-border rounded-lg p-6">
-        <h3 className="font-bold mb-4">User Management</h3>
-        <p className="text-sm text-muted-foreground">User listing and management interface coming soon...</p>
+      {/* Real Live Users Table */}
+      <div className="bg-card border border-border rounded-3xl overflow-hidden shadow-xs">
+        <div className="p-5 border-b border-border flex items-center justify-between">
+          <h3 className="font-display font-black text-lg text-foreground flex items-center gap-2">
+            <Users className="h-5 w-5 text-primary" />
+            Live Registered User Registry
+          </h3>
+          <span className="text-xs text-muted-foreground">
+            {filteredUsers.length} active records
+          </span>
+        </div>
+
+        {loadingUsers ? (
+          <div className="p-12 text-center text-muted-foreground space-y-2">
+            <RefreshCw className="h-6 w-6 animate-spin mx-auto text-primary" />
+            <p className="text-xs font-semibold">Loading real-time user database...</p>
+          </div>
+        ) : filteredUsers.length === 0 ? (
+          <div className="p-12 text-center text-muted-foreground space-y-2">
+            <Users className="h-8 w-8 mx-auto text-muted-foreground/60" />
+            <p className="text-sm font-bold text-foreground">No users match active search filters</p>
+            <p className="text-xs">Try clearing search keywords or role filters.</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead className="bg-muted/40 border-b border-border font-bold text-foreground uppercase text-[10px] tracking-wider">
+                <tr>
+                  <th className="p-4">User / Wallet</th>
+                  <th className="p-4">Role</th>
+                  <th className="p-4">Verification</th>
+                  <th className="p-4">WORK Staked</th>
+                  <th className="p-4">Balance</th>
+                  <th className="p-4">Joined</th>
+                  <th className="p-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {filteredUsers.map((u) => {
+                  const isVerified = Boolean(u.kyc_verified_at || u.kyc_attestation);
+                  const isPro = Boolean(u.is_premium || (u.work_staked || 0) >= 3000);
+                  const displayName = u.wns_domain || u.display_name || shortAddress(u.address);
+
+                  return (
+                    <tr key={u.address} className="hover:bg-muted/30 transition">
+                      <td className="p-4">
+                        <div className="flex items-center gap-3">
+                          <div className="h-8 w-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xs uppercase shrink-0">
+                            {displayName.slice(0, 2)}
+                          </div>
+                          <div>
+                            <div className="font-bold text-foreground flex items-center gap-1.5">
+                              <span>{displayName}</span>
+                              {isPro && <span className="text-[10px] bg-amber-500/10 text-amber-600 px-1.5 py-0.5 rounded font-black">PRO</span>}
+                            </div>
+                            <div className="font-mono text-[10px] text-muted-foreground">
+                              {u.address}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="p-4">
+                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase ${
+                          u.role === 'client'
+                            ? 'bg-blue-500/10 text-blue-600 border border-blue-500/20'
+                            : u.role === 'anonymous'
+                            ? 'bg-purple-500/10 text-purple-600 border border-purple-500/20'
+                            : 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/20'
+                        }`}>
+                          {u.role || 'freelancer'}
+                        </span>
+                      </td>
+
+                      <td className="p-4">
+                        {isVerified ? (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded-full">
+                            <ShieldCheck className="h-3 w-3" /> Verified ✓
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
+                            Unverified
+                          </span>
+                        )}
+                      </td>
+
+                      <td className="p-4 font-mono font-bold text-foreground">
+                        {Number(u.work_staked || 0).toLocaleString()} WORK
+                      </td>
+
+                      <td className="p-4 font-mono text-muted-foreground">
+                        {Number(u.work_balance || 0).toLocaleString()} WORK
+                      </td>
+
+                      <td className="p-4 text-muted-foreground text-[11px]">
+                        {u.created_at ? new Date(u.created_at).toLocaleDateString() : 'Genesis'}
+                      </td>
+
+                      <td className="p-4 text-right">
+                        <a
+                          href={`/profile/${u.address}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:underline"
+                        >
+                          <span>Profile</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -3933,6 +4139,61 @@ function KycProofImage({ url, alt }: { url: string; alt: string }) {
           </a>
         </div>
       </div>
+    </div>
+  );
+}
+
+
+function LiveRecentEventsList() {
+  const [events, setEvents] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchEvents = async () => {
+      try {
+        const [recentJobs, recentKyc, recentProfiles] = await Promise.all([
+          supabase.from('jobs').select('title, created_at').order('created_at', { ascending: false }).limit(3),
+          supabase.from('kyc_attestations').select('full_name, status, created_at').order('created_at', { ascending: false }).limit(3),
+          supabase.from('profiles').select('display_name, address, created_at').order('created_at', { ascending: false }).limit(3),
+        ]);
+
+        const combined: any[] = [];
+        (recentJobs.data || []).forEach(j => combined.push({ type: 'Job Posted', title: j.title, time: j.created_at }));
+        (recentKyc.data || []).forEach(k => combined.push({ type: 'KYC Attestation', title: `${k.full_name || 'User'} (${k.status})`, time: k.created_at }));
+        (recentProfiles.data || []).forEach(p => combined.push({ type: 'User Joined', title: p.display_name || shortAddress(p.address), time: p.created_at }));
+
+        combined.sort((a, b) => new Date(b.time || 0).getTime() - new Date(a.time || 0).getTime());
+        setEvents(combined.slice(0, 5));
+      } catch (err) {
+        console.error("Error fetching live events:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchEvents();
+  }, []);
+
+  if (loading) {
+    return <div className="text-xs text-muted-foreground py-2">Loading live stream...</div>;
+  }
+
+  if (events.length === 0) {
+    return <div className="text-xs text-muted-foreground py-2">No recent platform activity logged.</div>;
+  }
+
+  return (
+    <div className="space-y-3 text-xs">
+      {events.map((ev, idx) => (
+        <div key={idx} className="flex items-center justify-between border-b border-border/40 pb-2">
+          <div>
+            <span className="font-bold text-foreground block">{ev.type}</span>
+            <span className="text-muted-foreground truncate max-w-[200px] block">{ev.title}</span>
+          </div>
+          <span className="text-[10px] text-muted-foreground font-mono">
+            {ev.time ? new Date(ev.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Live'}
+          </span>
+        </div>
+      ))}
     </div>
   );
 }
