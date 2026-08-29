@@ -4,7 +4,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { 
   ArrowRight, Wallet, Coins, Shield, BadgeCheck, FileText, Clock, Zap, 
   Globe, Scale, Server, Database, Layers, CheckCircle2, Plus, Sparkles, 
-  Lock, DollarSign, Crown, Navigation, UserCheck
+  Lock, DollarSign, Crown, Navigation, UserCheck, ShieldCheck, Users
 } from "lucide-react";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { useQuery } from "@tanstack/react-query";
