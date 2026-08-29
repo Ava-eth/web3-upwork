@@ -149,11 +149,17 @@ function WorkNameServicePage() {
       const hash = await writeContractAsync(request);
       toast.info(`Transaction submitted: ${hash.slice(0, 10)}... Confirming block on WorkChain L2...`);
 
-      // Optimistically store domain locally & in profile so it never gets lost
+      // Store the name against this wallet; only claim it as the displayed identity if none is set yet.
       if (cleanLabel) {
+        const hadPreferred = !!getPreferredWnsLabel();
         rememberWnsLabel(cleanLabel);
-        syncWnsProfileIdentity(address, cleanLabel).catch(console.error);
+        recordWnsName(address, cleanLabel).catch(console.error);
+        if (!hadPreferred) {
+          syncWnsProfileIdentity(address, cleanLabel).catch(console.error);
+          setPreferred(cleanLabel);
+        }
         setSavedLabels(getSavedWnsLabels());
+
       }
 
       // Wait for on-chain block receipt with retry window
