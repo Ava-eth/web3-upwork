@@ -469,7 +469,9 @@ function WorkNameServicePage() {
         <div className="flex items-center justify-between gap-3 mb-4">
           <div>
             <h2 className="text-xl font-bold">My names</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Names registered from your wallet and verified on-chain.</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Every .work name owned by this wallet. Pick the one shown across WorkChain — you can also change it in Profile settings.
+            </p>
           </div>
         </div>
         {ownedNames.length === 0 ? (
@@ -484,7 +486,14 @@ function WorkNameServicePage() {
               <article key={name.nameHash} className="rounded-xl border border-border bg-card p-6 shadow-sm hover:border-primary/50 transition">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
-                    <h3 className="text-xl font-black">{name.name}</h3>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-xl font-black">{name.name}</h3>
+                      {preferred === name.label && (
+                        <span className="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-[11px] font-bold uppercase text-primary">
+                          Displayed
+                        </span>
+                      )}
+                    </div>
                     <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
                       <CalendarClock className="h-4 w-4" /> 
                       Expires {formatExpiry(name.expiresAt)}
@@ -494,16 +503,19 @@ function WorkNameServicePage() {
                     <Button 
                       variant="outline" 
                       size="sm" 
+                      disabled={preferred === name.label}
                       onClick={async () => { 
                         setPreferredWnsLabel(name.label);
+                        setPreferred(name.label);
                         if (address) await syncWnsProfileIdentity(address, name.label);
                         await queryClient.invalidateQueries({ queryKey: ["profile"] });
                         toast.success(`${name.name} is now your active platform identity.`); 
                       }}
                     >
                       <Check className="h-4 w-4" />
-                      Use as identity
+                      {preferred === name.label ? "Displayed name" : "Use as identity"}
                     </Button>
+
                     <Button 
                       variant="outline" 
                       size="sm" 
