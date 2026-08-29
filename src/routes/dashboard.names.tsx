@@ -60,8 +60,13 @@ function WorkNameServicePage() {
   const [resolver, setResolver] = useState("");
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [savedLabels, setSavedLabels] = useState<string[]>([]);
+  const [preferred, setPreferred] = useState<string | null>(null);
 
-  useEffect(() => setSavedLabels(getSavedWnsLabels()), []);
+  useEffect(() => {
+    setSavedLabels(getSavedWnsLabels());
+    setPreferred(getPreferredWnsLabel());
+  }, []);
+
 
   // Normalize and validate the current input
   const normalizedInput = input ? normalizeLabel(input) : "";
