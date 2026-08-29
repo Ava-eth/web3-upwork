@@ -93,24 +93,7 @@ function WorkNameServicePage() {
   const saved = useQuery({
     queryKey: ["wns-owned", savedLabels, address],
     queryFn: async () => {
-      let allLabels = [...savedLabels];
-      if (address) {
-        try {
-          const { data } = await supabase
-            .from("profiles")
-            .select("wns_domain")
-            .eq("address", address.toLowerCase())
-            .maybeSingle();
-          if (data?.wns_domain) {
-            const clean = normalizeLabel(data.wns_domain);
-            if (clean && !allLabels.includes(clean)) {
-              allLabels.push(clean);
-            }
-          }
-        } catch (e) {
-          console.error("Error fetching profile WNS domain:", e);
-        }
-      }
+      const allLabels = await listWnsLabelsForAddress(address!);
       return Promise.all(
         allLabels.map((lbl) =>
           lookupName(lbl).catch(() => ({
@@ -129,6 +112,7 @@ function WorkNameServicePage() {
     enabled: !!address,
     retry: false,
   });
+
 
   const effectivePricePerYear = price.data && price.data > 0n ? price.data : BigInt("1000000000000000000");
   const duration = Math.min(MAX_DURATION_SECONDS, Math.max(MIN_DURATION_SECONDS, years * YEAR_SECONDS));
