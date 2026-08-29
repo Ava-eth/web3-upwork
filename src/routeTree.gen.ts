@@ -46,6 +46,7 @@ import { Route as DashboardWorkspaceRouteImport } from './routes/dashboard.works
 import { Route as JobsIndexRouteImport } from './routes/jobs.index'
 import { Route as JobsJobIdRouteImport } from './routes/jobs.$jobId'
 import { Route as ProfileAddressRouteImport } from './routes/profile.$address'
+import { Route as JobsJobIdIndexRouteImport } from './routes/jobs.$jobId.index'
 import { Route as JobsJobIdApplyRouteImport } from './routes/jobs.$jobId.apply'
 
 const IndexRoute = IndexRouteImport.update({
@@ -233,6 +234,11 @@ const ProfileAddressRoute = ProfileAddressRouteImport.update({
   path: '/profile/$address',
   getParentRoute: () => rootRouteImport,
 } as any)
+const JobsJobIdIndexRoute = JobsJobIdIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => JobsJobIdRoute,
+} as any)
 const JobsJobIdApplyRoute = JobsJobIdApplyRouteImport.update({
   id: '/apply',
   path: '/apply',
@@ -278,6 +284,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/': typeof DashboardIndexRoute
   '/jobs/': typeof JobsIndexRoute
   '/jobs/$jobId/apply': typeof JobsJobIdApplyRoute
+  '/jobs/$jobId/': typeof JobsJobIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -309,12 +316,12 @@ export interface FileRoutesByTo {
   '/dashboard/verification': typeof DashboardVerificationRoute
   '/dashboard/wallet': typeof DashboardWalletRoute
   '/dashboard/workspace': typeof DashboardWorkspaceRoute
-  '/jobs/$jobId': typeof JobsJobIdRouteWithChildren
   '/profile/$address': typeof ProfileAddressRoute
   '/chain': typeof ChainIndexRoute
   '/dashboard': typeof DashboardIndexRoute
   '/jobs': typeof JobsIndexRoute
   '/jobs/$jobId/apply': typeof JobsJobIdApplyRoute
+  '/jobs/$jobId': typeof JobsJobIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -356,6 +363,7 @@ export interface FileRoutesById {
   '/dashboard/': typeof DashboardIndexRoute
   '/jobs/': typeof JobsIndexRoute
   '/jobs/$jobId/apply': typeof JobsJobIdApplyRoute
+  '/jobs/$jobId/': typeof JobsJobIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -398,6 +406,7 @@ export interface FileRouteTypes {
     | '/dashboard/'
     | '/jobs/'
     | '/jobs/$jobId/apply'
+    | '/jobs/$jobId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -429,12 +438,12 @@ export interface FileRouteTypes {
     | '/dashboard/verification'
     | '/dashboard/wallet'
     | '/dashboard/workspace'
-    | '/jobs/$jobId'
     | '/profile/$address'
     | '/chain'
     | '/dashboard'
     | '/jobs'
     | '/jobs/$jobId/apply'
+    | '/jobs/$jobId'
   id:
     | '__root__'
     | '/'
@@ -475,6 +484,7 @@ export interface FileRouteTypes {
     | '/dashboard/'
     | '/jobs/'
     | '/jobs/$jobId/apply'
+    | '/jobs/$jobId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -757,6 +767,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileAddressRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/jobs/$jobId/': {
+      id: '/jobs/$jobId/'
+      path: '/'
+      fullPath: '/jobs/$jobId/'
+      preLoaderRoute: typeof JobsJobIdIndexRouteImport
+      parentRoute: typeof JobsJobIdRoute
+    }
     '/jobs/$jobId/apply': {
       id: '/jobs/$jobId/apply'
       path: '/apply'
@@ -835,10 +852,12 @@ const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
 
 interface JobsJobIdRouteChildren {
   JobsJobIdApplyRoute: typeof JobsJobIdApplyRoute
+  JobsJobIdIndexRoute: typeof JobsJobIdIndexRoute
 }
 
 const JobsJobIdRouteChildren: JobsJobIdRouteChildren = {
   JobsJobIdApplyRoute: JobsJobIdApplyRoute,
+  JobsJobIdIndexRoute: JobsJobIdIndexRoute,
 }
 
 const JobsJobIdRouteWithChildren = JobsJobIdRoute._addFileChildren(
