@@ -32,7 +32,7 @@ function DashboardJobs() {
           <h1 className="font-display font-black text-3xl md:text-4xl tracking-tight">Posted jobs</h1>
           <p className="mt-1 text-sm text-muted-foreground">Jobs you've posted, in every status.</p>
         </div>
-        <Link to="/post-job"
+        <Link to="/post-job" search={{ type: "freelance" }}
           className="inline-flex items-center gap-1.5 rounded-md bg-foreground text-background px-4 py-2 text-sm font-bold hover:opacity-90 transition">
           <Plus className="h-4 w-4" /> New job
         </Link>

@@ -99,8 +99,8 @@ function DashboardVerification() {
     e.preventDefault();
     if (!address) return;
 
-    if (workBalance < kycCost) {
-      toast.error(`Insufficient WORK balance. You need ${kycCost} WORK ($1.00 USD) for verification.`);
+    if (workBalance < kycCostWork) {
+      toast.error(`Insufficient WORK balance. You need ${kycCostWork} WORK ($1.00 USD) for verification.`);
       return;
     }
 
@@ -125,9 +125,9 @@ function DashboardVerification() {
 
       // Step 2: Real on-chain payment transaction of $1.00 USD in WORK
       setStepStatus(`Step 2/2: Confirm ${kycCostWork} WORK ($1.00) payment in MetaMask...`);
-      if (chainId !== L2.id && switchChainAsync) {
+      if (chainId !== L2.chainId && switchChainAsync) {
         try {
-          await switchChainAsync({ chainId: L2.id });
+          await switchChainAsync({ chainId: L2.chainId });
         } catch {}
       }
 
@@ -406,7 +406,7 @@ function DashboardVerification() {
 
             <button
               type="submit"
-              disabled={busy || !documentFrontUrl || !selfieUrl || workBalance < kycCost}
+              disabled={busy || !documentFrontUrl || !selfieUrl || workBalance < kycCostWork}
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl bg-foreground text-background px-6 py-3.5 text-xs font-bold shadow-md hover:opacity-90 transition disabled:opacity-50 cursor-pointer"
             >
               {busy ? (

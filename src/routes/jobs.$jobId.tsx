@@ -81,6 +81,7 @@ function JobDetailPage() {
   const [message, setMessage] = useState("");
   const [bid, setBid] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [showCardFundingModal, setShowCardFundingModal] = useState(false);
 
   const runApply = useServerFn(applyToJob);
   const runApplyCost = useServerFn(applyCost);

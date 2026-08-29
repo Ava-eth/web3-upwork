@@ -21,6 +21,9 @@ import {
   isWnsConfigured,
   labelhash,
   lookupName,
+  listWnsLabelsForAddress,
+  recordWnsName,
+  getPreferredWnsLabel,
   MAX_DURATION_SECONDS,
   MIN_DURATION_SECONDS,
   normalizeLabel,
@@ -32,7 +35,6 @@ import {
   type NameRecord,
 } from "@/lib/wns";
 import { l2Client, L2, contractErrorKind, addChainToWallet, truncateHash } from "@/lib/l2-chain";
-import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/dashboard/names")({
   head: () => ({
@@ -59,8 +61,13 @@ function WorkNameServicePage() {
   const [resolver, setResolver] = useState("");
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [savedLabels, setSavedLabels] = useState<string[]>([]);
+  const [preferred, setPreferred] = useState<string | null>(null);
 
-  useEffect(() => setSavedLabels(getSavedWnsLabels()), []);
+  useEffect(() => {
+    setSavedLabels(getSavedWnsLabels());
+    setPreferred(getPreferredWnsLabel());
+  }, []);
+
 
   // Normalize and validate the current input
   const normalizedInput = input ? normalizeLabel(input) : "";
@@ -93,26 +100,9 @@ function WorkNameServicePage() {
   const saved = useQuery({
     queryKey: ["wns-owned", savedLabels, address],
     queryFn: async () => {
-      let allLabels = [...savedLabels];
-      if (address) {
-        try {
-          const { data } = await supabase
-            .from("profiles")
-            .select("wns_domain")
-            .eq("address", address.toLowerCase())
-            .maybeSingle();
-          if (data?.wns_domain) {
-            const clean = normalizeLabel(data.wns_domain);
-            if (clean && !allLabels.includes(clean)) {
-              allLabels.push(clean);
-            }
-          }
-        } catch (e) {
-          console.error("Error fetching profile WNS domain:", e);
-        }
-      }
+      const allLabels = await listWnsLabelsForAddress(address!);
       return Promise.all(
-        allLabels.map((lbl) =>
+        allLabels.map((lbl: string) =>
           lookupName(lbl).catch(() => ({
             label: lbl,
             name: `${lbl}.work`,
@@ -130,6 +120,7 @@ function WorkNameServicePage() {
     retry: false,
   });
 
+
   const effectivePricePerYear = price.data && price.data > 0n ? price.data : BigInt("1000000000000000000");
   const duration = Math.min(MAX_DURATION_SECONDS, Math.max(MIN_DURATION_SECONDS, years * YEAR_SECONDS));
   const registrationFee = useMemo(
@@ -137,7 +128,7 @@ function WorkNameServicePage() {
     [effectivePricePerYear, duration],
   );
   const ownedNames = (saved.data ?? []).filter(
-    (record) => record.taken && !!address && record.owner.toLowerCase() === address.toLowerCase(),
+    (record: NameRecord) => record.taken && !!address && record.owner.toLowerCase() === address.toLowerCase(),
   );
 
   async function ensureChain() {
@@ -159,11 +150,17 @@ function WorkNameServicePage() {
       const hash = await writeContractAsync(request);
       toast.info(`Transaction submitted: ${hash.slice(0, 10)}... Confirming block on WorkChain L2...`);
 
-      // Optimistically store domain locally & in profile so it never gets lost
+      // Store the name against this wallet; only claim it as the displayed identity if none is set yet.
       if (cleanLabel) {
+        const hadPreferred = !!getPreferredWnsLabel();
         rememberWnsLabel(cleanLabel);
-        syncWnsProfileIdentity(address, cleanLabel).catch(console.error);
+        recordWnsName(address, cleanLabel).catch(console.error);
+        if (!hadPreferred) {
+          syncWnsProfileIdentity(address, cleanLabel).catch(console.error);
+          setPreferred(cleanLabel);
+        }
         setSavedLabels(getSavedWnsLabels());
+
       }
 
       // Wait for on-chain block receipt with retry window
@@ -479,7 +476,9 @@ function WorkNameServicePage() {
         <div className="flex items-center justify-between gap-3 mb-4">
           <div>
             <h2 className="text-xl font-bold">My names</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Names registered from your wallet and verified on-chain.</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Every .work name owned by this wallet. Pick the one shown across WorkChain — you can also change it in Profile settings.
+            </p>
           </div>
         </div>
         {ownedNames.length === 0 ? (
@@ -490,11 +489,18 @@ function WorkNameServicePage() {
           </div>
         ) : (
           <div className="grid gap-4">
-            {ownedNames.map((name) => (
+            {ownedNames.map((name: NameRecord) => (
               <article key={name.nameHash} className="rounded-xl border border-border bg-card p-6 shadow-sm hover:border-primary/50 transition">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
-                    <h3 className="text-xl font-black">{name.name}</h3>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-xl font-black">{name.name}</h3>
+                      {preferred === name.label && (
+                        <span className="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-[11px] font-bold uppercase text-primary">
+                          Displayed
+                        </span>
+                      )}
+                    </div>
                     <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
                       <CalendarClock className="h-4 w-4" /> 
                       Expires {formatExpiry(name.expiresAt)}
@@ -504,16 +510,19 @@ function WorkNameServicePage() {
                     <Button 
                       variant="outline" 
                       size="sm" 
+                      disabled={preferred === name.label}
                       onClick={async () => { 
                         setPreferredWnsLabel(name.label);
+                        setPreferred(name.label);
                         if (address) await syncWnsProfileIdentity(address, name.label);
                         await queryClient.invalidateQueries({ queryKey: ["profile"] });
                         toast.success(`${name.name} is now your active platform identity.`); 
                       }}
                     >
                       <Check className="h-4 w-4" />
-                      Use as identity
+                      {preferred === name.label ? "Displayed name" : "Use as identity"}
                     </Button>
+
                     <Button 
                       variant="outline" 
                       size="sm" 

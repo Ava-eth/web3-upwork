@@ -137,7 +137,7 @@ function JobsPage() {
 
           <div className="flex items-center gap-3">
             <Link
-              to="/post-job"
+              to="/post-job" search={{ type: "freelance" }}
               className="inline-flex items-center gap-2 rounded-2xl bg-primary text-primary-foreground px-5 py-2.5 font-bold text-xs shadow-sm hover:opacity-95 transition"
             >
               <Plus className="h-4 w-4" /> Post a Job
