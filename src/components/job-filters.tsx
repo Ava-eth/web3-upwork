@@ -86,22 +86,24 @@ export function JobFilters({ onFilterChange }: JobFiltersProps) {
       <div className="lg:hidden mb-4">
         <button
           onClick={() => setIsOpen(!isOpen)}
-          className="w-full flex items-center justify-between px-4 py-3 bg-card border border-border rounded-2xl font-bold text-sm shadow-sm"
+          className="w-full flex items-center justify-between px-4 py-3 bg-card border border-border rounded-2xl font-bold text-sm shadow-xs"
         >
-          <span className="flex items-center gap-2">
+          <span className="flex items-center gap-2 text-foreground">
             <Filter className="w-4 h-4 text-primary" />
-            Filter &amp; Search Jobs
+            <span>Filter &amp; Search Jobs</span>
             {activeFiltersCount > 0 && (
               <span className="px-2 py-0.5 bg-primary text-primary-foreground rounded-full text-xs font-bold">
                 {activeFiltersCount}
               </span>
             )}
           </span>
-          {isOpen ? <X className="w-4 h-4" /> : <Filter className="w-4 h-4" />}
+          <span className="text-xs text-muted-foreground font-semibold">
+            {isOpen ? "Close" : "Open Filters"}
+          </span>
         </button>
       </div>
 
-      {/* Upwork-Style Filter Sidebar */}
+      {/* Filter Sidebar */}
       <aside
         className={`
           fixed lg:relative inset-0 lg:inset-auto z-50 lg:z-0
@@ -114,7 +116,7 @@ export function JobFilters({ onFilterChange }: JobFiltersProps) {
           <div className="lg:hidden fixed inset-0 bg-black/60 backdrop-blur-sm -z-10" onClick={() => setIsOpen(false)} />
         )}
 
-        <div className="h-full lg:h-auto w-80 max-w-[85vw] bg-card border-r lg:border lg:rounded-3xl border-border overflow-y-auto p-5 space-y-6 shadow-sm">
+        <div className="h-full lg:h-auto w-80 max-w-[85vw] bg-card border-r lg:border lg:rounded-3xl border-border overflow-y-auto p-5 space-y-6 shadow-xs">
           
           {/* Header */}
           <div className="flex items-center justify-between border-b border-border pb-4">
@@ -122,14 +124,24 @@ export function JobFilters({ onFilterChange }: JobFiltersProps) {
               <Filter className="w-4 h-4 text-primary" />
               Filter Jobs
             </h2>
-            {activeFiltersCount > 0 && (
-              <button
-                onClick={clearFilters}
-                className="text-xs font-bold text-primary hover:underline"
-              >
-                Clear all ({activeFiltersCount})
-              </button>
-            )}
+            <div className="flex items-center gap-2">
+              {activeFiltersCount > 0 && (
+                <button
+                  onClick={clearFilters}
+                  className="text-xs font-bold text-primary hover:underline"
+                >
+                  Clear ({activeFiltersCount})
+                </button>
+              )}
+              {isOpen && (
+                <button
+                  onClick={() => setIsOpen(false)}
+                  className="lg:hidden p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Search Keyword */}
@@ -141,14 +153,14 @@ export function JobFilters({ onFilterChange }: JobFiltersProps) {
                 value={filters.search}
                 onChange={(e) => updateFilters({ search: e.target.value })}
                 placeholder="Title, skills, keywords..."
-                className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-border bg-background outline-none focus:border-primary font-medium"
+                className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-border bg-background outline-none focus:border-primary font-medium text-foreground"
               />
             </div>
           </div>
 
           {/* Verification & Escrow Toggles */}
           <div className="space-y-2.5 pt-4 border-t border-border">
-            <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Client &amp; Payment Security</label>
+            <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Payment Security</label>
             
             <label className="flex items-center gap-2.5 text-xs font-medium cursor-pointer">
               <input
@@ -157,8 +169,8 @@ export function JobFilters({ onFilterChange }: JobFiltersProps) {
                 onChange={(e) => updateFilters({ escrowOnly: e.target.checked })}
                 className="rounded border-border text-primary focus:ring-primary h-4 w-4"
               />
-              <span className="flex items-center gap-1 text-foreground">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> WORK Escrow Funded Only
+              <span className="flex items-center gap-1.5 text-foreground">
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> Escrow Funded Only
               </span>
             </label>
 
@@ -169,8 +181,8 @@ export function JobFilters({ onFilterChange }: JobFiltersProps) {
                 onChange={(e) => updateFilters({ verifiedOnly: e.target.checked })}
                 className="rounded border-border text-primary focus:ring-primary h-4 w-4"
               />
-              <span className="flex items-center gap-1 text-foreground">
-                <ShieldCheck className="h-3.5 w-3.5 text-amber-500" /> Verified Organisations Only
+              <span className="flex items-center gap-1.5 text-foreground">
+                <ShieldCheck className="h-3.5 w-3.5 text-primary" /> Verified Clients Only
               </span>
             </label>
           </div>
@@ -207,10 +219,10 @@ export function JobFilters({ onFilterChange }: JobFiltersProps) {
             ))}
           </div>
 
-          {/* Categories & Skills */}
+          {/* Categories */}
           <div className="space-y-2.5 pt-4 border-t border-border">
             <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Category</label>
-            <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+            <div className="space-y-2 pr-1">
               {(Object.keys(JOB_CATEGORIES) as JobCategory[]).map((cat) => (
                 <label key={cat} className="flex items-center gap-2.5 text-xs font-medium cursor-pointer">
                   <input
@@ -222,27 +234,6 @@ export function JobFilters({ onFilterChange }: JobFiltersProps) {
                   <span className="text-foreground truncate">{JOB_CATEGORIES[cat].label}</span>
                 </label>
               ))}
-            </div>
-          </div>
-
-          {/* Budget Range (WORK Tokens) */}
-          <div className="space-y-2.5 pt-4 border-t border-border">
-            <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Budget Range (WORK)</label>
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                type="number"
-                placeholder="Min WORK"
-                value={filters.minBudget || ""}
-                onChange={(e) => updateFilters({ minBudget: e.target.value ? Number(e.target.value) : undefined })}
-                className="w-full px-2.5 py-1.5 text-xs rounded-xl border border-border bg-background outline-none font-mono"
-              />
-              <input
-                type="number"
-                placeholder="Max WORK"
-                value={filters.maxBudget || ""}
-                onChange={(e) => updateFilters({ maxBudget: e.target.value ? Number(e.target.value) : undefined })}
-                className="w-full px-2.5 py-1.5 text-xs rounded-xl border border-border bg-background outline-none font-mono"
-              />
             </div>
           </div>
         </div>
