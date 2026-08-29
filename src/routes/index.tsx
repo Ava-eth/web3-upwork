@@ -18,17 +18,17 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "WorkChain — The Sovereign Blockchain for Global Work" },
-      { name: "description", content: "WorkChain is a purpose-built sovereign OP Stack Layer-2 blockchain with a native freelance & labor marketplace embedded directly into its core protocol. Zero 20% platform commissions, upfront smart escrow protection, near-zero gas, and instant global payouts." },
+      { name: "description", content: "WorkChain is a purpose-built sovereign blockchain with a native freelance & labor marketplace embedded directly into its core protocol. Zero 20% platform commissions, upfront smart escrow protection, near-zero gas, and instant global payouts." },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "WorkChain" },
       { property: "og:title", content: "WorkChain — The Sovereign Blockchain for Global Work" },
-      { property: "og:description", content: "A purpose-built Layer-2 blockchain with an embedded work marketplace: 0% platform commissions, protected smart contract escrow, instant payouts, and sovereign .work usernames." },
+      { property: "og:description", content: "A purpose-built blockchain with an embedded work marketplace: 0% platform commissions, protected smart contract escrow, instant payouts, and sovereign .work usernames." },
       { property: "og:url", content: "https://workchain.website/" },
       { property: "og:image", content: "https://workchain.website/og-image.png" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@workchain" },
       { name: "twitter:title", content: "WorkChain — The Sovereign Blockchain for Global Work" },
-      { name: "twitter:description", content: "A purpose-built Layer-2 blockchain with an embedded work marketplace: 0% platform commissions, protected smart contract escrow, instant payouts, and sovereign .work usernames." },
+      { name: "twitter:description", content: "A purpose-built blockchain with an embedded work marketplace: 0% platform commissions, protected smart contract escrow, instant payouts, and sovereign .work usernames." },
       { name: "twitter:image", content: "https://workchain.website/og-image.png" },
     ],
     links: [{ rel: "canonical", href: "https://workchain.website/" }],
@@ -126,7 +126,7 @@ function Hero() {
                 <span className="text-primary">Built For Work.</span>
               </h1>
               <p className="mt-6 text-base sm:text-lg text-muted-foreground max-w-xl leading-relaxed">
-                WorkChain is a purpose-built Layer-2 blockchain with a decentralized freelance marketplace embedded directly into its core protocol. Protected smart escrow, near-zero gas, and zero 20% platform commissions.
+                WorkChain is a purpose-built blockchain with a decentralized freelance marketplace embedded directly into its core protocol. Protected smart escrow, near-zero gas, and zero 20% platform commissions.
               </p>
 
               {/* Public Actions */}
@@ -165,7 +165,7 @@ function Hero() {
             </div>
             <div>
               <div className="font-bold text-foreground text-sm">&lt; $0.001 Gas</div>
-              <div className="text-muted-foreground text-[11px]">WORK Token L2</div>
+              <div className="text-muted-foreground text-[11px]">WORK Gas Token</div>
             </div>
             <div>
               <div className="font-bold text-foreground text-sm">Card &amp; Crypto</div>
@@ -186,9 +186,9 @@ function Hero() {
             </div>
 
             <div className="space-y-1.5">
-              <h3 className="text-xl sm:text-2xl font-bold text-foreground">WorkChain OP Stack L2</h3>
+              <h3 className="text-xl sm:text-2xl font-bold text-foreground">WorkChain Blockchain</h3>
               <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                An optimistic rollup settling to Ethereum with native WORK gas, built-in escrow contracts, and portable .work sovereign usernames.
+                A fast, decentralized blockchain network with native WORK gas, built-in smart escrow, and sovereign .work usernames., built-in escrow contracts, and portable .work sovereign usernames.
               </p>
             </div>
 
@@ -276,7 +276,7 @@ function NetworkArchitecture() {
     {
       icon: Server,
       title: "WorkChain L2 Rollup",
-      desc: "Optimistic rollup executing escrow contracts, identity, and dispute logic with sub-cent gas fees and sub-second confirmations.",
+      desc: "Decentralized network executing escrow contracts, identity, and dispute logic with sub-cent gas fees and sub-second confirmations.",
     },
     {
       icon: Database,
@@ -441,7 +441,7 @@ function HowItWorks() {
             How WorkChain Works
           </h2>
           <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-            A simple, secure, and automated workflow protected by smart contracts on WorkChain Layer-2.
+            A simple, secure, and automated workflow protected by smart contracts on WorkChain.
           </p>
         </div>
 
@@ -475,7 +475,7 @@ function CTA() {
           Ready to start working without middleman fees?
         </h2>
         <p className="text-base sm:text-lg text-muted-foreground max-w-xl mx-auto leading-relaxed">
-          Join the sovereign Layer-2 network for global talent. Post your project or start bidding on jobs today.
+          Join the sovereign blockchain network for global talent. Post your project or start bidding on jobs today.
         </p>
         <div className="flex flex-wrap justify-center gap-3 pt-2">
           <Link

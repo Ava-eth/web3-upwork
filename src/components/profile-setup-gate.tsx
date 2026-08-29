@@ -94,7 +94,7 @@ export function ProfileSetupGate({ address, profile, children }: ProfileSetupGat
         .map((s) => s.trim())
         .filter(Boolean);
 
-      if (!displayName.trim()) {
+      if (role !== "anonymous" && !displayName.trim()) {
         throw new Error(role === "client" ? "Please enter your organisation or company name" : "Please enter your display name or handle");
       }
 

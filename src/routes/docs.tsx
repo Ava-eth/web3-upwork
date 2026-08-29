@@ -16,7 +16,7 @@ export const Route = createFileRoute("/docs")({
       {
         name: "description",
         content:
-          "Official documentation and beginner guide for WORK CHAIN: Protected escrow payments, 0% platform commissions, sovereign WNS names, staking rewards, and OP Stack Layer-2 rollup specifications.",
+          "Official documentation and beginner guide for WORK CHAIN: Protected escrow payments, 0% platform commissions, sovereign WNS names, staking rewards, and blockchain network architecture and specifications.",
       },
       { property: "og:title", content: "Documentation & User Guide — WORK CHAIN" },
       {
@@ -295,12 +295,12 @@ function GitBookDocsPage() {
       id: "pro-membership",
       category: "3. Pro & Staking Economics",
       title: "Pro Membership & Staker Rewards",
-      badge: "Stake 3,000 WORK",
+      badge: "Stake WORK Token",
       description: "Unlock premium perks, priority job placement, and earn passive yield from platform activity.",
       content: (
         <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
           <p>
-            Pro Membership on WorkChain is not an expensive monthly subscription. Instead, it is activated by <strong>staking WORK tokens</strong> (default 3,000 WORK) and completing human verification. If you ever unstake, your tokens return to your wallet.
+            Pro Membership on WorkChain is not an expensive monthly subscription. Instead, it is activated by <strong>staking WORK tokens</strong> and completing human verification. Stakers maintain full custody of their staked assets. If you ever unstake, your tokens return to your wallet.
           </p>
 
           <h4 className="font-bold text-foreground text-sm">Exclusive Pro Perks:</h4>
@@ -368,7 +368,7 @@ function GitBookDocsPage() {
     {
       id: "developer-specs",
       category: "5. Technical Specifications",
-      title: "WorkChain L2 Rollup & Developer Hub",
+      title: "Developer Hub & Blockchain Specifications",
       badge: "Chain ID 1114 / 202688",
       description: "Complete network parameters, RPC endpoints, smart contract addresses, and integration guides.",
       content: (

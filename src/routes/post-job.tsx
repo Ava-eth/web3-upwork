@@ -163,14 +163,14 @@ function PostJobPage() {
             {jobType === "errand" ? (
               <RoleNotice
                 title="Pro Membership Required to Post Errands"
-                body="Posting local errands and physical bounties is open to both freelancers and clients who have active Pro membership (Stake 3,000 WORK + KYC)."
+                body="Posting local errands and physical bounties is open to both freelancers and clients who have active Pro membership (Stake WORK + KYC)."
                 actionLabel="Upgrade to Pro"
                 actionTo="/dashboard/staking"
               />
             ) : role.isFreelancer ? (
               <RoleNotice
                 title="Pro Membership or Client Account Required"
-                body="You're signed in with a freelancer account. To post jobs or errands, upgrade to Pro membership (Stake 3,000 WORK) or switch to a client account."
+                body="You're signed in with a freelancer account. To post jobs or errands, upgrade to Pro membership (Stake WORK) or switch to a client account."
                 actionLabel="Upgrade to Pro in Staking"
                 actionTo="/dashboard/staking"
               />

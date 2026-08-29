@@ -89,10 +89,10 @@ function ErrandsPage() {
               <div className="space-y-1">
                 <div className="font-bold text-base text-foreground flex items-center gap-2">
                   <span>Errands Unlock with Premium Mode</span>
-                  <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-600">3,000 WORK Staked + KYC</span>
+                  <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-600">Pro Member (Stake WORK + KYC)</span>
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed max-w-2xl">
-                  Posting local physical errands is open to all community members (both freelancers and clients) who have active Pro membership (3,000 WORK Staked + KYC).
+                  Posting local physical errands is open to all community members (both freelancers and clients) who have active Pro membership (Pro Member (Stake WORK + KYC)).
                 </p>
               </div>
             </div>
