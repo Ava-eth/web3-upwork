@@ -51,14 +51,7 @@ function ErrandsPage() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-6">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1 text-[11px] font-black uppercase tracking-wider bg-amber-500/10 text-amber-600 border border-amber-500/30 px-2.5 py-0.5 rounded-full">
-                <Navigation className="h-3 w-3" /> Real-World Tasks
-              </span>
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
-                ● Testnet WORK Escrow
-              </span>
-            </div>
+
             <h1 className="mt-2 font-display font-black text-3xl sm:text-4xl tracking-tight text-foreground">
               Local Errands &amp; Physical Bounties
             </h1>
