@@ -80,12 +80,135 @@ export function JobFilters({ onFilterChange }: JobFiltersProps) {
     updateFilters({ locationTypes: newLocs });
   };
 
+  const FilterContent = (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between border-b border-border pb-4">
+        <h2 className="font-display font-black text-lg flex items-center gap-2 text-foreground">
+          <Filter className="w-4 h-4 text-primary" />
+          Filter Jobs
+        </h2>
+        <div className="flex items-center gap-2">
+          {activeFiltersCount > 0 && (
+            <button
+              onClick={clearFilters}
+              className="text-xs font-bold text-primary hover:underline"
+            >
+              Clear ({activeFiltersCount})
+            </button>
+          )}
+          {isOpen && (
+            <button
+              onClick={() => setIsOpen(false)}
+              className="lg:hidden p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Search Keyword */}
+      <div className="space-y-2">
+        <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Search by Keywords</label>
+        <div className="relative">
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+          <input
+            value={filters.search}
+            onChange={(e) => updateFilters({ search: e.target.value })}
+            placeholder="Title, skills, keywords..."
+            className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-border bg-background outline-none focus:border-primary font-medium text-foreground shadow-xs"
+          />
+        </div>
+      </div>
+
+      {/* Payment Security Toggles */}
+      <div className="space-y-2.5 pt-4 border-t border-border">
+        <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Payment Security</label>
+        
+        <label className="flex items-center gap-2.5 text-xs font-medium cursor-pointer">
+          <input
+            type="checkbox"
+            checked={filters.escrowOnly}
+            onChange={(e) => updateFilters({ escrowOnly: e.target.checked })}
+            className="rounded border-border text-primary focus:ring-primary h-4 w-4"
+          />
+          <span className="flex items-center gap-1.5 text-foreground">
+            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> Escrow Funded Only
+          </span>
+        </label>
+
+        <label className="flex items-center gap-2.5 text-xs font-medium cursor-pointer">
+          <input
+            type="checkbox"
+            checked={filters.verifiedOnly}
+            onChange={(e) => updateFilters({ verifiedOnly: e.target.checked })}
+            className="rounded border-border text-primary focus:ring-primary h-4 w-4"
+          />
+          <span className="flex items-center gap-1.5 text-foreground">
+            <ShieldCheck className="h-3.5 w-3.5 text-primary" /> Verified Clients Only
+          </span>
+        </label>
+      </div>
+
+      {/* Experience Level */}
+      <div className="space-y-2.5 pt-4 border-t border-border">
+        <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Experience Level</label>
+        {["entry", "intermediate", "expert"].map((level) => (
+          <label key={level} className="flex items-center gap-2.5 text-xs font-medium cursor-pointer capitalize">
+            <input
+              type="checkbox"
+              checked={filters.experienceLevels.includes(level)}
+              onChange={() => toggleExperience(level)}
+              className="rounded border-border text-primary focus:ring-primary h-4 w-4"
+            />
+            <span className="text-foreground">{level === "entry" ? "Entry Level" : level === "intermediate" ? "Intermediate" : "Expert / Lead"}</span>
+          </label>
+        ))}
+      </div>
+
+      {/* Location Type */}
+      <div className="space-y-2.5 pt-4 border-t border-border">
+        <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Location</label>
+        {["remote", "hybrid", "onsite"].map((loc) => (
+          <label key={level => loc} className="flex items-center gap-2.5 text-xs font-medium cursor-pointer capitalize">
+            <input
+              type="checkbox"
+              checked={filters.locationTypes.includes(loc)}
+              onChange={() => toggleLocation(loc)}
+              className="rounded border-border text-primary focus:ring-primary h-4 w-4"
+            />
+            <span className="text-foreground">{loc}</span>
+          </label>
+        ))}
+      </div>
+
+      {/* Categories */}
+      <div className="space-y-2.5 pt-4 border-t border-border">
+        <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Category</label>
+        <div className="space-y-2">
+          {(Object.keys(JOB_CATEGORIES) as JobCategory[]).map((cat) => (
+            <label key={cat} className="flex items-center gap-2.5 text-xs font-medium cursor-pointer">
+              <input
+                type="checkbox"
+                checked={filters.categories.includes(cat)}
+                onChange={() => toggleCategory(cat)}
+                className="rounded border-border text-primary focus:ring-primary h-4 w-4"
+              />
+              <span className="text-foreground truncate">{JOB_CATEGORIES[cat].label}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <>
       {/* Mobile Trigger Button */}
       <div className="lg:hidden mb-4">
         <button
-          onClick={() => setIsOpen(!isOpen)}
+          onClick={() => setIsOpen(true)}
           className="w-full flex items-center justify-between px-4 py-3 bg-card border border-border rounded-2xl font-bold text-sm shadow-xs"
         >
           <span className="flex items-center gap-2 text-foreground">
@@ -97,146 +220,23 @@ export function JobFilters({ onFilterChange }: JobFiltersProps) {
               </span>
             )}
           </span>
-          <span className="text-xs text-muted-foreground font-semibold">
-            {isOpen ? "Close" : "Open Filters"}
-          </span>
+          <span className="text-xs text-primary font-bold">Open Filters →</span>
         </button>
       </div>
 
-      {/* Filter Sidebar */}
-      <aside
-        className={`
-          fixed lg:relative inset-0 lg:inset-auto z-50 lg:z-0
-          bg-background lg:bg-transparent
-          transition-transform duration-300 ease-in-out
-          ${isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
-        `}
-      >
-        {isOpen && (
-          <div className="lg:hidden fixed inset-0 bg-black/60 backdrop-blur-sm -z-10" onClick={() => setIsOpen(false)} />
-        )}
-
-        <div className="h-full lg:h-auto w-80 max-w-[85vw] bg-card border-r lg:border lg:rounded-3xl border-border overflow-y-auto p-5 space-y-6 shadow-xs">
-          
-          {/* Header */}
-          <div className="flex items-center justify-between border-b border-border pb-4">
-            <h2 className="font-display font-black text-lg flex items-center gap-2 text-foreground">
-              <Filter className="w-4 h-4 text-primary" />
-              Filter Jobs
-            </h2>
-            <div className="flex items-center gap-2">
-              {activeFiltersCount > 0 && (
-                <button
-                  onClick={clearFilters}
-                  className="text-xs font-bold text-primary hover:underline"
-                >
-                  Clear ({activeFiltersCount})
-                </button>
-              )}
-              {isOpen && (
-                <button
-                  onClick={() => setIsOpen(false)}
-                  className="lg:hidden p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Search Keyword */}
-          <div className="space-y-2">
-            <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Search by Keywords</label>
-            <div className="relative">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-              <input
-                value={filters.search}
-                onChange={(e) => updateFilters({ search: e.target.value })}
-                placeholder="Title, skills, keywords..."
-                className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-border bg-background outline-none focus:border-primary font-medium text-foreground"
-              />
-            </div>
-          </div>
-
-          {/* Verification & Escrow Toggles */}
-          <div className="space-y-2.5 pt-4 border-t border-border">
-            <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Payment Security</label>
-            
-            <label className="flex items-center gap-2.5 text-xs font-medium cursor-pointer">
-              <input
-                type="checkbox"
-                checked={filters.escrowOnly}
-                onChange={(e) => updateFilters({ escrowOnly: e.target.checked })}
-                className="rounded border-border text-primary focus:ring-primary h-4 w-4"
-              />
-              <span className="flex items-center gap-1.5 text-foreground">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> Escrow Funded Only
-              </span>
-            </label>
-
-            <label className="flex items-center gap-2.5 text-xs font-medium cursor-pointer">
-              <input
-                type="checkbox"
-                checked={filters.verifiedOnly}
-                onChange={(e) => updateFilters({ verifiedOnly: e.target.checked })}
-                className="rounded border-border text-primary focus:ring-primary h-4 w-4"
-              />
-              <span className="flex items-center gap-1.5 text-foreground">
-                <ShieldCheck className="h-3.5 w-3.5 text-primary" /> Verified Clients Only
-              </span>
-            </label>
-          </div>
-
-          {/* Experience Level */}
-          <div className="space-y-2.5 pt-4 border-t border-border">
-            <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Experience Level</label>
-            {["entry", "intermediate", "expert"].map((level) => (
-              <label key={level} className="flex items-center gap-2.5 text-xs font-medium cursor-pointer capitalize">
-                <input
-                  type="checkbox"
-                  checked={filters.experienceLevels.includes(level)}
-                  onChange={() => toggleExperience(level)}
-                  className="rounded border-border text-primary focus:ring-primary h-4 w-4"
-                />
-                <span className="text-foreground">{level === "entry" ? "Entry Level" : level === "intermediate" ? "Intermediate" : "Expert / Lead"}</span>
-              </label>
-            ))}
-          </div>
-
-          {/* Location Type */}
-          <div className="space-y-2.5 pt-4 border-t border-border">
-            <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Location</label>
-            {["remote", "hybrid", "onsite"].map((loc) => (
-              <label key={loc} className="flex items-center gap-2.5 text-xs font-medium cursor-pointer capitalize">
-                <input
-                  type="checkbox"
-                  checked={filters.locationTypes.includes(loc)}
-                  onChange={() => toggleLocation(loc)}
-                  className="rounded border-border text-primary focus:ring-primary h-4 w-4"
-                />
-                <span className="text-foreground">{loc}</span>
-              </label>
-            ))}
-          </div>
-
-          {/* Categories */}
-          <div className="space-y-2.5 pt-4 border-t border-border">
-            <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Category</label>
-            <div className="space-y-2 pr-1">
-              {(Object.keys(JOB_CATEGORIES) as JobCategory[]).map((cat) => (
-                <label key={cat} className="flex items-center gap-2.5 text-xs font-medium cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={filters.categories.includes(cat)}
-                    onChange={() => toggleCategory(cat)}
-                    className="rounded border-border text-primary focus:ring-primary h-4 w-4"
-                  />
-                  <span className="text-foreground truncate">{JOB_CATEGORIES[cat].label}</span>
-                </label>
-              ))}
-            </div>
+      {/* Mobile Drawer Overlay */}
+      {isOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex">
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity" onClick={() => setIsOpen(false)} />
+          <div className="relative ml-0 w-80 max-w-[85vw] h-full bg-card border-r border-border p-5 overflow-y-auto z-10 shadow-2xl">
+            {FilterContent}
           </div>
         </div>
+      )}
+
+      {/* Desktop In-Flow Sidebar (Never Overlaps) */}
+      <aside className="hidden lg:block w-full bg-card border border-border rounded-3xl p-6 shadow-xs">
+        {FilterContent}
       </aside>
     </>
   );

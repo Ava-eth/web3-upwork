@@ -146,10 +146,10 @@ function JobsFeedPage() {
         </div>
 
         {/* 2-Column Layout (Filters Left, Feed Right) */}
-        <div className="grid lg:grid-cols-[280px_1fr] gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-8 items-start">
           
           {/* Left: Filter Sidebar */}
-          <JobFilters onFilterChange={setFilters} />
+          <div className="lg:sticky lg:top-24"><JobFilters onFilterChange={setFilters} /></div>
 
           {/* Right: Job Feed with Sub-Tabs */}
           <div className="space-y-4">
