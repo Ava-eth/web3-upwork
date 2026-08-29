@@ -22,6 +22,7 @@ import {
   labelhash,
   lookupName,
   listWnsLabelsForAddress,
+  recordWnsName,
   getPreferredWnsLabel,
   MAX_DURATION_SECONDS,
   MIN_DURATION_SECONDS,
