@@ -21,6 +21,8 @@ import {
   isWnsConfigured,
   labelhash,
   lookupName,
+  listWnsLabelsForAddress,
+  getPreferredWnsLabel,
   MAX_DURATION_SECONDS,
   MIN_DURATION_SECONDS,
   normalizeLabel,
@@ -32,7 +34,6 @@ import {
   type NameRecord,
 } from "@/lib/wns";
 import { l2Client, L2, contractErrorKind, addChainToWallet, truncateHash } from "@/lib/l2-chain";
-import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/dashboard/names")({
   head: () => ({
@@ -95,7 +96,7 @@ function WorkNameServicePage() {
     queryFn: async () => {
       const allLabels = await listWnsLabelsForAddress(address!);
       return Promise.all(
-        allLabels.map((lbl) =>
+        allLabels.map((lbl: string) =>
           lookupName(lbl).catch(() => ({
             label: lbl,
             name: `${lbl}.work`,
@@ -121,7 +122,7 @@ function WorkNameServicePage() {
     [effectivePricePerYear, duration],
   );
   const ownedNames = (saved.data ?? []).filter(
-    (record) => record.taken && !!address && record.owner.toLowerCase() === address.toLowerCase(),
+    (record: NameRecord) => record.taken && !!address && record.owner.toLowerCase() === address.toLowerCase(),
   );
 
   async function ensureChain() {
@@ -474,7 +475,7 @@ function WorkNameServicePage() {
           </div>
         ) : (
           <div className="grid gap-4">
-            {ownedNames.map((name) => (
+            {ownedNames.map((name: NameRecord) => (
               <article key={name.nameHash} className="rounded-xl border border-border bg-card p-6 shadow-sm hover:border-primary/50 transition">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
