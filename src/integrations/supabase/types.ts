@@ -2116,6 +2116,27 @@ export type Database = {
         }
         Relationships: []
       }
+      wns_names: {
+        Row: {
+          created_at: string
+          id: string
+          label: string
+          owner_address: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          label: string
+          owner_address: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          label?: string
+          owner_address?: string
+        }
+        Relationships: []
+      }
       work_stake_events: {
         Row: {
           action: string
