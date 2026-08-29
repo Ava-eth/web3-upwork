@@ -7,6 +7,7 @@ import { ExternalLink } from "lucide-react";
 import { getProfile, upsertProfile, type Certification } from "@/lib/marketplace";
 import { FileUploadField } from "@/components/file-upload-field";
 import { CertificationsEditor } from "@/components/certifications-editor";
+import { WnsIdentitySelector } from "@/components/wns-identity-selector";
 
 export const Route = createFileRoute("/dashboard/profile")({
   head: () => ({
@@ -131,6 +132,8 @@ function DashboardProfile() {
         onSubmit={(e) => { e.preventDefault(); save.mutate(); }}
         className="mt-8 grid gap-6"
       >
+        <WnsIdentitySelector address={address} />
+
         <Section title="Identity">
           <Row>
             <Field label="Display name" required>
