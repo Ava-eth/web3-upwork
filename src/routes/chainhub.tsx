@@ -164,23 +164,34 @@ function ChainHubQuestPage() {
         <div className="border-b border-slate-200 dark:border-border/60 bg-white/90 dark:bg-[#0F131C]/90 backdrop-blur sticky top-0 z-20 shadow-sm">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 flex items-center justify-between h-16 text-sm font-semibold">
             
-            {/* ONLY TWO TABS */}
-            <nav className="flex items-center gap-2 sm:gap-6">
+            {/* MAIN CHAINHUB TABS */}
+            <nav className="flex items-center gap-1 sm:gap-4 overflow-x-auto">
               <button
                 onClick={() => setActiveTab("my_quests")}
-                className={`px-4 py-5 text-sm font-black uppercase tracking-wider transition border-b-2 ${
+                className={`px-3 sm:px-4 py-5 text-xs sm:text-sm font-black uppercase tracking-wider transition border-b-2 whitespace-nowrap ${
                   activeTab === "my_quests"
-                    ? "border-primary text-primary"
+                    ? "border-primary text-primary font-bold"
                     : "border-transparent text-muted-foreground hover:text-foreground"
                 }`}
               >
                 MY QUESTS
               </button>
               <button
+                onClick={() => setActiveTab("referrals")}
+                className={`px-3 sm:px-4 py-5 text-xs sm:text-sm font-black uppercase tracking-wider transition border-b-2 whitespace-nowrap flex items-center gap-1.5 ${
+                  activeTab === "referrals"
+                    ? "border-primary text-primary font-bold"
+                    : "border-transparent text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <span>REFERRALS</span>
+                <span className="px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-600 text-[10px] font-black">EARN WORK</span>
+              </button>
+              <button
                 onClick={() => setActiveTab("leaderboard")}
-                className={`px-4 py-5 text-sm font-black uppercase tracking-wider transition border-b-2 ${
+                className={`px-3 sm:px-4 py-5 text-xs sm:text-sm font-black uppercase tracking-wider transition border-b-2 whitespace-nowrap ${
                   activeTab === "leaderboard"
-                    ? "border-primary text-primary"
+                    ? "border-primary text-primary font-bold"
                     : "border-transparent text-muted-foreground hover:text-foreground"
                 }`}
               >

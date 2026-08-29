@@ -265,6 +265,7 @@ export function UnifiedAdminDashboard() {
     { key: "marketplace", label: "Marketplace", icon: <Briefcase className="h-4 w-4" /> },
     { key: "appeals", label: "Appeals & Disputes", icon: <Gavel className="h-4 w-4" /> },
     { key: "users", label: "Users", icon: <Users className="h-4 w-4" /> },
+    { key: "referrals", label: "Referral Engine", icon: <Share2 className="h-4 w-4 text-primary" /> },
     { key: "kyc", label: "Human KYC ($1.00)", icon: <BadgeCheck className="h-4 w-4 text-emerald-500" /> },
   ];
 
@@ -336,6 +337,7 @@ export function UnifiedAdminDashboard() {
         {activeTab === "marketplace" && <MarketplaceTab stats={stats} />}
         {activeTab === "appeals" && <AppealsTab stats={stats} />}
         {activeTab === "users" && <UsersTab stats={stats} />}
+        {activeTab === "referrals" && <AdminReferralsManagerTab />}
         {activeTab === "kyc" && <HumanKycAdminTab />}
       </div>
     </div>
@@ -4194,6 +4196,195 @@ function LiveRecentEventsList() {
           </span>
         </div>
       ))}
+    </div>
+  );
+}
+
+
+// ==================== ADMIN REFERRAL ENGINE TAB ====================
+function AdminReferralsManagerTab() {
+  const [rewardPerRef, setRewardPerRef] = useState("50");
+  const [refereeBonus, setRefereeBonus] = useState("25");
+  const [minQualification, setMinQualification] = useState("mint_wns");
+  const [isActive, setIsActive] = useState(true);
+  const [customAffiliateCode, setCustomAffiliateCode] = useState("");
+  const [customAffiliateWallet, setCustomAffiliateWallet] = useState("");
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("workchain.referral.config");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed.rewardPerReferral) setRewardPerRef(String(parsed.rewardPerReferral));
+        if (parsed.refereeBonus) setRefereeBonus(String(parsed.refereeBonus));
+        if (parsed.minQualification) setMinQualification(parsed.minQualification);
+        if (parsed.isActive !== undefined) setIsActive(parsed.isActive);
+      }
+    } catch (e) {
+      // ignore
+    }
+  }, []);
+
+  const handleSaveConfig = (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const nextConfig = {
+        rewardPerReferral: Number(rewardPerRef) || 50,
+        refereeBonus: Number(refereeBonus) || 25,
+        minQualification,
+        isActive,
+      };
+      localStorage.setItem("workchain.referral.config", JSON.stringify(nextConfig));
+      toast.success("Referral & Affiliate configuration saved successfully!");
+    } catch (err) {
+      toast.error("Failed to save referral configuration");
+    }
+  };
+
+  const handleCreateAffiliate = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!customAffiliateCode.trim() || !customAffiliateWallet.trim()) {
+      toast.error("Please provide both an affiliate code and wallet address.");
+      return;
+    }
+    toast.success(`Custom affiliate partner code '${customAffiliateCode}' registered for ${shortAddress(customAffiliateWallet)}!`);
+    setCustomAffiliateCode("");
+    setCustomAffiliateWallet("");
+  };
+
+  return (
+    <div className="space-y-6">
+      
+      {/* Header Info */}
+      <div className="bg-card border border-border p-6 rounded-3xl space-y-2 shadow-xs">
+        <h2 className="font-display font-black text-xl sm:text-2xl text-foreground flex items-center gap-2">
+          <Share2 className="h-6 w-6 text-primary" />
+          ChainHub Referral &amp; Growth Engine
+        </h2>
+        <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+          Configure viral referral rewards, affiliate partner bonuses, and qualify users when they mint sovereign .work usernames or complete chain quests.
+        </p>
+      </div>
+
+      {/* Grid: Config Form & Stats */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        
+        {/* Form: Config */}
+        <form onSubmit={handleSaveConfig} className="bg-card border border-border rounded-3xl p-6 space-y-5 shadow-xs">
+          <h3 className="font-display font-bold text-lg text-foreground">Global Referral Parameters</h3>
+
+          <div className="space-y-2">
+            <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              Referrer Reward per Qualified Invite (WORK Tokens)
+            </label>
+            <input
+              type="number"
+              value={rewardPerRef}
+              onChange={(e) => setRewardPerRef(e.target.value)}
+              className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm font-bold font-mono text-foreground outline-none focus:border-primary"
+              required
+            />
+            <p className="text-[11px] text-muted-foreground">Amount transferred to promoter upon referee qualification.</p>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              Referee Welcome Bonus (WORK Tokens)
+            </label>
+            <input
+              type="number"
+              value={refereeBonus}
+              onChange={(e) => setRefereeBonus(e.target.value)}
+              className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm font-bold font-mono text-foreground outline-none focus:border-primary"
+              required
+            />
+            <p className="text-[11px] text-muted-foreground">Bonus WORK credited to new referred user on first login.</p>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              Minimum Qualification Action
+            </label>
+            <select
+              value={minQualification}
+              onChange={(e) => setMinQualification(e.target.value)}
+              className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-xs font-bold text-foreground outline-none focus:border-primary"
+            >
+              <option value="mint_wns">Mint .work Sovereign Username (WNS)</option>
+              <option value="complete_quest">Complete 1st ChainHub Quest</option>
+              <option value="stake_work">Stake WORK for Pro Membership</option>
+            </select>
+          </div>
+
+          <div className="pt-2 flex items-center justify-between">
+            <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-foreground">
+              <input
+                type="checkbox"
+                checked={isActive}
+                onChange={(e) => setIsActive(e.target.checked)}
+                className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
+              />
+              <span>Referral Program Active &amp; Claimable</span>
+            </label>
+            <button
+              type="submit"
+              className="px-6 py-2.5 rounded-xl bg-primary text-primary-foreground font-bold text-xs shadow-xs hover:opacity-90 transition"
+            >
+              Save Parameters
+            </button>
+          </div>
+        </form>
+
+        {/* Create Partner Affiliate Code */}
+        <div className="bg-card border border-border rounded-3xl p-6 space-y-5 shadow-xs flex flex-col justify-between">
+          <div className="space-y-4">
+            <h3 className="font-display font-bold text-lg text-foreground">Partner &amp; KOL Affiliate Generator</h3>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Create branded affiliate codes for community managers, influencers, and growth partners to track attribution.
+            </p>
+
+            <form onSubmit={handleCreateAffiliate} className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Custom Referral Code / Slug</label>
+                <input
+                  type="text"
+                  placeholder="e.g. crypto-dao, alpha-hub, workchain-pro"
+                  value={customAffiliateCode}
+                  onChange={(e) => setCustomAffiliateCode(e.target.value)}
+                  className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-xs font-mono text-foreground outline-none focus:border-primary"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Beneficiary Wallet Address</label>
+                <input
+                  type="text"
+                  placeholder="0x..."
+                  value={customAffiliateWallet}
+                  onChange={(e) => setCustomAffiliateWallet(e.target.value)}
+                  className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-xs font-mono text-foreground outline-none focus:border-primary"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-xl bg-foreground text-background font-bold text-xs shadow-xs hover:opacity-90 transition"
+              >
+                Register Custom Affiliate Code
+              </button>
+            </form>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-muted/40 border border-border text-xs space-y-1">
+            <span className="font-bold text-foreground block">Live User Portal Access</span>
+            <p className="text-muted-foreground text-[11px]">
+              Users can view their live referral links, copy invite URLs, and claim rewards on <a href="/chainhub" target="_blank" className="text-primary font-bold hover:underline">/chainhub</a>.
+            </p>
+          </div>
+        </div>
+
+      </div>
+
     </div>
   );
 }
