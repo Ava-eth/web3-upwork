@@ -24,8 +24,8 @@ export const L2 = {
   chainId: Number(env["VITE_WORKCHAIN_CHAIN_ID"] ?? 1114),
   rpcUrl: env["VITE_WORKCHAIN_RPC_URL"] ?? "https://rpc.workchain.website",
   wsUrl: env["VITE_WORKCHAIN_WS_URL"] ?? "",
-  /** Default block explorer endpoint for Workchain L2. */
-  explorerUrl: env["VITE_WORKCHAIN_EXPLORER_URL"] ?? "https://workchain.website/chain/explorer",
+  /** Default block explorer endpoint for Workchain L2 (Blockscout). */
+  explorerUrl: env["VITE_WORKCHAIN_EXPLORER_URL"] ?? "https://explorer.workchain.website",
   /** WORK is the native gas token — PDF A 2.2, deliberate and final. */
   currency: { name: "WORK", symbol: "WORK", decimals: 18 },
   l1: {
