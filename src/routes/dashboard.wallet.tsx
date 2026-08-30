@@ -6,22 +6,24 @@ import { useAccount } from "wagmi";
 import { useQuery } from "@tanstack/react-query";
 import {
   Wallet, Copy, Check, ArrowDownToLine, Coins, Download,
-  Info, ExternalLink, ShieldCheck, RefreshCw, KeyRound, Eye, EyeOff, AlertTriangle
+  Info, ExternalLink, ShieldCheck, RefreshCw, KeyRound, Eye, EyeOff, AlertTriangle,
+  History, ArrowUpRight, ArrowDownLeft, CheckCircle2, Clock
 } from "lucide-react";
 import { getOrCreateLocalWallet, importLocalWalletKey, LocalInAppWallet } from "@/lib/in-app-wallet-local";
-import { l2Client } from "@/lib/l2-chain";
+import { l2Client, L2, truncateHash } from "@/lib/l2-chain";
 import { formatEther } from "viem";
 import { supabase } from "@/integrations/supabase/client";
 import { WORK_PRICE_USD } from "@/lib/settlement";
 import { toast } from "sonner";
+import { decodeTransactionData } from "@/lib/transaction-decoder";
 
 export const Route = createFileRoute("/dashboard/wallet")({
   head: () => ({
     meta: [
       { title: "In-app wallet — WORK CHAIN" },
-      { name: "description", content: "Your sovereign WORK CHAIN wallet: manage WORK token balances, export private keys, and pay application bonds." },
+      { name: "description", content: "Your sovereign WORK CHAIN wallet: manage WORK token balances, export private keys, view transaction activity, and pay application bonds." },
       { property: "og:title", content: "In-app wallet — WORK CHAIN" },
-      { property: "og:description", content: "Zero server secrets. Manage WORK token balances and export private keys from your encrypted local storage." },
+      { property: "og:description", content: "Zero server secrets. Manage WORK token balances, view decoded transaction history, and export private keys from your encrypted local storage." },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
@@ -84,6 +86,38 @@ function WalletPage() {
     },
     enabled: !!effectiveAddress || !!address,
     refetchInterval: 10000,
+  });
+
+  // Fetch recent activity for the user's addresses
+  const { data: recentActivity, isLoading: activityLoading } = useQuery({
+    queryKey: ["wallet-activity", effectiveAddress, address],
+    queryFn: async () => {
+      const addrs = [effectiveAddress, address].filter(Boolean).map((a) => a!.toLowerCase());
+      if (addrs.length === 0) return [];
+
+      const { data: claims } = await supabase
+        .from("faucet_claims")
+        .select("id, created_at, amount_work, wallet_address")
+        .in("wallet_address", addrs)
+        .order("created_at", { ascending: false })
+        .limit(10);
+
+      const items = (claims || []).map((c: any) => ({
+        id: c.id,
+        type: "Faucet Claim",
+        action: `Claimed ${c.amount_work} WORK (Testnet)`,
+        category: "faucet" as const,
+        badgeColor: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20",
+        timestamp: c.created_at,
+        amount: `+${c.amount_work} WORK`,
+        status: "Confirmed",
+        wallet: c.wallet_address,
+      }));
+
+      return items;
+    },
+    enabled: !!effectiveAddress || !!address,
+    refetchInterval: 15000,
   });
 
   const handleImport = (e: React.FormEvent) => {
@@ -174,7 +208,7 @@ function WalletPage() {
             {totalBalance.toFixed(2)} <span className="text-xs font-mono text-muted-foreground">WORK</span>
           </div>
           <div className="text-[11px] text-emerald-600 font-semibold">
-            {stakedBalance.toFixed(0)} Staked · All WORK Counts Towards Perks
+            {stakedBalance.toFixed(0)} Staked • All WORK Counts Towards Perks
           </div>
         </div>
       </div>
@@ -291,6 +325,63 @@ function WalletPage() {
         </div>
       </form>
 
+      {/* Wallet Activity & Decoded History Section */}
+      <div className="rounded-2xl border border-border bg-card p-6 space-y-4 shadow-xs">
+        <div className="flex items-center justify-between border-b border-border pb-3">
+          <div className="flex items-center gap-2">
+            <History className="h-4 w-4 text-primary" />
+            <h3 className="font-bold text-sm text-foreground">Decoded Activity &amp; Transaction History</h3>
+          </div>
+          <Link
+            to="/chain/explorer"
+            className="text-xs font-semibold text-primary hover:underline flex items-center gap-1"
+          >
+            <span>Block Explorer</span>
+            <ExternalLink className="h-3 w-3" />
+          </Link>
+        </div>
+
+        {activityLoading ? (
+          <div className="text-xs text-muted-foreground py-4 text-center">Loading transaction history...</div>
+        ) : !recentActivity || recentActivity.length === 0 ? (
+          <div className="text-center py-6 space-y-2">
+            <p className="text-xs text-muted-foreground">No recent transaction history recorded for this wallet.</p>
+            <Link
+              to="/get-work"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs font-bold hover:bg-primary/20 transition"
+            >
+              <Coins className="h-3.5 w-3.5" />
+              <span>Claim Initial Test WORK Tokens</span>
+            </Link>
+          </div>
+        ) : (
+          <div className="divide-y divide-border">
+            {recentActivity.map((item: any) => (
+              <div key={item.id} className="py-3 flex items-center justify-between gap-3 text-xs">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className={`text-[10px] font-bold font-mono px-2 py-0.5 rounded-full border ${item.badgeColor}`}>
+                      {item.type}
+                    </span>
+                    <span className="font-semibold text-foreground">{item.action}</span>
+                  </div>
+                  <div className="text-[11px] text-muted-foreground flex items-center gap-2">
+                    <Clock className="h-3 w-3" />
+                    <span>{new Date(item.timestamp).toLocaleString()}</span>
+                    <span>•</span>
+                    <span className="font-mono">{truncateHash(item.wallet, 6)}</span>
+                  </div>
+                </div>
+                <div className="text-right shrink-0">
+                  <span className="font-bold text-emerald-600 block">{item.amount}</span>
+                  <span className="text-[10px] font-bold text-muted-foreground uppercase">{item.status}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       {/* Direct Faucet / Token Get Action */}
       <div className="rounded-2xl border border-border bg-muted/40 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xs">
         <div className="space-y-1">
@@ -298,25 +389,29 @@ function WalletPage() {
             <Coins className="h-4 w-4 text-primary" />
             <span>Need Testnet WORK Tokens?</span>
           </h3>
-          <p className="text-xs text-muted-foreground max-w-lg">
-            Claim instant testnet WORK from the faucet or swap tokens directly on WorkChain L2 to fund bonds and transactions.
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            Get free gas and testing tokens from the official WorkChain Faucet or swap stablecoins from Base, Ethereum, and Arbitrum.
           </p>
         </div>
 
-        <Link
-          to="/get-work"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-foreground text-background font-bold text-xs px-4 py-2.5 hover:opacity-90 transition shadow-xs whitespace-nowrap"
-        >
-          <span>Claim Test WORK</span>
-          <ExternalLink className="h-3.5 w-3.5" />
-        </Link>
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <Link
+            to="/get-work"
+            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 rounded-xl bg-foreground text-background px-4 py-2 text-xs font-bold shadow-xs hover:opacity-90 transition whitespace-nowrap"
+          >
+            <span>Open Faucet &amp; Swap</span>
+            <ExternalLink className="h-3.5 w-3.5" />
+          </Link>
+        </div>
       </div>
 
-      <FiatOnrampModal
-        isOpen={showOnrampModal}
-        onClose={() => setShowOnrampModal(false)}
-        defaultAddress={effectiveAddress}
-      />
+      {showOnrampModal && (
+        <FiatOnrampModal
+          open={showOnrampModal}
+          onOpenChange={setShowOnrampModal}
+          walletAddress={effectiveAddress}
+        />
+      )}
     </div>
   );
 }

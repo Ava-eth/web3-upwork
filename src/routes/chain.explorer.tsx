@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Search, Boxes, ExternalLink, Activity, Layers, ShieldCheck, Copy, Check } from "lucide-react";
+import { Search, Boxes, ExternalLink, Activity, Layers, ShieldCheck, Copy, Check, Terminal, FileCode, CheckCircle2, ArrowRight } from "lucide-react";
 import {
   L2, getChainStatus, getLatestBlocks, explorerSearch, relativeTime, truncateHash,
   type SearchResult,
@@ -14,10 +14,10 @@ import { FAUCET_ADDRESS } from "@/lib/faucet";
 export const Route = createFileRoute("/chain/explorer")({
   head: () => ({
     meta: [
-      { title: "WorkChain Blockscout Explorer — Blocks, Transactions & Addresses" },
-      { name: "description", content: "Browse live WorkChain L2 blocks, look up transactions by hash, inspect smart contracts and balances on WorkChain OP Stack Testnet." },
+      { title: "WorkChain Blockscout Explorer — Blocks, Decoded Transactions & Contracts" },
+      { name: "description", content: "Browse live WorkChain L2 blocks, inspect decoded smart contract calls, view domain purchases, faucet claims, and account balances on WorkChain OP Stack Testnet." },
       { property: "og:title", content: "WorkChain Blockscout Explorer" },
-      { property: "og:description", content: "Live block feed, transaction inspector and contract search across WorkChain Testnet." },
+      { property: "og:description", content: "Live block feed, decoded transaction inspector and contract search across WorkChain Testnet." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { property: "og:url", content: "https://workchain.website/chain/explorer" },
@@ -118,23 +118,31 @@ function ExplorerPage() {
         </div>
       </div>
 
-      {/* Search Bar */}
-      <div className="space-y-2">
+      {/* Search Input Bar */}
+      <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
         <form
-          onSubmit={(e) => { e.preventDefault(); setSubmitted(query.trim()); }}
-          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (query.trim()) setSubmitted(query.trim());
+          }}
+          className="flex flex-col sm:flex-row gap-2"
         >
           <div className="relative flex-1">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <input
+              type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by block number, 66-char tx hash, or address..."
-              className="w-full rounded-xl border border-border bg-card pl-10 pr-4 py-3 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary/50"
+              placeholder="Search by Tx Hash (0x...), Account Address (0x...), or Block Number..."
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-border bg-background text-sm font-mono outline-none focus:border-primary transition"
             />
           </div>
-          <button type="submit" className="rounded-xl bg-primary text-primary-foreground px-6 py-3 text-sm font-bold shadow-sm hover:opacity-90 transition">
-            Search
+          <button
+            type="submit"
+            disabled={!query.trim() || searching}
+            className="px-6 py-2.5 rounded-xl bg-primary text-primary-foreground font-bold text-sm hover:opacity-90 transition disabled:opacity-50 shrink-0"
+          >
+            {searching ? "Searching..." : "Search"}
           </button>
         </form>
 
@@ -151,26 +159,26 @@ function ExplorerPage() {
           <button
             type="button"
             onClick={() => handleQuickSearch(WNS_ADDRESS)}
-            className="rounded-lg border border-border bg-muted/50 px-2.5 py-1 font-mono hover:bg-muted transition text-primary"
+            className="rounded-lg border border-border bg-muted/50 px-2.5 py-1 font-mono hover:bg-muted transition text-primary font-bold"
           >
-            WNS Registry
+            WNS Registry (.work)
           </button>
           <button
             type="button"
             onClick={() => handleQuickSearch(FAUCET_ADDRESS)}
-            className="rounded-lg border border-border bg-muted/50 px-2.5 py-1 font-mono hover:bg-muted transition text-success"
+            className="rounded-lg border border-border bg-muted/50 px-2.5 py-1 font-mono hover:bg-muted transition text-success font-bold"
           >
-            Faucet Contract
+            Official Faucet
           </button>
         </div>
       </div>
 
       {/* Search Result Inspector */}
       {submitted && (
-        <div className="rounded-2xl border border-border bg-card p-6 shadow-sm space-y-4">
+        <div className="rounded-2xl border border-border bg-card p-6 shadow-sm space-y-5">
           <div className="flex items-center justify-between border-b border-border pb-3">
             <h3 className="font-bold text-base flex items-center gap-2">
-              <Search className="h-4 w-4 text-primary" /> Inspector Results for <code className="text-xs bg-muted px-2 py-1 rounded">{submitted}</code>
+              <Search className="h-4 w-4 text-primary" /> Inspector Results for <code className="text-xs bg-muted px-2 py-1 rounded font-mono">{submitted}</code>
             </h3>
             <button onClick={() => setSubmitted("")} className="text-xs text-muted-foreground hover:text-foreground">Clear</button>
           </div>
@@ -195,19 +203,55 @@ function ExplorerPage() {
             />
           )}
           {result?.kind === "tx" && (
-            <Detail
-              title="Transaction Inspector"
-              rows={[
-                ["Tx Hash", result.hash, true],
-                ["Status", result.status ?? "Success"],
-                ["Block", result.blockNumber ? `#${result.blockNumber}` : "Pending"],
-                ["Sender (From)", result.from, true],
-                ["Recipient (To)", result.to ?? "Contract Creation", true],
-                ["Value", `${result.valueEth} ${L2.currency.symbol}`],
-              ]}
-              onCopy={copyToClipboard}
-              copied={copiedText}
-            />
+            <div className="space-y-4">
+              {/* Decoded Action Banner */}
+              <div className="p-4 rounded-2xl border border-border bg-muted/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className={`text-[10px] font-bold uppercase font-mono px-2.5 py-0.5 rounded-full border ${result.decoded.badgeColor}`}>
+                      {result.decoded.type}
+                    </span>
+                    <span className="text-xs font-mono text-muted-foreground">
+                      {result.decoded.action}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    {result.decoded.description}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className={`text-xs font-bold px-2.5 py-1 rounded-lg ${result.status === "Success" ? "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20" : "bg-destructive/10 text-destructive border border-destructive/20"}`}>
+                    {result.status}
+                  </span>
+                </div>
+              </div>
+
+              <Detail
+                title="Transaction Details"
+                rows={[
+                  ["Transaction Hash", result.hash, true],
+                  ["Status", result.status ?? "Success"],
+                  ["Decoded Action", result.decoded.action],
+                  ["Target Contract", result.decoded.targetContract || (result.to ?? "Contract Creation"), true],
+                  ["Block", result.blockNumber ? `#${result.blockNumber}` : "Pending"],
+                  ["Sender (From)", result.from, true],
+                  ["Recipient (To)", result.to ?? "Contract Creation", true],
+                  ["Value", `${result.valueEth} ${L2.currency.symbol}`],
+                  ["Gas Used", result.gasUsed || "Standard"],
+                ]}
+                onCopy={copyToClipboard}
+                copied={copiedText}
+              />
+
+              {result.input && result.input !== "0x" && (
+                <div className="space-y-1 text-xs">
+                  <span className="font-bold text-muted-foreground block">Raw Calldata Input</span>
+                  <pre className="p-3 rounded-xl bg-muted/50 border border-border font-mono text-[11px] overflow-x-auto text-muted-foreground">
+                    {result.input}
+                  </pre>
+                </div>
+              )}
+            </div>
           )}
           {result?.kind === "address" && (
             <Detail
@@ -239,43 +283,47 @@ function ExplorerPage() {
             Connecting to WorkChain L2 node at {L2.rpcUrl}...
           </p>
         ) : isLoading ? (
-          <div className="p-5 space-y-2">{[0, 1, 2, 3].map((i) => <div key={i} className="h-10 rounded-xl bg-muted animate-pulse" />)}</div>
+          <p className="px-5 py-6 text-sm text-muted-foreground">Loading recent blocks...</p>
         ) : blocksError ? (
-          <p className="px-5 py-6 text-sm text-destructive">Could not fetch blocks from WorkChain RPC.</p>
+          <p className="px-5 py-6 text-sm text-destructive">Failed to stream blocks from RPC.</p>
+        ) : !blocks || blocks.length === 0 ? (
+          <p className="px-5 py-6 text-sm text-muted-foreground">No blocks reported yet.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-border bg-muted/40 text-xs text-muted-foreground font-semibold">
+            <table className="w-full text-xs text-left">
+              <thead className="bg-muted/40 text-muted-foreground font-semibold border-b border-border">
                 <tr>
-                  <th className="px-5 py-3">Block #</th>
-                  <th className="px-5 py-3">Tx Count</th>
-                  <th className="px-5 py-3">Block Hash</th>
-                  <th className="px-5 py-3 text-right">Age</th>
+                  <th className="py-3 px-4">Block</th>
+                  <th className="py-3 px-4">Age</th>
+                  <th className="py-3 px-4">Txs</th>
+                  <th className="py-3 px-4">Block Hash</th>
+                  <th className="py-3 px-4">Gas Used</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
-                {(blocks ?? []).map((b) => (
-                  <tr key={b.hash || b.number.toString()} className="hover:bg-muted/30 transition">
-                    <td className="px-5 py-3 font-bold font-mono">
+              <tbody className="divide-y divide-border font-mono">
+                {blocks.map((b) => (
+                  <tr key={b.number.toString()} className="hover:bg-muted/30 transition">
+                    <td className="py-3 px-4 font-bold text-primary">
                       <button
                         type="button"
                         onClick={() => handleQuickSearch(b.number.toString())}
-                        className="text-primary hover:underline"
+                        className="hover:underline cursor-pointer"
                       >
                         #{b.number.toString()}
                       </button>
                     </td>
-                    <td className="px-5 py-3 text-muted-foreground">{b.txCount} txs</td>
-                    <td className="px-5 py-3 font-mono text-xs text-muted-foreground">
+                    <td className="py-3 px-4 text-muted-foreground">{relativeTime(b.timestamp)}</td>
+                    <td className="py-3 px-4">{b.txCount}</td>
+                    <td className="py-3 px-4 text-muted-foreground">
                       <button
                         type="button"
                         onClick={() => handleQuickSearch(b.hash)}
-                        className="hover:text-foreground transition"
+                        className="hover:text-foreground transition cursor-pointer"
                       >
-                        {truncateHash(b.hash, 12)}
+                        {truncateHash(b.hash, 8)}
                       </button>
                     </td>
-                    <td className="px-5 py-3 text-xs text-muted-foreground text-right">{relativeTime(b.timestamp)}</td>
+                    <td className="py-3 px-4 text-muted-foreground">{b.gasUsed.toLocaleString()}</td>
                   </tr>
                 ))}
               </tbody>
@@ -295,25 +343,26 @@ function Detail({
 }: {
   title: string;
   rows: [string, string, boolean?][];
-  onCopy?: (text: string) => void;
-  copied?: string | null;
+  onCopy: (text: string) => void;
+  copied: string | null;
 }) {
   return (
-    <div>
+    <div className="space-y-2">
       <h4 className="font-bold text-sm text-foreground">{title}</h4>
-      <dl className="mt-3 divide-y divide-border rounded-xl border border-border bg-background overflow-hidden">
-        {rows.map(([k, v, isMono]) => (
-          <div key={k} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 text-xs">
-            <dt className="font-semibold text-muted-foreground shrink-0">{k}</dt>
-            <dd className={`flex items-center gap-2 ${isMono ? "font-mono text-xs" : ""} text-foreground`}>
-              <span className="truncate max-w-md">{v}</span>
-              {isMono && onCopy && (
+      <dl className="divide-y divide-border border border-border rounded-xl bg-background/50">
+        {rows.map(([label, val, mono]) => (
+          <div key={label} className="flex flex-col sm:flex-row sm:items-center justify-between p-3 text-xs gap-1">
+            <dt className="text-muted-foreground font-medium">{label}</dt>
+            <dd className={`font-semibold text-foreground flex items-center gap-2 ${mono ? "font-mono" : ""}`}>
+              <span className="truncate max-w-xs sm:max-w-md">{val}</span>
+              {mono && (
                 <button
                   type="button"
-                  onClick={() => onCopy(v)}
-                  className="text-muted-foreground hover:text-foreground transition shrink-0"
+                  onClick={() => onCopy(val)}
+                  className="p-1 hover:text-primary transition cursor-pointer"
+                  title="Copy to clipboard"
                 >
-                  {copied === v ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}
+                  {copied === val ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5 text-muted-foreground" />}
                 </button>
               )}
             </dd>

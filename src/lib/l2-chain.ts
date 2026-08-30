@@ -1,4 +1,5 @@
 import { createPublicClient, http, defineChain, formatEther, formatGwei, type Chain } from "viem";
+import { decodeTransactionData, type DecodedTransaction } from "./transaction-decoder";
 
 /**
  * WorkChain L2 configuration.
@@ -25,7 +26,7 @@ export const L2 = {
   wsUrl: env["VITE_WORKCHAIN_WS_URL"] ?? "",
   /** Default block explorer endpoint for Workchain L2. */
   explorerUrl: env["VITE_WORKCHAIN_EXPLORER_URL"] ?? "https://workchain.website/chain/explorer",
-  /** WORK is the native gas token — PDF §2.2, deliberate and final. */
+  /** WORK is the native gas token — PDF A 2.2, deliberate and final. */
   currency: { name: "WORK", symbol: "WORK", decimals: 18 },
   l1: {
     name: env["VITE_WORKCHAIN_L1_NAME"] ?? "Ethereum Sepolia",
@@ -144,7 +145,18 @@ export async function getLatestBlocks(count = 10): Promise<BlockSummary[]> {
 
 export type SearchResult =
   | { kind: "block"; block: BlockSummary }
-  | { kind: "tx"; hash: string; from: string; to: string | null; valueEth: string; blockNumber: bigint | null; status?: string }
+  | {
+      kind: "tx";
+      hash: string;
+      from: string;
+      to: string | null;
+      valueEth: string;
+      blockNumber: bigint | null;
+      status?: string;
+      input?: string;
+      gasUsed?: string;
+      decoded: DecodedTransaction;
+    }
   | { kind: "address"; address: string; balanceEth: string; txCount: number }
   | { kind: "none" };
 
@@ -157,8 +169,13 @@ export async function explorerSearch(query: string): Promise<SearchResult> {
     return {
       kind: "block",
       block: {
-        number: b.number, hash: b.hash ?? "", timestamp: b.timestamp,
-        txCount: b.transactions.length, gasUsed: b.gasUsed, gasLimit: b.gasLimit, miner: b.miner,
+        number: b.number,
+        hash: b.hash ?? "",
+        timestamp: b.timestamp,
+        txCount: b.transactions.length,
+        gasUsed: b.gasUsed,
+        gasLimit: b.gasLimit,
+        miner: b.miner,
       },
     };
   }
@@ -166,6 +183,12 @@ export async function explorerSearch(query: string): Promise<SearchResult> {
   if (/^0x[0-9a-fA-F]{64}$/.test(q)) {
     const tx = await l2Client.getTransaction({ hash: q as `0x${string}` });
     const receipt = await l2Client.getTransactionReceipt({ hash: q as `0x${string}` }).catch(() => null);
+    const decoded = decodeTransactionData({
+      to: tx.to,
+      data: tx.input,
+      valueWei: tx.value,
+    });
+
     return {
       kind: "tx",
       hash: tx.hash,
@@ -173,7 +196,10 @@ export async function explorerSearch(query: string): Promise<SearchResult> {
       to: tx.to,
       valueEth: formatEther(tx.value),
       blockNumber: tx.blockNumber ?? null,
-      status: receipt?.status,
+      status: receipt?.status === "success" ? "Success" : receipt?.status === "reverted" ? "Reverted" : "Pending",
+      input: tx.input,
+      gasUsed: receipt?.gasUsed ? receipt.gasUsed.toString() : undefined,
+      decoded,
     };
   }
 
@@ -199,7 +225,6 @@ export async function addChainToWallet(): Promise<void> {
         chainName: L2.name,
         nativeCurrency: L2.currency,
         rpcUrls: [L2.rpcUrl],
-        // MetaMask rejects an empty array entry, so omit until Blockscout is live.
         ...(isExplorerConfigured ? { blockExplorerUrls: [L2.explorerUrl] } : {}),
       },
     ],
@@ -215,7 +240,7 @@ export function relativeTime(timestampSeconds: bigint | number): string {
 }
 
 export function truncateHash(value: string, size = 6): string {
-  if (!value) return "—";
+  if (!value) return "";
   return `${value.slice(0, size + 2)}…${value.slice(-size)}`;
 }
 
@@ -252,4 +277,3 @@ export async function assertContractDeployed(address: `0x${string}`, label: stri
 export function contractErrorKind(error: unknown): "rpc" | "not-deployed" | null {
   return error instanceof ContractUnavailableError ? error.kind : null;
 }
-
