@@ -16,7 +16,7 @@ interface ResponsiveLayoutProps {
 
 const PRODUCTS = [
   { to: "/errands", label: "⚡ Errands", desc: "Geolocation time-sensitive local errands", icon: Navigation },
-  { to: "/network", label: "Network", desc: "Architecture, validators, sovereignty model", icon: Layers },
+  { to: "/docs#network-architecture", label: "Architecture", desc: "Layer stack, OP Stack specs, escrow state machine", icon: Layers },
   { to: "/chain", label: "WorkChain L2", desc: "Explorer, bridge and chain status", icon: Blocks },
   { to: "/work-token", label: "WORK Token", desc: "Supply, utility and gas economics", icon: Coins },
   { to: "/chainhub", label: "ChainHub", desc: "Quests and contribution campaigns", icon: Trophy },
@@ -163,7 +163,7 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
             <div>
               <h3 className="font-bold mb-4 text-sm text-foreground">Network & L2</h3>
               <ul className="space-y-2.5 text-sm text-muted-foreground font-medium">
-                <li><Link to="/network" className="hover:text-foreground transition">Network Overview</Link></li>
+                <li><Link to="/docs#network-architecture" className="hover:text-foreground transition">Network Architecture</Link></li>
                 <li><Link to="/chain" className="hover:text-foreground transition">WorkChain L2 Status</Link></li>
                 <li><Link to="/work-token" className="hover:text-foreground transition">WORK Token</Link></li>
                 <li><HostLink to="/get-work" className="hover:text-foreground transition">Get WORK Tokens</HostLink></li>
@@ -203,3 +203,4 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
     </div>
   );
 }
+

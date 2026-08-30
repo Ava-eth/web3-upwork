@@ -3485,66 +3485,227 @@ function ChainHubQuestManagerTab({ adminAddress }: { adminAddress: string }) {
                 </Button>
               </div>
 
-              {/* Add Task Step Form */}
-              <div className="rounded-2xl border border-border bg-card p-5 space-y-3 shadow-sm">
-                <h4 className="font-bold text-xs text-foreground uppercase tracking-wider">
-                  + Add Task Step to Selected Quest
-                </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              {/* Galxe-Style Task Creator & Verification Criteria Builder */}
+              <div className="rounded-3xl border border-border bg-card p-6 space-y-5 shadow-xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-3">
                   <div>
-                    <label className="font-bold text-muted-foreground">Task Title</label>
+                    <h4 className="font-display font-black text-sm text-foreground uppercase tracking-wide flex items-center gap-2">
+                      <Sparkles className="h-4 w-4 text-primary" /> Galxe-Style Task &amp; Verification Criteria Builder
+                    </h4>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Choose a preset verification criteria or create custom on-chain / social tasks.
+                    </p>
+                  </div>
+                </div>
+
+                {/* 1-Click Quick Preset Criteria Buttons */}
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                    1-Click Quick Add Templates (Galxe Style)
+                  </label>
+                  <div className="flex flex-wrap gap-2 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTaskTitle("Hold Sovereign .work Domain");
+                        setTaskDesc("User must own an active sovereign .work identity registered on WorkChain WNS.");
+                        setContributionType("have_domain");
+                        setTaskReward("150");
+                      }}
+                      className="px-3 py-1.5 rounded-xl border border-border bg-muted/40 hover:bg-primary/10 hover:border-primary text-foreground font-semibold transition"
+                    >
+                      🆔 Hold .work Domain
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTaskTitle("Stake 100 WORK Tokens");
+                        setTaskDesc("Stake at least 100 WORK tokens on WorkChain to demonstrate ecosystem alignment.");
+                        setContributionType("stake_work");
+                        setTaskReward("250");
+                      }}
+                      className="px-3 py-1.5 rounded-xl border border-border bg-muted/40 hover:bg-primary/10 hover:border-primary text-foreground font-semibold transition"
+                    >
+                      🪙 Stake WORK Tokens
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTaskTitle("Like & Retweet WorkChain Announcement");
+                        setTaskDesc("Like and Retweet the latest post on X and submit your tweet/repost URL as confirmation.");
+                        setContributionType("twitter_like_retweet");
+                        setTaskReward("100");
+                      }}
+                      className="px-3 py-1.5 rounded-xl border border-border bg-muted/40 hover:bg-primary/10 hover:border-primary text-foreground font-semibold transition"
+                    >
+                      🐦 Like &amp; Repost on X
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTaskTitle("Invite 3 Friends to WorkChain");
+                        setTaskDesc("Share your sovereign referral link and invite at least 3 users to join.");
+                        setContributionType("invite_users");
+                        setTaskReward("300");
+                      }}
+                      className="px-3 py-1.5 rounded-xl border border-border bg-muted/40 hover:bg-primary/10 hover:border-primary text-foreground font-semibold transition"
+                    >
+                      👥 Invite 3 Friends
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTaskTitle("Read WorkChain 7-Chapter Documentation");
+                        setTaskDesc("Visit https://workchain.website/docs to learn about zero fees and sovereign escrow.");
+                        setContributionType("visit_url");
+                        setTaskReward("50");
+                      }}
+                      className="px-3 py-1.5 rounded-xl border border-border bg-muted/40 hover:bg-primary/10 hover:border-primary text-foreground font-semibold transition"
+                    >
+                      🌐 Visit Documentation
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTaskTitle("Complete $1.00 Human KYC Checkmark");
+                        setTaskDesc("Verify your human identity with the Sybil-resistant $1.00 checkmark.");
+                        setContributionType("kyc_verified");
+                        setTaskReward("200");
+                      }}
+                      className="px-3 py-1.5 rounded-xl border border-border bg-muted/40 hover:bg-primary/10 hover:border-primary text-foreground font-semibold transition"
+                    >
+                      🛡️ Human KYC Verified
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTaskTitle("Follow @workchain_l2 on X");
+                        setTaskDesc("Follow the official WorkChain X handle and submit your handle.");
+                        setContributionType("twitter_follow");
+                        setTaskReward("75");
+                      }}
+                      className="px-3 py-1.5 rounded-xl border border-border bg-muted/40 hover:bg-primary/10 hover:border-primary text-foreground font-semibold transition"
+                    >
+                      🐦 Follow on X
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTaskTitle("Join WorkChain Telegram Community");
+                        setTaskDesc("Join https://t.me/workchain_official to stay updated on ecosystem bounties.");
+                        setContributionType("telegram_join");
+                        setTaskReward("75");
+                      }}
+                      className="px-3 py-1.5 rounded-xl border border-border bg-muted/40 hover:bg-primary/10 hover:border-primary text-foreground font-semibold transition"
+                    >
+                      💬 Join Telegram
+                    </button>
+                  </div>
+                </div>
+
+                {/* Task Form Inputs */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-2">
+                  <div className="sm:col-span-2">
+                    <label className="font-bold text-muted-foreground uppercase">Task Title / Action</label>
                     <input
                       type="text"
                       value={taskTitle}
                       onChange={(e) => setTaskTitle(e.target.value)}
-                      placeholder="e.g. Register a .work Domain"
-                      className="w-full mt-1 px-3 py-2 rounded-xl border border-border bg-background outline-none"
+                      placeholder="e.g. Stake 100 WORK Tokens"
+                      className="w-full mt-1 px-4 py-2.5 rounded-xl border border-border bg-background font-semibold text-foreground outline-none focus:border-primary"
+                      required
                     />
                   </div>
+
                   <div>
-                    <label className="font-bold text-muted-foreground">WORK Reward</label>
+                    <label className="font-bold text-muted-foreground uppercase">WORK Token Reward</label>
                     <input
                       type="number"
                       value={taskReward}
                       onChange={(e) => setTaskReward(e.target.value)}
                       placeholder="250"
-                      className="w-full mt-1 px-3 py-2 rounded-xl border border-border bg-background outline-none font-bold"
+                      className="w-full mt-1 px-4 py-2.5 rounded-xl border border-border bg-background font-mono font-bold text-foreground outline-none focus:border-primary"
+                      required
                     />
                   </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div>
-                    <label className="font-bold text-muted-foreground">Verification Method</label>
+                    <label className="font-bold text-muted-foreground uppercase">Automated Verification Criteria</label>
                     <select
                       value={contributionType}
                       onChange={(e) => setContributionType(e.target.value as any)}
-                      className="w-full mt-1 px-3 py-2 rounded-xl border border-border bg-background outline-none font-semibold text-xs"
+                      className="w-full mt-1 px-4 py-2.5 rounded-xl border border-border bg-background font-semibold text-foreground outline-none focus:border-primary"
                     >
-                      <option value="wns_domain">Hold WNS .work Domain (Auto)</option>
-                      <option value="pro_unlocked">Unlock Pro / Stake WORK (Auto)</option>
-                      <option value="apply_jobs">Apply for Jobs (Auto)</option>
-                      <option value="complete_job">Complete Escrow Job (Auto)</option>
-                      <option value="social_post">Social Post / Twitter (Auto)</option>
-                      <option value="github_pr">GitHub PR / Manual Proof</option>
-                      <option value="testing">Testing / General Proof</option>
+                      <optgroup label="On-Chain Requirements (Instant Auto-Verify)">
+                        <option value="have_domain">Hold .work Sovereign Domain (WNS)</option>
+                        <option value="stake_work">Stake WORK Tokens on WorkChain</option>
+                        <option value="kyc_verified">Verified Human Checkmark ($1.00 KYC)</option>
+                        <option value="hold_balance">Hold Minimum WORK Balance</option>
+                        <option value="apply_jobs">Apply for Marketplace Jobs</option>
+                        <option value="complete_job">Complete Smart Escrow Contract</option>
+                      </optgroup>
+                      <optgroup label="Social &amp; Growth Requirements">
+                        <option value="twitter_like_retweet">Like &amp; Repost on X (URL Confirmation)</option>
+                        <option value="twitter_follow">Follow Twitter / X Handle</option>
+                        <option value="telegram_join">Join Telegram Group / Channel</option>
+                        <option value="discord_join">Join Discord Server</option>
+                        <option value="invite_users">Invite &amp; Refer Friends</option>
+                        <option value="visit_url">Visit Website / Page / Docs</option>
+                      </optgroup>
+                      <optgroup label="Developer &amp; Custom Proofs">
+                        <option value="github_pr">GitHub PR / Repo Contribution</option>
+                        <option value="social_post">Custom Social Post Creation</option>
+                        <option value="testing">Product Testing &amp; Bug Report</option>
+                        <option value="other">Custom Text / Screenshot Proof</option>
+                      </optgroup>
                     </select>
                   </div>
+
+                  <div>
+                    <label className="font-bold text-muted-foreground uppercase">Target Link / URL / Handle (Optional)</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. https://x.com/workchain/status/... or @handle"
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val && !taskDesc.includes(val)) {
+                          setTaskDesc((prev) => prev ? `${prev} (Link: ${val})` : `Action link: ${val}`);
+                        }
+                      }}
+                      className="w-full mt-1 px-4 py-2.5 rounded-xl border border-border bg-background font-mono text-xs text-foreground outline-none focus:border-primary"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="font-bold text-muted-foreground text-xs">Task Instructions / Description</label>
+
+                <div className="text-xs">
+                  <label className="font-bold text-muted-foreground uppercase">Task Instructions &amp; Step-by-Step Guide</label>
                   <textarea
                     value={taskDesc}
                     onChange={(e) => setTaskDesc(e.target.value)}
                     rows={2}
-                    placeholder="Instructions for the freelancer/participant..."
-                    className="w-full mt-1 px-3 py-2 rounded-xl border border-border bg-background text-xs outline-none"
+                    placeholder="Provide clear instructions for participants on what to do and how it will be verified..."
+                    className="w-full mt-1 px-4 py-2.5 rounded-xl border border-border bg-background text-foreground outline-none focus:border-primary"
+                    required
                   />
                 </div>
-                <Button
+
+                <button
+                  type="button"
                   onClick={handleAddTask}
                   disabled={creatingTask}
-                  className="w-full rounded-xl font-bold text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
+                  className="w-full py-3 rounded-2xl bg-foreground text-background font-bold text-xs shadow-md hover:opacity-90 transition disabled:opacity-50"
                 >
-                  {creatingTask ? "Adding Step..." : "Add Task Step"}
-                </Button>
+                  {creatingTask ? "Adding Step to Quest..." : "+ Add Task Criteria to Live Quest"}
+                </button>
               </div>
 
               {/* Existing Task Steps */}

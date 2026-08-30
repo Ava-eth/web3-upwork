@@ -7,7 +7,7 @@ import { createPublicClient, http, defineChain, formatEther, formatGwei, type Ch
  * custom-gas-token OP Stack deploy. Canonical parameter reference lives in
  * docs/CHAIN-PARAMETERS.md; UI-facing constants live in src/lib/chain-parameters.ts.
  */
-const env = (typeof import.meta !== "undefined" ? import.meta.env : {}) as Record<string, string | undefined>;
+const env = ((typeof import.meta !== "undefined" && (import.meta as any).env) ? (import.meta as any).env : (typeof process !== "undefined" ? process.env : {})) as Record<string, string | undefined>;
 
 const L1_EXPLORERS: Record<number, string> = {
   1: "https://etherscan.io",
@@ -252,3 +252,4 @@ export async function assertContractDeployed(address: `0x${string}`, label: stri
 export function contractErrorKind(error: unknown): "rpc" | "not-deployed" | null {
   return error instanceof ContractUnavailableError ? error.kind : null;
 }
+

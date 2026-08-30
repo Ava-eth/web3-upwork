@@ -18,7 +18,6 @@ import { Route as DocsRouteImport } from './routes/docs'
 import { Route as ErrandsRouteImport } from './routes/errands'
 import { Route as GetWorkRouteImport } from './routes/get-work'
 import { Route as JobsRouteImport } from './routes/jobs'
-import { Route as NetworkRouteImport } from './routes/network'
 import { Route as PostJobRouteImport } from './routes/post-job'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as TermsRouteImport } from './routes/terms'
@@ -92,11 +91,6 @@ const GetWorkRoute = GetWorkRouteImport.update({
 const JobsRoute = JobsRouteImport.update({
   id: '/jobs',
   path: '/jobs',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const NetworkRoute = NetworkRouteImport.update({
-  id: '/network',
-  path: '/network',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PostJobRoute = PostJobRouteImport.update({
@@ -255,7 +249,6 @@ export interface FileRoutesByFullPath {
   '/errands': typeof ErrandsRoute
   '/get-work': typeof GetWorkRoute
   '/jobs': typeof JobsRouteWithChildren
-  '/network': typeof NetworkRoute
   '/post-job': typeof PostJobRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
@@ -293,7 +286,6 @@ export interface FileRoutesByTo {
   '/docs': typeof DocsRoute
   '/errands': typeof ErrandsRoute
   '/get-work': typeof GetWorkRoute
-  '/network': typeof NetworkRoute
   '/post-job': typeof PostJobRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
@@ -334,7 +326,6 @@ export interface FileRoutesById {
   '/errands': typeof ErrandsRoute
   '/get-work': typeof GetWorkRoute
   '/jobs': typeof JobsRouteWithChildren
-  '/network': typeof NetworkRoute
   '/post-job': typeof PostJobRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
@@ -377,7 +368,6 @@ export interface FileRouteTypes {
     | '/errands'
     | '/get-work'
     | '/jobs'
-    | '/network'
     | '/post-job'
     | '/privacy'
     | '/terms'
@@ -415,7 +405,6 @@ export interface FileRouteTypes {
     | '/docs'
     | '/errands'
     | '/get-work'
-    | '/network'
     | '/post-job'
     | '/privacy'
     | '/terms'
@@ -455,7 +444,6 @@ export interface FileRouteTypes {
     | '/errands'
     | '/get-work'
     | '/jobs'
-    | '/network'
     | '/post-job'
     | '/privacy'
     | '/terms'
@@ -497,7 +485,6 @@ export interface RootRouteChildren {
   ErrandsRoute: typeof ErrandsRoute
   GetWorkRoute: typeof GetWorkRoute
   JobsRoute: typeof JobsRouteWithChildren
-  NetworkRoute: typeof NetworkRoute
   PostJobRoute: typeof PostJobRoute
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
@@ -569,13 +556,6 @@ declare module '@tanstack/react-router' {
       path: '/jobs'
       fullPath: '/jobs'
       preLoaderRoute: typeof JobsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/network': {
-      id: '/network'
-      path: '/network'
-      fullPath: '/network'
-      preLoaderRoute: typeof NetworkRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/post-job': {
@@ -886,7 +866,6 @@ const rootRouteChildren: RootRouteChildren = {
   ErrandsRoute: ErrandsRoute,
   GetWorkRoute: GetWorkRoute,
   JobsRoute: JobsRouteWithChildren,
-  NetworkRoute: NetworkRoute,
   PostJobRoute: PostJobRoute,
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,

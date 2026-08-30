@@ -147,7 +147,7 @@ export function MobileNavigation() {
 
               {networkOpen && (
                 <div className="p-1.5 space-y-1 border-t border-border/60 bg-card">
-                  <NavLink to="/network" icon={<Layers className="h-4 w-4" />} label="Architecture" isActive={isActive("/network")} onClick={closeMenu} />
+                  <NavLink to="/docs#network-architecture" icon={<Layers className="h-4 w-4" />} label="Architecture" isActive={isActive("/docs")} onClick={closeMenu} />
                   <NavLink to="/chain" icon={<Blocks className="h-4 w-4" />} label="WorkChain L2 Status" isActive={isActive("/chain")} onClick={closeMenu} />
                   <NavLink to="/work-token" icon={<Coins className="h-4 w-4" />} label="WORK Token" isActive={isActive("/work-token")} onClick={closeMenu} />
                   <NavLink to="/get-work" icon={<Coins className="h-4 w-4 text-emerald-500" />} label="Get WORK (Swap / Faucet)" isActive={isActive("/get-work")} onClick={closeMenu} />
@@ -260,3 +260,4 @@ function BottomNavLink({ to, icon, label, isActive }: BottomNavLinkProps) {
     </Link>
   );
 }
+

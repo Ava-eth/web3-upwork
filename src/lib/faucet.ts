@@ -2,7 +2,7 @@
  * WorkChain L2 Faucet — On-chain native WORK token distribution
  * 
  * Contract deployed on WorkChain Testnet (chainId 1114)
- * Address: 0x31f0098b91C0BcE03c2E34F85470192982118807
+ * Address: 0xc0ff4c28f4d29f556c1786b84a5f673254f96eea
  * RPC: https://rpc.workchain.website
  */
 
@@ -10,7 +10,7 @@ import { getAddress, type Address } from "viem";
 import { l2Client, L2, assertContractDeployed, ContractUnavailableError } from "./l2-chain";
 
 
-export const FAUCET_ADDRESS = getAddress("0x31f0098b91c0bce03c2e34f85470192982118807") as Address;
+export const FAUCET_ADDRESS = getAddress("0xc0ff4c28f4d29f556c1786b84a5f673254f96eea") as Address;
 
 export const FAUCET_ABI = [
   {
@@ -173,3 +173,4 @@ export function formatNextClaim(timestamp: bigint): string {
 
   return `${minutes}m`;
 }
+

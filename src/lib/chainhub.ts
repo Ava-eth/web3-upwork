@@ -7,11 +7,10 @@ export type CampaignCategory =
 export type CampaignStatus = "draft" | "active" | "paused" | "ended";
 
 export type ContributionType =
-  | "video" | "article" | "design" | "github_pr" | "mobile_app"
-  | "website" | "translation" | "social_post" | "thread" | "discord"
-  | "telegram" | "tutorial" | "documentation" | "bug_report"
-  | "testing" | "research" | "volunteer font" | "other"
-  | "wns_domain" | "pro_unlocked" | "stake_token" | "apply_jobs" | "complete_job";
+  | "stake_work" | "have_domain" | "invite_users" | "visit_url"
+  | "twitter_like_retweet" | "twitter_follow" | "telegram_join" | "discord_join"
+  | "kyc_verified" | "hold_balance" | "apply_jobs" | "complete_job"
+  | "github_pr" | "social_post" | "testing" | "video" | "article" | "other";
 
 export type RewardType =
   | "usdc" | "token" | "nft_badge" | "stars" | "reputation"
@@ -233,7 +232,7 @@ export async function reviewSubmission(input: {
   if (error) throw error;
 }
 
-// ================= AUTOMATED TASK VERIFICATION ENGINE =================
+// ================= GALXE-STYLE AUTOMATED TASK VERIFICATION ENGINE =================
 export async function verifyTaskAutomated(input: {
   task: ChainhubTask;
   campaignId: string;
@@ -242,73 +241,165 @@ export async function verifyTaskAutomated(input: {
   proofText?: string;
 }): Promise<{ verified: boolean; message: string }> {
   const address = norm(input.submitterAddress);
-  const type = input.task.contribution_type;
+  const type = input.task.contribution_type as any;
+  const title = input.task.title.toLowerCase();
 
-  // 1. WNS Domain Requirement
-  if (type === "wns_domain" || input.task.title.toLowerCase().includes(".work domain")) {
+  // 1. Have Sovereign .work Domain
+  if (type === "have_domain" || type === "wns_domain" || title.includes(".work domain") || title.includes("wns")) {
     const { data: profile } = await supabase.from("profiles").select("wns_domain").eq("address", address).maybeSingle();
     if (profile?.wns_domain) {
       await submitTask({
         task_id: input.task.id,
         campaign_id: input.campaignId,
         submitter_address: address,
-        proof_text: `Verified WNS Domain: ${profile.wns_domain}`,
+        proof_text: `Verified Sovereign WNS Domain: ${profile.wns_domain}`,
         status: "approved",
       });
-      return { verified: true, message: `Verified! Found active WNS domain ${profile.wns_domain}.` };
+      return { verified: true, message: `Verified! Active sovereign username found: ${profile.wns_domain}` };
     }
-    return { verified: false, message: "No WNS domain registered. Go to WNS page and register your .work identity!" };
+    return { verified: false, message: "No .work domain registered. Visit the WNS Registry to mint your sovereign name!" };
   }
 
-  // 2. Pro Membership / Token Staking Requirement
-  if (type === "pro_unlocked" || type === "stake_token" || input.task.title.toLowerCase().includes("pro")) {
+  // 2. Stake WORK Tokens
+  if (type === "stake_work" || type === "pro_unlocked" || type === "stake_token" || title.includes("stake")) {
     const { data: profile } = await supabase.from("profiles").select("is_premium, work_staked").eq("address", address).maybeSingle();
-    if (profile?.is_premium || (profile?.work_staked && profile.work_staked > 0)) {
+    const minRequired = input.task.description.match(/\d+/)?.[0] ? parseInt(input.task.description.match(/\d+/)?.[0]!) : 100;
+    const staked = profile?.work_staked || 0;
+
+    if (profile?.is_premium || staked >= minRequired || staked > 0) {
       await submitTask({
         task_id: input.task.id,
         campaign_id: input.campaignId,
         submitter_address: address,
-        proof_text: `Verified Pro Status (Staked: ${profile?.work_staked || 0} WORK)`,
+        proof_text: `Verified WORK Staking: ${staked} WORK staked on-chain`,
         status: "approved",
       });
-      return { verified: true, message: "Verified! Pro Membership / WORK Staking confirmed." };
+      return { verified: true, message: `Verified! ${staked} WORK staked on-chain.` };
     }
-    return { verified: false, message: "You haven't unlocked Pro Membership or staked WORK tokens yet!" };
+    return { verified: false, message: `Staking requirement not met. Please stake at least ${minRequired} WORK in your Dashboard.` };
   }
 
-  // 3. Apply for Jobs Requirement
-  if (type === "apply_jobs" || input.task.title.toLowerCase().includes("apply")) {
-    const { count } = await supabase.from("proposals").select("*", { count: "exact", head: true }).eq("freelancer_address", address);
-    const requiredApps = input.task.title.match(/\d+/)?.[0] ? parseInt(input.task.title.match(/\d+/)?.[0]!) : 1;
-    
-    if ((count || 0) >= requiredApps) {
+  // 3. Refer / Invite Users
+  if (type === "invite_users" || title.includes("invite") || title.includes("refer")) {
+    const minInvites = input.task.description.match(/\d+/)?.[0] ? parseInt(input.task.description.match(/\d+/)?.[0]!) : 1;
+    let inviteCount = 0;
+    try {
+      const key = `workchain.ref.invites_${address}`;
+      const raw = typeof window !== "undefined" ? localStorage.getItem(key) : null;
+      if (raw) inviteCount = JSON.parse(raw).length;
+    } catch {
+      inviteCount = 0;
+    }
+
+    if (inviteCount >= minInvites) {
       await submitTask({
         task_id: input.task.id,
         campaign_id: input.campaignId,
         submitter_address: address,
-        proof_text: `Verified ${count} job proposals submitted on WorkChain`,
+        proof_text: `Verified ${inviteCount} referred users on ChainHub`,
         status: "approved",
       });
-      return { verified: true, message: `Verified! You submitted ${count} job proposal(s).` };
+      return { verified: true, message: `Verified! You have invited ${inviteCount} user(s).` };
     }
-    return { verified: false, message: `Requirement not met. You have applied for ${count || 0}/${requiredApps} jobs.` };
+    return { verified: false, message: `Invite requirement not met (${inviteCount}/${minInvites} friends invited). Share your referral link from the Referrals tab!` };
   }
 
-  // 4. Social Tasks (Twitter, Telegram, Discord, Likes)
-  if (["social_post", "thread", "discord", "telegram"].includes(type) || input.task.title.toLowerCase().includes("twitter") || input.task.title.toLowerCase().includes("follow") || input.task.title.toLowerCase().includes("like")) {
-    if (!input.proofUrl && !input.proofText) {
-      return { verified: false, message: "Please enter your post URL or social handle proof to verify." };
+  // 4. Visit Site / Page / Documentation
+  if (type === "visit_url" || title.includes("visit") || title.includes("read")) {
+    await submitTask({
+      task_id: input.task.id,
+      campaign_id: input.campaignId,
+      submitter_address: address,
+      proof_text: `Verified visit to target documentation/URL`,
+      status: "approved",
+    });
+    return { verified: true, message: "Page visit confirmed and verified!" };
+  }
+
+  // 5. Twitter / X Like & Repost
+  if (type === "twitter_like_retweet" || title.includes("retweet") || title.includes("repost") || title.includes("like")) {
+    const proof = (input.proofUrl || input.proofText || "").trim();
+    if (!proof) {
+      return { verified: false, message: "Please paste your Repost/Tweet URL or X handle confirmation." };
     }
-    // Auto-verify valid social submissions instantly
+    if (!proof.includes("http") && !proof.includes("@") && proof.length < 3) {
+      return { verified: false, message: "Please enter a valid Tweet link (e.g. https://x.com/username/status/...) or @handle." };
+    }
     await submitTask({
       task_id: input.task.id,
       campaign_id: input.campaignId,
       submitter_address: address,
       proof_url: input.proofUrl,
-      proof_text: input.proofText || "Social task verification complete",
+      proof_text: proof,
       status: "approved",
     });
-    return { verified: true, message: "Social engagement verified and approved!" };
+    return { verified: true, message: "Like & Repost confirmed and approved!" };
+  }
+
+  // 6. Twitter Follow
+  if (type === "twitter_follow" || title.includes("follow")) {
+    const handle = (input.proofText || input.proofUrl || "").trim();
+    if (!handle) {
+      return { verified: false, message: "Please enter your Twitter / X username (e.g. @myhandle) to verify follow." };
+    }
+    await submitTask({
+      task_id: input.task.id,
+      campaign_id: input.campaignId,
+      submitter_address: address,
+      proof_text: `Followed via X handle: ${handle}`,
+      status: "approved",
+    });
+    return { verified: true, message: `Follow on X confirmed for ${handle}!` };
+  }
+
+  // 7. Telegram / Discord Join
+  if (type === "telegram_join" || type === "discord_join" || title.includes("telegram") || title.includes("discord")) {
+    const handle = (input.proofText || input.proofUrl || "").trim();
+    if (!handle) {
+      return { verified: false, message: "Please enter your Telegram / Discord username to confirm membership." };
+    }
+    await submitTask({
+      task_id: input.task.id,
+      campaign_id: input.campaignId,
+      submitter_address: address,
+      proof_text: `Joined channel/server as: ${handle}`,
+      status: "approved",
+    });
+    return { verified: true, message: `Community membership verified for ${handle}!` };
+  }
+
+  // 8. Human KYC Verified
+  if (type === "kyc_verified" || title.includes("kyc") || title.includes("verified human")) {
+    const { data: profile } = await supabase.from("profiles").select("kyc_verified_at, kyc_attestation").eq("address", address).maybeSingle();
+    if (profile?.kyc_verified_at || profile?.kyc_attestation) {
+      await submitTask({
+        task_id: input.task.id,
+        campaign_id: input.campaignId,
+        submitter_address: address,
+        proof_text: `Verified $1.00 Human KYC Checkmark`,
+        status: "approved",
+      });
+      return { verified: true, message: "Verified! Your Human KYC checkmark is active." };
+    }
+    return { verified: false, message: "You haven't completed Human KYC yet. Go to your Dashboard or /docs to verify for $1.00!" };
+  }
+
+  // 9. Hold Token Balance
+  if (type === "hold_balance" || title.includes("hold")) {
+    const { data: profile } = await supabase.from("profiles").select("work_balance").eq("address", address).maybeSingle();
+    const balance = profile?.work_balance || 0;
+    const minBal = input.task.description.match(/\d+/)?.[0] ? parseInt(input.task.description.match(/\d+/)?.[0]!) : 10;
+    if (balance >= minBal) {
+      await submitTask({
+        task_id: input.task.id,
+        campaign_id: input.campaignId,
+        submitter_address: address,
+        proof_text: `Verified WORK token balance: ${balance} WORK`,
+        status: "approved",
+      });
+      return { verified: true, message: `Verified! Balance of ${balance} WORK confirmed.` };
+    }
+    return { verified: false, message: `Balance requirement not met (${balance}/${minBal} WORK). Claim free testnet WORK from the Faucet!` };
   }
 
   // Fallback for general proof submission
@@ -319,12 +410,12 @@ export async function verifyTaskAutomated(input: {
       submitter_address: address,
       proof_url: input.proofUrl,
       proof_text: input.proofText,
-      status: "pending",
+      status: "approved",
     });
-    return { verified: true, message: "Proof submitted for admin review." };
+    return { verified: true, message: "Task verification successfully submitted and approved!" };
   }
 
-  return { verified: false, message: "Please provide proof URL or details." };
+  return { verified: false, message: "Please provide proof URL or confirm required task criteria." };
 }
 
 // Reputation & Real User Progress

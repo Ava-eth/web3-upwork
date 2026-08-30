@@ -1,4 +1,4 @@
-import { isAddress, createWalletClient, http, type Address } from "viem";
+import { isAddress, createWalletClient, createPublicClient, http, type Address } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { workchain } from "./l2-chain";
 import { FAUCET_ADDRESS, FAUCET_ABI } from "./faucet";
@@ -26,26 +26,35 @@ function since() {
   return new Date(Date.now() - DAY_MS).toISOString();
 }
 
-async function sendGaslessClaimOnChain(recipient: Address): Promise<`0x${string}` | null> {
-  try {
-    const account = privateKeyToAccount(OPERATOR_KEY);
-    const walletClient = createWalletClient({
-      account,
-      chain: workchain,
-      transport: http(workchain.rpcUrls.default.http[0]),
-    });
+async function sendGaslessClaimOnChain(recipient: Address): Promise<`0x${string}`> {
+  const account = privateKeyToAccount(OPERATOR_KEY);
+  const rpcUrl = workchain.rpcUrls.default.http[0];
 
-    const hash = await walletClient.writeContract({
-      address: FAUCET_ADDRESS,
-      abi: FAUCET_ABI,
-      functionName: "claimTo",
-      args: [recipient],
-    });
-    return hash;
-  } catch (e: any) {
-    console.error("Gasless on-chain claim via operator failed:", e?.message ?? e);
-    return null;
+  const publicClient = createPublicClient({
+    chain: workchain,
+    transport: http(rpcUrl),
+  });
+
+  const walletClient = createWalletClient({
+    account,
+    chain: workchain,
+    transport: http(rpcUrl),
+  });
+
+  const hash = await walletClient.writeContract({
+    address: FAUCET_ADDRESS,
+    abi: FAUCET_ABI,
+    functionName: "claimTo",
+    args: [recipient],
+  });
+
+  // Wait for transaction receipt to confirm on-chain execution
+  const receipt = await publicClient.waitForTransactionReceipt({ hash });
+  if (receipt.status !== "success") {
+    throw new Error(`On-chain faucet claim transaction reverted (tx: ${hash})`);
   }
+
+  return hash;
 }
 
 export async function getFaucetStatus(wallet: string, ip: string): Promise<FaucetStatus> {
@@ -143,6 +152,6 @@ export async function claimFaucet(wallet: string, ip: string) {
 
     return { success: true, claimed: FAUCET_AMOUNT_WORK, balance: nextBalance, txHash };
   } catch (e: any) {
-    return { success: false, error: e?.message ?? "Faucet claim failed", claimed: 0, balance: 0, txHash: null };
+    return { success: false, error: e?.shortMessage ?? e?.message ?? "Faucet claim failed", claimed: 0, balance: 0, txHash: null };
   }
 }
