@@ -1,6 +1,61 @@
-import { decodeFunctionData, formatEther, getAddress, type Address, type Hex } from "viem";
-import { FAUCET_ABI, FAUCET_ADDRESS } from "./faucet";
-import { WNS_ABI, WNS_ADDRESS } from "./wns";
+import { decodeFunctionData, formatEther, type Address, type Hex } from "viem";
+
+const FAUCET_ADDRESS = "0xc0ff4c28f4d29f556c1786b84A5f673254F96EeA";
+const WNS_ADDRESS = "0x7fb890779965f0131c31691060010a92492ec918";
+
+const FAUCET_ABI = [
+  {
+    type: "function",
+    name: "claim",
+    stateMutability: "nonpayable",
+    inputs: [],
+    outputs: [],
+  },
+  {
+    type: "function",
+    name: "claimTo",
+    stateMutability: "nonpayable",
+    inputs: [{ name: "recipient", type: "address" }],
+    outputs: [],
+  },
+  {
+    type: "function",
+    name: "setPaused",
+    stateMutability: "nonpayable",
+    inputs: [{ name: "shouldPause", type: "bool" }],
+    outputs: [],
+  },
+] as const;
+
+const WNS_ABI = [
+  {
+    type: "function",
+    name: "register",
+    stateMutability: "payable",
+    inputs: [
+      { name: "name", type: "string" },
+      { name: "owner", type: "address" },
+    ],
+    outputs: [],
+  },
+  {
+    type: "function",
+    name: "registerWithConfig",
+    stateMutability: "payable",
+    inputs: [
+      { name: "name", type: "string" },
+      { name: "owner", type: "address" },
+    ],
+    outputs: [],
+  },
+  {
+    type: "function",
+    name: "renew",
+    stateMutability: "payable",
+    inputs: [{ name: "name", type: "string" }],
+    outputs: [],
+  },
+] as const;
 
 // Generic ERC-20 ABI for transfers and approvals
 export const ERC20_ABI = [

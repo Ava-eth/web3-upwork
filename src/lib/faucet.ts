@@ -73,7 +73,9 @@ export const FAUCET_ABI = [
   },
 ] as const;
 
-export const FAUCET_CHAIN_ID = L2.chainId;
+export const FAUCET_CHAIN_ID = Number(
+  ((typeof import.meta !== "undefined" && (import.meta as any).env) ? (import.meta as any).env.VITE_WORKCHAIN_CHAIN_ID : (typeof process !== "undefined" ? process.env.VITE_WORKCHAIN_CHAIN_ID : undefined)) ?? 1114
+);
 
 export type FaucetInfo = {
   dripAmount: bigint;
