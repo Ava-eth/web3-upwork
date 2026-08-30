@@ -41,6 +41,7 @@ export const STAKING_TIERS: StakingTier[] = [
   { key: "verified", name: "Verified badge", threshold: 1000, benefits: ["KYC fast-track", "Verified check on profile", "Higher trust signal"] },
   { key: "refund", name: "WORK refund", threshold: 2000, benefits: ["Application bond refunds", "Reduced pay-to-play cost", "Staker redistribution credit"] },
   { key: "premium", name: "Premium mode", threshold: 3000, benefits: ["Premium org + freelancer features", "Priority placement", "Reduced settlement fees"] },
+  { key: "ghost", name: "Anonymous Ghost", threshold: 200000, benefits: ["100% Zero-KYC privacy mode", "Automated 7% escrow protocol", "Collateralized dispute protection", "Anti-scam staking protection"] },
 ];
 
 export function tierForStake(stakedOrTotal: number) {
