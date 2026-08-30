@@ -1,5 +1,4 @@
 import { createPublicClient, http, defineChain, formatEther, formatGwei, type Chain } from "viem";
-import { decodeTransactionData, type DecodedTransaction } from "./transaction-decoder";
 
 /**
  * WorkChain L2 configuration.
@@ -155,7 +154,7 @@ export type SearchResult =
       status?: string;
       input?: string;
       gasUsed?: string;
-      decoded: DecodedTransaction;
+      decoded?: any;
     }
   | { kind: "address"; address: string; balanceEth: string; txCount: number }
   | { kind: "none" };
@@ -181,9 +180,13 @@ export async function explorerSearch(query: string): Promise<SearchResult> {
   }
 
   if (/^0x[0-9a-fA-F]{64}$/.test(q)) {
-    const tx = await l2Client.getTransaction({ hash: q as `0x${string}` });
-    const receipt = await l2Client.getTransactionReceipt({ hash: q as `0x${string}` }).catch(() => null);
-    const decoded = decodeTransactionData({
+    const [tx, receipt, decoderModule] = await Promise.all([
+      l2Client.getTransaction({ hash: q as `0x${string}` }),
+      l2Client.getTransactionReceipt({ hash: q as `0x${string}` }).catch(() => null),
+      import("./transaction-decoder"),
+    ]);
+
+    const decoded = decoderModule.decodeTransactionData({
       to: tx.to,
       data: tx.input,
       valueWei: tx.value,
