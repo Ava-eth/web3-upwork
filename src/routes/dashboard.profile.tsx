@@ -8,6 +8,7 @@ import { getProfile, upsertProfile, type Certification } from "@/lib/marketplace
 import { FileUploadField } from "@/components/file-upload-field";
 import { CertificationsEditor } from "@/components/certifications-editor";
 import { WnsIdentitySelector } from "@/components/wns-identity-selector";
+import { SkillsSelector } from "@/components/skills-selector";
 
 export const Route = createFileRoute("/dashboard/profile")({
   head: () => ({
@@ -32,12 +33,13 @@ function DashboardProfile() {
   });
 
   const [f, setF] = useState({
-    display_name: "", title: "", tagline: "", bio: "", skills: "", role: "freelancer",
+    display_name: "", title: "", tagline: "", bio: "", role: "freelancer",
     hourly_rate_usdc: "", availability: "available", location: "", timezone: "",
     languages: "", website: "", twitter: "", github: "", linkedin: "",
     years_experience: "", avatar_url: "", banner_url: "",
     email: "", phone: "", resume_url: "", resume_filename: "", intro_video_url: "",
   });
+  const [skillsList, setSkillsList] = useState<string[]>([]);
   const [certs, setCerts] = useState<Certification[]>([]);
 
   useEffect(() => {
@@ -47,7 +49,6 @@ function DashboardProfile() {
       title: profile.title ?? "",
       tagline: profile.tagline ?? "",
       bio: profile.bio ?? "",
-      skills: (profile.skills ?? []).join(", "),
       role: profile.role ?? "freelancer",
       hourly_rate_usdc: profile.hourly_rate_usdc?.toString() ?? "",
       availability: profile.availability ?? "available",
@@ -67,6 +68,7 @@ function DashboardProfile() {
       resume_filename: profile.resume_filename ?? "",
       intro_video_url: profile.intro_video_url ?? "",
     });
+    setSkillsList(profile.skills ?? []);
     setCerts((profile.certifications ?? []) as Certification[]);
   }, [profile]);
 
@@ -79,7 +81,7 @@ function DashboardProfile() {
         tagline: f.tagline.trim().slice(0, 160) || null,
         bio: f.bio.trim().slice(0, 2000),
         role: f.role,
-        skills: f.skills.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 30),
+        skills: skillsList.map((s) => s.trim()).filter(Boolean).slice(0, 30),
         hourly_rate_usdc: f.hourly_rate_usdc ? Number(f.hourly_rate_usdc) : null,
         availability: f.availability,
         location: f.location.trim() || null,
@@ -209,8 +211,7 @@ function DashboardProfile() {
           </Section>
         )}
 
-
-        <Section title="Work">
+        <Section title="Work & Expertise">
           <Row>
             <Field label="Primary role">
               <select className="input" value={f.role} onChange={set("role")}>
@@ -236,11 +237,14 @@ function DashboardProfile() {
               <input type="number" min={0} className="input" value={f.years_experience} onChange={set("years_experience")} />
             </Field>
           </Row>
-          <Field label="Skills (comma separated)">
-            <input className="input" value={f.skills} onChange={set("skills")} placeholder="Solidity, React, Design" />
-          </Field>
+
+          <div>
+            <div className="text-xs font-semibold mb-1.5">Skills & Vertical Expertise</div>
+            <SkillsSelector value={skillsList} onChange={setSkillsList} maxSkills={30} />
+          </div>
+
           <Field label="Languages (comma separated)">
-            <input className="input" value={f.languages} onChange={set("languages")} placeholder="English, French" />
+            <input className="input" value={f.languages} onChange={set("languages")} placeholder="English, French, Spanish" />
           </Field>
         </Section>
 
@@ -274,8 +278,8 @@ function DashboardProfile() {
           >
             {save.isPending ? "Saving…" : "Save profile"}
           </button>
-          {save.isSuccess && <span className="text-sm text-success">Saved.</span>}
-          {save.isError && <span className="text-sm text-destructive">{(save.error as Error).message}</span>}
+          {save.isSuccess && <span className="text-sm text-success font-semibold">Saved successfully.</span>}
+          {save.isError && <span className="text-sm text-destructive font-semibold">{(save.error as Error).message}</span>}
         </div>
       </form>
     </div>
