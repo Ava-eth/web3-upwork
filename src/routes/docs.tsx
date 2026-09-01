@@ -57,7 +57,7 @@ function GitBookDocsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [addingChain, setAddingChain] = useState(false);
-  const [showAiChat, setShowAiChat] = useState(false);
+  const [showAiModal, setShowAiModal] = useState(false);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -344,56 +344,66 @@ function GitBookDocsPage() {
 
   return (
     <ResponsiveLayout>
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-6 sm:py-10 space-y-6">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 sm:py-12 space-y-8">
         
-        {/* Top Header Bar */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border pb-6">
+        {/* Clean Docs Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-border pb-8">
           <div>
-            <h1 className="mt-2 font-display font-black text-3xl sm:text-4xl tracking-tight text-foreground">
-              Documentation &amp; Network Specs
+            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-muted/40 px-3 py-1 text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3">
+              <BookOpen className="h-3.5 w-3.5 text-primary" /> WorkChain Knowledge Base
+            </div>
+            <h1 className="font-display font-black text-3xl sm:text-5xl tracking-tight text-foreground">
+              Protocol Documentation
             </h1>
-            <p className="mt-1 text-sm text-muted-foreground max-w-2xl">
-              Everything you need to know about hiring, escrow protection, sovereign WNS names, and Layer 2 network architecture.
+            <p className="mt-2 text-sm sm:text-base text-muted-foreground max-w-xl leading-relaxed">
+              Network specifications, smart contract addresses, non-custodial escrow mechanics, and staking architecture.
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setShowAiChat((prev) => !prev)}
-              className="inline-flex items-center gap-2 rounded-xl bg-foreground text-background px-4 py-2 text-xs font-bold shadow-sm hover:opacity-90 transition whitespace-nowrap"
-            >
-              <Bot className="h-4 w-4" />
-              <span>{showAiChat ? "Hide 24/7 AI Agent" : "Ask 24/7 AI Support"}</span>
-            </button>
-
-            <div className="relative w-full md:w-64">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          {/* Unified Search & AI Ask Bar */}
+          <div className="flex items-center gap-2.5 w-full md:w-auto">
+            <div className="relative flex-1 md:w-80">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search guides, escrow, RPC..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-card border border-border text-xs focus:outline-none focus:ring-1 focus:ring-primary shadow-xs"
+                placeholder="Search documentation..."
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-card border border-border text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-foreground transition"
               />
             </div>
+
+            <button
+              type="button"
+              onClick={() => setShowAiModal(true)}
+              className="inline-flex items-center gap-2 rounded-xl bg-foreground text-background px-4 py-2.5 text-xs font-bold hover:opacity-90 transition shrink-0 shadow-xs"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Ask AI Assistant</span>
+              <span className="sm:hidden">Ask AI</span>
+            </button>
           </div>
         </div>
 
-        {/* Embedded 24/7 AI Support Assistant (Collapsible / Expandable) */}
-        {showAiChat && (
-          <div className="mb-8 animate-in fade-in slide-in-from-top-4 duration-200">
-            <SupportAgentChat embedded={true} onClose={() => setShowAiChat(false)} />
+        {/* Modal Support Agent Chat (Clean Backdrop) */}
+        {showAiModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/60 backdrop-blur-sm animate-in fade-in duration-150">
+            <div
+              className="w-full max-w-xl animate-in zoom-in-95 duration-200"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <SupportAgentChat onClose={() => setShowAiModal(false)} />
+            </div>
           </div>
         )}
 
         {/* Documentation Layout Grid */}
-        <div className="grid lg:grid-cols-[300px_1fr] gap-8 items-start">
+        <div className="grid lg:grid-cols-[280px_1fr] gap-8 items-start">
           
           {/* Sidebar Navigation */}
-          <aside className="space-y-6 bg-card border border-border rounded-2xl p-4 sticky top-24 shadow-xs">
-            <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground px-2">
-              Chapters &amp; Guides
+          <aside className="space-y-4 bg-card/60 border border-border rounded-2xl p-3.5 sticky top-24 shadow-xs">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground px-2">
+              Chapters
             </div>
             <nav className="space-y-1">
               {filteredSections.map((sec) => {
@@ -407,7 +417,7 @@ function GitBookDocsPage() {
                         window.location.hash = sec.id;
                       }
                     }}
-                    className={`w-full flex items-center justify-between text-left px-3 py-2.5 rounded-xl text-xs font-semibold transition ${
+                    className={`w-full flex items-center justify-between text-left px-3 py-2 rounded-xl text-xs font-semibold transition ${
                       isActive
                         ? "bg-foreground text-background font-bold shadow-xs"
                         : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -419,21 +429,6 @@ function GitBookDocsPage() {
                 );
               })}
             </nav>
-
-            <div className="pt-4 border-t border-border space-y-2">
-              <div className="text-[11px] font-bold text-foreground">24/7 Instant AI Agent</div>
-              <p className="text-[11px] text-muted-foreground leading-relaxed">
-                Have questions about contracts, escrow, or staking?
-              </p>
-              <button
-                type="button"
-                onClick={() => setShowAiChat(true)}
-                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:opacity-90 transition shadow-xs"
-              >
-                <Bot className="h-3.5 w-3.5" />
-                <span>Launch AI Support Chat</span>
-              </button>
-            </div>
           </aside>
 
           {/* Main Article Content */}
