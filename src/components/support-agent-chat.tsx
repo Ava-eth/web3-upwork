@@ -6,6 +6,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { addChainToWallet } from "@/lib/l2-chain";
+import { SupportMarkdown } from "@/components/support-markdown";
 import { 
   generateSupportAgentResponse, 
   QUICK_STARTER_PROMPTS, 
@@ -24,7 +25,7 @@ export function SupportAgentChat({ embedded = false, onClose, defaultPrompt }: S
       id: "welcome-msg",
       sender: "agent",
       timestamp: "Just now",
-      text: "👋 **WorkChain Protocol Assistant**\n\nAsk me any question regarding smart contracts, escrow releases, adding WorkChain to MetaMask, staking tiers, or dispute arbitration.",
+      text: "👋 **Hello! I am your 24/7 WorkChain AI Protocol Assistant.**\n\nAsk me anything about smart contracts, on-chain escrow, adding WorkChain to MetaMask, staking tiers, or dispute resolution.",
       suggestedActions: [
         { label: "1-Click Add Network", actionType: "add_chain" },
         { label: "Verified Contracts", href: "https://explorer.workchain.website" },
@@ -71,7 +72,7 @@ export function SupportAgentChat({ embedded = false, onClose, defaultPrompt }: S
       const response = generateSupportAgentResponse(text);
       setMessages((prev) => [...prev, response]);
       setIsTyping(false);
-    }, 400);
+    }, 350);
   };
 
   const handleActionClick = async (action: { label: string; href?: string; actionType?: string }) => {
@@ -146,7 +147,7 @@ export function SupportAgentChat({ embedded = false, onClose, defaultPrompt }: S
         </div>
       </div>
 
-      {/* Message Feed */}
+      {/* Message Feed with Real Markdown Rendering */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 text-xs leading-relaxed">
         {messages.map((m) => (
           <div
@@ -164,9 +165,8 @@ export function SupportAgentChat({ embedded = false, onClose, defaultPrompt }: S
                   : "bg-card border border-border/80 text-foreground rounded-tl-xs shadow-xs space-y-3"
               }`}
             >
-              <div className="whitespace-pre-wrap leading-relaxed [&>h3]:font-bold [&>h3]:text-sm [&>h3]:mb-2 [&>p]:mb-2 [&>ul]:list-disc [&>ul]:pl-4 [&>ul]:space-y-1.5 [&>ol]:list-decimal [&>ol]:pl-4 [&>ol]:space-y-1.5">
-                {m.text}
-              </div>
+              {/* Formatted Rich Markdown Component */}
+              <SupportMarkdown content={m.text} />
 
               {/* Verified Contract Chips (Clean Table style) */}
               {m.contractChips && m.contractChips.length > 0 && (
@@ -259,18 +259,18 @@ export function SupportAgentChat({ embedded = false, onClose, defaultPrompt }: S
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Suggested Quick Question Badges (Clean horizontal bar) */}
+      {/* Suggested Quick Question Badges (Clean horizontal bar without ugly scrollbar) */}
       {messages.length <= 2 && (
-        <div className="px-4 py-2 border-t border-border/50 bg-card/40 flex items-center gap-2 overflow-x-auto scrollbar-none">
+        <div className="px-4 py-2 border-t border-border/50 bg-card/40 flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           <span className="text-[10px] font-bold text-muted-foreground shrink-0 uppercase tracking-wider">
             Quick:
           </span>
-          {QUICK_STARTER_PROMPTS.slice(0, 3).map((prompt) => (
+          {QUICK_STARTER_PROMPTS.slice(0, 4).map((prompt) => (
             <button
               key={prompt}
               type="button"
               onClick={() => handleSend(prompt)}
-              className="whitespace-nowrap px-2.5 py-1 rounded-md border border-border bg-background text-[11px] font-medium text-muted-foreground hover:text-foreground hover:border-foreground/40 transition"
+              className="whitespace-nowrap px-2.5 py-1 rounded-md border border-border bg-background text-[11px] font-medium text-muted-foreground hover:text-foreground hover:border-foreground/40 transition shrink-0"
             >
               {prompt}
             </button>
