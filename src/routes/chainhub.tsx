@@ -23,10 +23,21 @@ import { WorkTokenIcon } from "@/components/work-token-icon";
 export const Route = createFileRoute("/chainhub")({
   head: () => ({
     meta: [
-      { title: "ChainHub Quests & Leaderboard | WORK CHAIN" },
-      { name: "description", content: "Explore and complete web3 on-chain quests on WorkChain L2. Earn native WORK testnet tokens, NFT badges, XP and view the leaderboard." },
+      { title: "ChainHub Quests, Bounties & Leaderboard | WorkChain" },
+      { name: "description", content: "Explore and complete on-chain Web3 quests on WorkChain L2. Earn native WORK tokens, reputation XP, unlock milestone badges, and climb the leaderboard." },
+      { name: "keywords", content: "ChainHub, Web3 quests, crypto bounties, on-chain rewards, earn WORK tokens, WorkChain quests" },
+      { property: "og:title", content: "ChainHub Quests, Bounties & Leaderboard | WorkChain" },
+      { property: "og:description", content: "Complete on-chain quests, earn WORK tokens, and build your decentralized reputation." },
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://workchain.website/chainhub" },
+      { property: "og:image", content: "https://workchain.website/workchain-og-image.png" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:site", content: "@wrkchain" },
+      { name: "twitter:title", content: "ChainHub Quests, Bounties & Leaderboard | WorkChain" },
+      { name: "twitter:description", content: "Complete on-chain quests, earn WORK tokens, and build your decentralized reputation." },
+      { name: "twitter:image", content: "https://workchain.website/workchain-og-image.png" },
     ],
-    links: [{ rel: "canonical", href: "https://app.workchain.website/chainhub" }],
+    links: [{ rel: "canonical", href: "https://workchain.website/chainhub" }],
   }),
   component: ChainHubQuestPage,
 });

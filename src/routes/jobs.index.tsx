@@ -13,13 +13,22 @@ type SubTab = "most_recent" | "best_matches";
 export const Route = createFileRoute("/jobs/")({
   head: () => ({
     meta: [
-      { title: "Find Freelance Jobs & Gigs | WORK CHAIN" },
-      { name: "description", content: "Browse open verified freelance jobs. Escrow protected by native WORK tokens on WorkChain." },
-      { property: "og:title", content: "Find Freelance Jobs & Gigs | WORK CHAIN" },
-      { property: "og:description", content: "Browse open verified freelance jobs protected by on-chain smart escrow." },
+      { title: "Find Web3 Freelance Jobs & Remote Gigs | WorkChain" },
+      { name: "description", content: "Explore verified Web3 freelance jobs, smart contract engineering, Rust, frontend dApps, AI automation, and local bounties with 0% platform fee and guaranteed escrow on WorkChain." },
+      { name: "keywords", content: "web3 jobs, solidity developer gigs, smart contract jobs, remote crypto work, freelance escrow, blockchain developer jobs, WorkChain jobs" },
+      { property: "og:title", content: "Find Web3 Freelance Jobs & Remote Gigs | WorkChain" },
+      { property: "og:description", content: "Explore verified Web3 jobs with 0% platform commissions and guaranteed smart escrow payouts." },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      { property: "og:url", content: "https://workchain.website/jobs" },
+      { property: "og:image", content: "https://workchain.website/workchain-og-image.png" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:site", content: "@wrkchain" },
+      { name: "twitter:creator", content: "@wrkchain" },
+      { name: "twitter:title", content: "Find Web3 Freelance Jobs & Remote Gigs | WorkChain" },
+      { name: "twitter:description", content: "Explore verified Web3 jobs with 0% platform commissions and guaranteed smart escrow payouts." },
+      { name: "twitter:image", content: "https://workchain.website/workchain-og-image.png" },
     ],
+    links: [{ rel: "canonical", href: "https://workchain.website/jobs" }],
   }),
   component: JobsFeedPage,
   errorComponent: ({ error }) => (

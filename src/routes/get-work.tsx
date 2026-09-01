@@ -27,20 +27,28 @@ import { L2, contractErrorKind, isBridgeConfigured } from "@/lib/l2-chain";
 export const Route = createFileRoute("/get-work")({
   head: () => ({
     meta: [
-      { title: "Get WORK — Swap and claim the WorkChain token" },
+      { title: "Get WORK Tokens — Multi-Chain Swap & Faucet | WorkChain" },
       {
         name: "description",
         content:
-          "Swap stablecoins from any WorkChain settlement network into WORK, or claim testnet WORK on Sepolia WorkChain — once per day, per wallet.",
+          "Swap stablecoins from Base, Ethereum, Polygon, Arbitrum and Optimism into native WORK tokens, or claim daily testnet WORK tokens from the official faucet.",
       },
-      { property: "og:title", content: "Get WORK — Swap and claim the WorkChain token" },
+      { name: "keywords", content: "get WORK token, WorkChain faucet, testnet tokens, crypto swap, multi-chain settlement, WORK gas" },
+      { property: "og:title", content: "Get WORK Tokens — Multi-Chain Swap & Faucet | WorkChain" },
       {
         property: "og:description",
-        content: "Convert stablecoins across Base, Ethereum, Polygon, Arbitrum and Optimism into WORK, or claim daily testnet WORK.",
+        content: "Convert stablecoins across 5 networks into WORK tokens, or claim daily testnet gas tokens.",
       },
-      { property: "og:url", content: "https://app.workchain.website/get-work" },
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://workchain.website/get-work" },
+      { property: "og:image", content: "https://workchain.website/workchain-og-image.png" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:site", content: "@wrkchain" },
+      { name: "twitter:title", content: "Get WORK Tokens — Multi-Chain Swap & Faucet | WorkChain" },
+      { name: "twitter:description", content: "Convert stablecoins across 5 networks into WORK tokens, or claim daily testnet gas tokens." },
+      { name: "twitter:image", content: "https://workchain.website/workchain-og-image.png" },
     ],
-    links: [{ rel: "canonical", href: "https://app.workchain.website/get-work" }],
+    links: [{ rel: "canonical", href: "https://workchain.website/get-work" }],
   }),
   component: GetWorkPage,
 });

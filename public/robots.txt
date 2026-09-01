@@ -1,0 +1,23 @@
+# WorkChain Robots.txt
+User-agent: *
+Allow: /
+Allow: /jobs
+Allow: /jobs/*
+Allow: /errands
+Allow: /profile/*
+Allow: /docs
+Allow: /chain
+Allow: /work-token
+Allow: /get-work
+Allow: /chainhub
+Allow: /post-job
+Allow: /privacy
+Allow: /terms
+
+# Disallow private user dashboards and admin console
+Disallow: /dashboard
+Disallow: /dashboard/*
+Disallow: /admin
+Disallow: /admin/*
+
+Sitemap: https://workchain.website/sitemap.xml

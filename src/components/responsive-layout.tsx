@@ -4,7 +4,7 @@ import { Link, useHydrated, useRouterState } from "@tanstack/react-router";
 import { UserConnectButton } from "./wallet-error-modal";
 import { useAccount } from "wagmi";
 import { useAdminList } from "@/lib/admin-config";
-import { Briefcase, Navigation, Twitter, Github, MessagesSquare, ChevronDown, Layers, Blocks, Coins, Trophy, Crown, Coins as CoinsIcon } from "lucide-react";
+import { Briefcase, Navigation, Twitter, Github, MessagesSquare, ChevronDown, Layers, Blocks, Coins, Trophy, ExternalLink, Coins as CoinsIcon } from "lucide-react";
 import logoAsset from "@/assets/workchain-logo.png.asset.json";
 import { AccountTypeGate } from "./account-type-gate";
 import { HostLink } from "./host-link";
@@ -145,7 +145,7 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
                 <img src="/workchain-logo.png" alt="WorkChain" className="h-7 sm:h-8 w-auto max-w-[170px] object-contain dark:invert" />
               </Link>
               <p className="mt-4 text-sm text-muted-foreground max-w-xs leading-relaxed">
-                The professional hiring infrastructure for Web3. Your wallet is your identity.
+                The sovereign hiring &amp; labor infrastructure for Web3. Your wallet is your identity.
               </p>
               <div className="mt-5 flex items-center gap-2">
                 <a href="https://x.com/wrkchain" target="_blank" rel="noopener noreferrer" aria-label="Twitter" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border hover:bg-muted transition">
@@ -165,6 +165,16 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
               <ul className="space-y-2.5 text-sm text-muted-foreground font-medium">
                 <li><Link to="/docs#network-architecture" className="hover:text-foreground transition">Network Architecture</Link></li>
                 <li><Link to="/chain" className="hover:text-foreground transition">WorkChain L2 Status</Link></li>
+                <li>
+                  <a
+                    href="https://explorer.workchain.website"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-foreground transition inline-flex items-center gap-1.5 text-primary font-semibold"
+                  >
+                    Blockscout Explorer <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                </li>
                 <li><Link to="/work-token" className="hover:text-foreground transition">WORK Token</Link></li>
                 <li><HostLink to="/get-work" className="hover:text-foreground transition">Get WORK Tokens</HostLink></li>
               </ul>
@@ -174,7 +184,8 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
               <h3 className="font-bold mb-4 text-sm text-foreground">Marketplace</h3>
               <ul className="space-y-2.5 text-sm text-muted-foreground font-medium">
                 <li><HostLink to="/jobs" className="hover:text-foreground transition">Browse Jobs</HostLink></li>
-                <li><HostLink to="/post-job" className="hover:text-foreground transition">Post a Job</HostLink></li>
+                <li><HostLink to="/post-job" className="hover:text-foreground transition">Post a Job (0% Fee)</HostLink></li>
+                <li><HostLink to="/errands" className="hover:text-foreground transition">Local Errands</HostLink></li>
                 <li><HostLink to="/dashboard" className="hover:text-foreground transition">User Dashboard</HostLink></li>
                 <li><HostLink to="/chainhub" className="hover:text-foreground transition">ChainHub Quests</HostLink></li>
               </ul>
@@ -186,7 +197,7 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
                 <li><Link to="/docs" className="hover:text-foreground transition">Documentation</Link></li>
                 <li><Link to="/privacy" className="hover:text-foreground transition">Privacy Policy</Link></li>
                 <li><Link to="/terms" className="hover:text-foreground transition">Terms of Service</Link></li>
-                <li><a href="https://discord.gg/RWHw3qQXX" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition">Community</a></li>
+                <li><a href="https://discord.gg/RWHw3qQXX" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition">Discord Community</a></li>
               </ul>
             </div>
           </div>
@@ -194,6 +205,9 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
           <div className="mt-12 pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
             <p>© {new Date().getFullYear()} WorkChain Protocol. All rights reserved.</p>
             <div className="flex items-center gap-4">
+              <a href="https://explorer.workchain.website" target="_blank" rel="noopener noreferrer" className="hover:underline flex items-center gap-1">
+                Explorer <ExternalLink className="h-3 w-3" />
+              </a>
               <Link to="/privacy" className="hover:underline">Privacy Policy</Link>
               <Link to="/terms" className="hover:underline">Terms of Service</Link>
             </div>
@@ -203,4 +217,3 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
     </div>
   );
 }
-

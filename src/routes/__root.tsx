@@ -14,7 +14,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { WalletProvider } from "@/components/wallet-provider";
 import { HostGuard } from "@/components/host-guard";
 import { Toaster } from "@/components/ui/sonner";
-
+import { SecurityIntegrityGuard } from "@/components/security-integrity-guard";
 
 function NotFoundComponent() {
   return (
@@ -82,32 +82,67 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "WorkChain — Sovereign Network for the Web3 Labor Economy" },
-      { name: "description", content: "WorkChain is a purpose-built sovereign network for human contribution, reputation, and value exchange. The marketplace is the flagship app that bootstraps the chain." },
-      { name: "author", content: "WorkChain" },
+      { name: "description", content: "WorkChain is a purpose-built sovereign blockchain with an embedded Web3 freelance marketplace. 0% platform commissions, upfront smart contract escrow, near-zero gas fees, and sovereign .work usernames." },
+      { name: "keywords", content: "Web3 freelance, crypto jobs, smart contract escrow, blockchain marketplace, Solidity developers, remote crypto gigs, WorkChain, WORK token" },
+      { name: "author", content: "WorkChain Protocol" },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "WorkChain" },
       { property: "og:title", content: "WorkChain — Sovereign Network for the Web3 Labor Economy" },
       { property: "og:description", content: "A sovereign OP Stack L2 for work: portable reputation, WORK-token gas, chain-neutral settlement, and on-chain escrow coordination." },
       { property: "og:url", content: "https://workchain.website" },
+      { property: "og:image", content: "https://workchain.website/workchain-og-image.png" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@workchain" },
+      { name: "twitter:site", content: "@wrkchain" },
+      { name: "twitter:creator", content: "@wrkchain" },
       { name: "twitter:title", content: "WorkChain — Sovereign Network for the Web3 Labor Economy" },
       { name: "twitter:description", content: "A sovereign OP Stack L2 for work: portable reputation, WORK-token gas, chain-neutral settlement, and on-chain escrow coordination." },
+      { name: "twitter:image", content: "https://workchain.website/workchain-og-image.png" },
     ],
     links: [
       { rel: "icon", href: "/favicon.png", type: "image/png" },
-      { rel: "shortcut icon", href: "/workchain-logo.png", type: "image/png" },
-      {
-        rel: "stylesheet",
-        href: appCss,
-      },
+      { rel: "shortcut icon", href: "/workchain-icon.png", type: "image/png" },
+      { rel: "apple-touch-icon", href: "/workchain-icon.png" },
+      { rel: "canonical", href: "https://workchain.website" },
+      { rel: "stylesheet", href: appCss },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap",
-      },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" },
     ],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "Organization",
+              "@id": "https://workchain.website/#organization",
+              "name": "WorkChain",
+              "url": "https://workchain.website",
+              "logo": "https://workchain.website/workchain-logo.png",
+              "sameAs": [
+                "https://x.com/wrkchain",
+                "https://github.com",
+                "https://discord.gg/RWHw3qQXX"
+              ],
+              "description": "Sovereign network for the Web3 labor economy and decentralized freelance coordination."
+            },
+            {
+              "@type": "WebSite",
+              "@id": "https://workchain.website/#website",
+              "url": "https://workchain.website",
+              "name": "WorkChain",
+              "publisher": { "@id": "https://workchain.website/#organization" },
+              "potentialAction": {
+                "@type": "SearchAction",
+                "target": "https://workchain.website/jobs?search={search_term_string}",
+                "query-input": "required name=search_term_string"
+              }
+            }
+          ]
+        })
+      }
+    ]
   }),
   shellComponent: RootShell,
   component: RootComponent,
@@ -129,22 +164,17 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
-import { SecurityIntegrityGuard } from "@/components/security-integrity-guard";
-
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
   return (
     <QueryClientProvider client={queryClient}>
       <WalletProvider>
-        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
         <HostGuard />
         <SecurityIntegrityGuard />
         <Toaster position="top-right" richColors />
       </WalletProvider>
-
     </QueryClientProvider>
   );
 }
-

@@ -19,19 +19,39 @@ export const Route = createFileRoute("/")({
     meta: [
       { title: "WorkChain — The Sovereign Blockchain for Global Work" },
       { name: "description", content: "WorkChain is a purpose-built sovereign blockchain with a native freelance & labor marketplace embedded directly into its core protocol. Zero 20% platform commissions, upfront smart escrow protection, near-zero gas, and instant global payouts." },
+      { name: "keywords", content: "WorkChain, Web3 freelance, crypto labor economy, smart contract escrow, zero fee marketplace, hire Solidity developers, crypto gig economy, WORK token, decentralized work" },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "WorkChain" },
       { property: "og:title", content: "WorkChain — The Sovereign Blockchain for Global Work" },
       { property: "og:description", content: "A purpose-built blockchain with an embedded work marketplace: 0% platform commissions, protected smart contract escrow, instant payouts, and sovereign .work usernames." },
       { property: "og:url", content: "https://workchain.website/" },
-      { property: "og:image", content: "https://workchain.website/og-image.png" },
+      { property: "og:image", content: "https://workchain.website/workchain-og-image.png" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@workchain" },
+      { name: "twitter:site", content: "@wrkchain" },
+      { name: "twitter:creator", content: "@wrkchain" },
       { name: "twitter:title", content: "WorkChain — The Sovereign Blockchain for Global Work" },
       { name: "twitter:description", content: "A purpose-built blockchain with an embedded work marketplace: 0% platform commissions, protected smart contract escrow, instant payouts, and sovereign .work usernames." },
-      { name: "twitter:image", content: "https://workchain.website/og-image.png" },
+      { name: "twitter:image", content: "https://workchain.website/workchain-og-image.png" },
     ],
     links: [{ rel: "canonical", href: "https://workchain.website/" }],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "SoftwareApplication",
+          "name": "WorkChain Protocol",
+          "operatingSystem": "Web3 / EVM",
+          "applicationCategory": "BusinessApplication",
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+          },
+          "description": "Sovereign Layer 2 blockchain with an embedded decentralized freelance marketplace, 0% platform commissions, and smart contract escrow coordination."
+        })
+      }
+    ]
   }),
   component: HomePage,
 });
@@ -495,4 +515,3 @@ function CTA() {
     </section>
   );
 }
-

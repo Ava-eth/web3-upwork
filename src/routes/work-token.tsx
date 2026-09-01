@@ -19,13 +19,19 @@ import {
 export const Route = createFileRoute("/work-token")({
   head: () => ({
     meta: [
-      { title: "WORK Token — Supply, Bonds & Staking Tiers" },
+      { title: "WORK Token — Supply, Bonds & Staking Tiers | WorkChain" },
       { name: "description", content: "WORK is the native gas token of WorkChain. 100 billion fixed supply, USD-bounded application bonds split 30% treasury / 70% to stakers, and staking tiers that unlock verification and premium mode." },
-      { property: "og:title", content: "WORK Token — Supply, Bonds & Staking Tiers" },
+      { name: "keywords", content: "WORK token, tokenomics, crypto staking, application bonds, WorkChain gas token, deflationary token, real yield" },
+      { property: "og:title", content: "WORK Token — Supply, Bonds & Staking Tiers | WorkChain" },
       { property: "og:description", content: "100 billion fixed supply, USD-bounded application bonds split 30% treasury / 70% to stakers, and staking tiers unlocking verification and premium mode." },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
       { property: "og:url", content: "https://workchain.website/work-token" },
+      { property: "og:image", content: "https://workchain.website/workchain-og-image.png" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:site", content: "@wrkchain" },
+      { name: "twitter:title", content: "WORK Token — Supply, Bonds & Staking Tiers | WorkChain" },
+      { name: "twitter:description", content: "100 billion fixed supply, USD-bounded application bonds split 30% treasury / 70% to stakers, and staking tiers unlocking verification and premium mode." },
+      { name: "twitter:image", content: "https://workchain.website/workchain-og-image.png" },
     ],
     links: [{ rel: "canonical", href: "https://workchain.website/work-token" }],
   }),

@@ -15,9 +15,21 @@ import type { ExtendedJob } from "@/lib/extended-types";
 export const Route = createFileRoute("/errands")({
   head: () => ({
     meta: [
-      { title: "Local Errands & Real-World Bounties — WORK CHAIN" },
-      { name: "description", content: "On-demand local tasks, real-world deliveries, and rapid physical bounties settled via WORK escrow on WorkChain L2." },
+      { title: "Local Errands & Real-World Bounties | WorkChain" },
+      { name: "description", content: "On-demand local tasks, real-world deliveries, and rapid physical bounties settled via WORK escrow with cryptographic video proofs on WorkChain L2." },
+      { name: "keywords", content: "local errands, physical bounties, on-demand delivery, crypto gig work, real-world tasks, WorkChain errands, video proof escrow" },
+      { property: "og:title", content: "Local Errands & Real-World Bounties | WorkChain" },
+      { property: "og:description", content: "On-demand physical tasks, local deliveries, and real-world bounties settled via smart contract escrow on WorkChain." },
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://workchain.website/errands" },
+      { property: "og:image", content: "https://workchain.website/workchain-og-image.png" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:site", content: "@wrkchain" },
+      { name: "twitter:title", content: "Local Errands & Real-World Bounties | WorkChain" },
+      { name: "twitter:description", content: "On-demand physical tasks, local deliveries, and real-world bounties settled via smart contract escrow on WorkChain." },
+      { name: "twitter:image", content: "https://workchain.website/workchain-og-image.png" },
     ],
+    links: [{ rel: "canonical", href: "https://workchain.website/errands" }],
   }),
   component: ErrandsPage,
 });

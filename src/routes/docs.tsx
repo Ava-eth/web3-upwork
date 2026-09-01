@@ -15,21 +15,27 @@ import { FAUCET_ADDRESS } from "@/lib/faucet";
 export const Route = createFileRoute("/docs")({
   head: () => ({
     meta: [
-      { title: "Documentation & Network Architecture — WORK CHAIN" },
+      { title: "Protocol Documentation & Network Architecture | WorkChain" },
       {
         name: "description",
         content:
-          "Official documentation and network architecture for WORK CHAIN: Protected escrow payments, 0% platform commissions, sovereign WNS names, staking rewards, Layer 2 OP Stack specs, and RPC connection details.",
+          "Official documentation and network architecture for WorkChain: Protected smart escrow, 0% platform fees, sovereign WNS names, WORK token gas parameters, and OP Stack L2 integration specs.",
       },
-      { property: "og:title", content: "Documentation & Network Architecture — WORK CHAIN" },
+      { name: "keywords", content: "WorkChain docs, OP Stack L2 architecture, smart escrow contracts, WNS documentation, WORK token specs, Web3 labor protocol" },
+      { property: "og:title", content: "Protocol Documentation & Network Architecture | WorkChain" },
       {
         property: "og:description",
         content:
           "Learn how WorkChain connects clients and freelancers with instant protected escrow, zero platform fees, and high-performance Layer 2 blockchain rails.",
       },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
       { property: "og:url", content: "https://workchain.website/docs" },
+      { property: "og:image", content: "https://workchain.website/workchain-og-image.png" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:site", content: "@wrkchain" },
+      { name: "twitter:title", content: "Protocol Documentation & Network Architecture | WorkChain" },
+      { name: "twitter:description", content: "Learn how WorkChain connects clients and freelancers with instant protected escrow, zero platform fees, and high-performance Layer 2 blockchain rails." },
+      { name: "twitter:image", content: "https://workchain.website/workchain-og-image.png" },
     ],
     links: [{ rel: "canonical", href: "https://workchain.website/docs" }],
   }),

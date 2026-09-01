@@ -24,11 +24,22 @@ import { getUserVerifications } from "@/lib/verifications";
 export const Route = createFileRoute("/profile/$address")({
   head: ({ params }) => ({
     meta: [
-      { title: `${shortAddress(params.address)} — WORK CHAIN Profile` },
-      { name: "description", content: "WORK CHAIN professional profile — reputation, portfolio, reviews and verified work history." },
-      { property: "og:title", content: `WORK CHAIN Profile — ${shortAddress(params.address)}` },
-      { property: "og:description", content: "On-chain freelance reputation and portfolio." },
+      { title: `${shortAddress(params.address)} — Web3 Freelancer Profile | WorkChain` },
+      { name: "description", content: `View verified Web3 reputation, on-chain portfolio, client reviews, and smart contract credentials for ${shortAddress(params.address)} on WorkChain.` },
+      { name: "keywords", content: "Web3 freelancer, blockchain developer profile, on-chain reputation, smart contract portfolio, WorkChain talent" },
+      { property: "og:title", content: `Web3 Professional Profile — ${shortAddress(params.address)} | WorkChain` },
+      { property: "og:description", content: "On-chain freelance reputation, verified portfolio items, and client ratings on WorkChain." },
+      { property: "og:type", content: "profile" },
+      { property: "og:url", content: `https://workchain.website/profile/${params.address}` },
+      { property: "og:image", content: "https://workchain.website/workchain-og-image.png" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:site", content: "@wrkchain" },
+      { name: "twitter:creator", content: "@wrkchain" },
+      { name: "twitter:title", content: `Web3 Professional Profile — ${shortAddress(params.address)} | WorkChain` },
+      { name: "twitter:description", content: "On-chain freelance reputation, verified portfolio items, and client ratings on WorkChain." },
+      { name: "twitter:image", content: "https://workchain.website/workchain-og-image.png" },
     ],
+    links: [{ rel: "canonical", href: `https://workchain.website/profile/${params.address}` }],
   }),
   component: ProfilePage,
 });

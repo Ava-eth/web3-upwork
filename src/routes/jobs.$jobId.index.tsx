@@ -26,6 +26,23 @@ import { getUserAbstractStakingStatus } from "@/lib/staking-perks";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/jobs/$jobId/")({
+  head: ({ params }) => ({
+    meta: [
+      { title: `Job Opportunity #${params.jobId.slice(0, 8)} | WorkChain Escrow` },
+      { name: "description", content: "View verified job listing, project milestone budget in USDC, and apply with on-chain reputation on WorkChain." },
+      { property: "og:title", content: `Web3 Job Listing #${params.jobId.slice(0, 8)} | WorkChain` },
+      { property: "og:description", content: "Apply to verified crypto and blockchain projects with 0% platform fee and guaranteed smart escrow payouts." },
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: `https://workchain.website/jobs/${params.jobId}` },
+      { property: "og:image", content: "https://workchain.website/workchain-og-image.png" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:site", content: "@wrkchain" },
+      { name: "twitter:title", content: `Web3 Job Listing #${params.jobId.slice(0, 8)} | WorkChain` },
+      { name: "twitter:description", content: "Apply to verified crypto and blockchain projects with 0% platform fee and guaranteed smart escrow payouts." },
+      { name: "twitter:image", content: "https://workchain.website/workchain-og-image.png" },
+    ],
+    links: [{ rel: "canonical", href: `https://workchain.website/jobs/${params.jobId}` }],
+  }),
   component: JobDetailPage,
   errorComponent: ({ error, reset }: { error: Error; reset: () => void }) => {
     const router = useRouter();
