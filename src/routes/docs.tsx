@@ -5,12 +5,13 @@ import {
   Search, ExternalLink, Copy, Check, ChevronRight, BookOpen,
   Terminal, ArrowRight, Code2, AlertTriangle, ShieldCheck, Zap, Sparkles,
   DollarSign, Clock, Users, Globe, CheckCircle2, MessageSquare, Briefcase, FileText,
-  Server, Database, Scale, Plus, RefreshCw, Cpu
+  Server, Database, Scale, Plus, RefreshCw, Cpu, Bot
 } from "lucide-react";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { toast } from "sonner";
 import { L2, addChainToWallet } from "@/lib/l2-chain";
 import { FAUCET_ADDRESS } from "@/lib/faucet";
+import { SupportAgentChat } from "@/components/support-agent-chat";
 
 export const Route = createFileRoute("/docs")({
   head: () => ({
@@ -56,6 +57,7 @@ function GitBookDocsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [addingChain, setAddingChain] = useState(false);
+  const [showAiChat, setShowAiChat] = useState(false);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -129,394 +131,90 @@ function GitBookDocsPage() {
               </p>
             </div>
           </div>
-
-          <h3 className="text-base font-bold text-foreground pt-4">Comparison: WorkChain vs. Legacy Web2 Freelance Sites</h3>
-          <div className="overflow-x-auto rounded-2xl border border-border">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead className="bg-muted/60 text-foreground font-bold">
-                <tr>
-                  <th className="p-3 border-b border-border">Feature</th>
-                  <th className="p-3 border-b border-border text-primary font-bold">WorkChain</th>
-                  <th className="p-3 border-b border-border text-muted-foreground">Upwork / Fiverr</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                <tr>
-                  <td className="p-3 font-semibold text-foreground">Freelancer Fee</td>
-                  <td className="p-3 text-emerald-600 font-bold">0% (Keep everything)</td>
-                  <td className="p-3 text-destructive">10% - 20% commission</td>
-                </tr>
-                <tr>
-                  <td className="p-3 font-semibold text-foreground">Payout Delay</td>
-                  <td className="p-3 text-emerald-600 font-bold">Instant (Sub-second)</td>
-                  <td className="p-3 text-destructive">5 to 14 days holding period</td>
-                </tr>
-                <tr>
-                  <td className="p-3 font-semibold text-foreground">Payment Protection</td>
-                  <td className="p-3 text-foreground font-semibold">On-Chain Smart Escrow</td>
-                  <td className="p-3 text-muted-foreground">Centralized company discretion</td>
-                </tr>
-                <tr>
-                  <td className="p-3 font-semibold text-foreground">Account Ownership</td>
-                  <td className="p-3 text-foreground font-semibold">Sovereign Wallet &amp; .work Name</td>
-                  <td className="p-3 text-destructive">Can be banned or frozen arbitrarily</td>
-                </tr>
-                <tr>
-                  <td className="p-3 font-semibold text-foreground">Payment Methods</td>
-                  <td className="p-3 text-foreground font-semibold">USDC, WORK Token, Visa, Mastercard, Apple Pay</td>
-                  <td className="p-3 text-muted-foreground">Bank wire, PayPal only</td>
-                </tr>
-              </tbody>
-            </table>
+        </div>
+      ),
+    },
+    {
+      id: "escrow",
+      category: "2. Protocol Mechanics",
+      title: "Smart Contract Escrow",
+      badge: "Core Vault",
+      description: "How WorkChain's non-custodial smart escrow vault secures payments and guarantees automated settlement without third-party delay.",
+      content: (
+        <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
+          <p>
+            WorkChain's <code className="font-mono text-foreground font-bold">WorkEscrowVault</code> (deployed at <code className="font-mono text-xs text-primary">0xC491d958332037BB792400c10A0CD5EDAAe18062</code>) eliminates payment disputes by locking agreed milestone funds before work starts.
+          </p>
+          <div className="rounded-2xl border border-border bg-muted/40 p-5 space-y-3">
+            <h4 className="font-bold text-foreground text-sm flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-emerald-500" /> Key Escrow Guarantees:
+            </h4>
+            <ul className="list-disc pl-5 space-y-1.5 text-xs">
+              <li><strong>Non-Custodial:</strong> Neither WorkChain nor any third party holds custody of user funds.</li>
+              <li><strong>Multi-Milestone Tracking:</strong> Projects can be broken into structured deliverable stages with independent budget releases.</li>
+              <li><strong>Instant Automated Release:</strong> When the client approves, funds transfer immediately to the freelancer's wallet.</li>
+              <li><strong>Single-Tier Human Dispute Resolution:</strong> If an appeal is opened, an authorized human admin joins the private chat to inspect proofs and arbitrate.</li>
+            </ul>
           </div>
         </div>
       ),
     },
     {
-      id: "how-it-works",
-      category: "1. Getting Started",
-      title: "How WorkChain Works (Simple 4-Step Guide)",
-      badge: "Core Workflow",
-      description: "A clear breakdown of how clients hire and how freelancers get paid safely on the platform.",
+      id: "staking-rules",
+      category: "2. Protocol Mechanics",
+      title: "Anonymous Staking & Security (200k WORK)",
+      badge: "Security",
+      description: "How anonymous ghost accounts stake 200,000 WORK to secure marketplace integrity without mandatory KYC.",
       content: (
         <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
-          <div className="space-y-4">
-            <div className="p-5 rounded-2xl border border-border bg-card/60 flex items-start gap-4">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground font-bold text-sm">
-                1
-              </div>
-              <div className="space-y-1">
-                <h4 className="font-bold text-foreground text-sm">Post or Browse Jobs</h4>
-                <p className="text-xs text-muted-foreground">
-                  Clients post bounties and projects in USD or crypto. Freelancers submit tailored proposals with their portfolio and turnaround estimates.
-                </p>
-              </div>
+          <p>
+            WorkChain respects decentralization and pseudonymity. To prevent sybil spam and fraud without forcing identity dox, anonymous users participate through the <code className="font-mono text-foreground font-bold">AnonymousStakingVault</code> (<code className="font-mono text-xs text-primary">0x398CDECB42fF83F4ff9C466f50Ce9bD5ecF8F27B</code>).
+          </p>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div className="p-4 rounded-2xl border border-border bg-card/60 space-y-2">
+              <h4 className="font-bold text-foreground text-sm">KYC-Verified Members</h4>
+              <ul className="text-xs space-y-1 list-disc pl-4">
+                <li>0.00% platform commission fee</li>
+                <li>No security bond requirement</li>
+                <li>Instant verified trust badge</li>
+              </ul>
             </div>
-
-            <div className="p-5 rounded-2xl border border-border bg-card/60 flex items-start gap-4">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground font-bold text-sm">
-                2
-              </div>
-              <div className="space-y-1">
-                <h4 className="font-bold text-foreground text-sm">Escrow Deposit Funded Upfront</h4>
-                <p className="text-xs text-muted-foreground">
-                  When a client hires, the agreed funds are deposited into an on-chain smart escrow contract. The freelancer knows 100% that payment is locked and ready.
-                </p>
-              </div>
+            <div className="p-4 rounded-2xl border border-border bg-card/60 space-y-2">
+              <h4 className="font-bold text-foreground text-sm">Anonymous Ghost Accounts</h4>
+              <ul className="text-xs space-y-1 list-disc pl-4">
+                <li>Requires 200,000 WORK stake</li>
+                <li>7.00% platform commission fee</li>
+                <li>Stake slashed if proven malicious in arbitration</li>
+              </ul>
             </div>
-
-            <div className="p-5 rounded-2xl border border-border bg-card/60 flex items-start gap-4">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground font-bold text-sm">
-                3
-              </div>
-              <div className="space-y-1">
-                <h4 className="font-bold text-foreground text-sm">Work &amp; Milestone Deliveries</h4>
-                <p className="text-xs text-muted-foreground">
-                  Communicate in the encrypted workspace room, submit deliverables, and track milestones in real time.
-                </p>
-              </div>
-            </div>
-
-            <div className="p-5 rounded-2xl border border-border bg-card/60 flex items-start gap-4">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground font-bold text-sm">
-                4
-              </div>
-              <div className="space-y-1">
-                <h4 className="font-bold text-foreground text-sm">Approve &amp; Instant Release</h4>
-                <p className="text-xs text-muted-foreground">
-                  Upon completion, the client approves the milestone and funds transfer directly into the freelancer's wallet instantly with zero commission deductions.
-                </p>
-              </div>
-            </div>
+          </div>
+        </div>
+      ),
+    },
+    {
+      id: "errands-specs",
+      category: "2. Protocol Mechanics",
+      title: "Errands & Cryptographic Video Proofs",
+      badge: "Real-World Tasks",
+      description: "Geolocation boundaries, SHA-256 local encrypted video hashing, and 24-hour auto-release timers.",
+      content: (
+        <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
+          <p>
+            WorkChain expands beyond digital software gigs to local real-world errands (hardware deliveries, mystery shopping, document signing, inspection):
+          </p>
+          <div className="rounded-2xl border border-border bg-muted/40 p-5 space-y-3">
+            <ul className="list-disc pl-5 space-y-2 text-xs">
+              <li><strong>500-Meter Proximity Gate:</strong> Haversine calculations ensure runners are on-site before initiating delivery proofs.</li>
+              <li><strong>SHA-256 Video Hashing:</strong> Videos recorded in-browser are cryptographically hashed using Web Crypto SHA-256 and stored locally in IndexedDB.</li>
+              <li><strong>24-Hour Timeout Auto-Release:</strong> If proof is submitted and the client remains unresponsive for 24 hours, the smart escrow automatically releases funds to the runner.</li>
+            </ul>
           </div>
         </div>
       ),
     },
     {
       id: "network-architecture",
-      category: "2. Network Architecture",
-      title: "Network Architecture & Layer Stack",
-      badge: "L2 OP Stack",
-      description: "Comprehensive technical specifications of the WorkChain Layer 2 OP Stack rollup, multi-chain settlement rails, and cross-chain messaging architecture.",
-      content: (
-        <div className="space-y-8 text-sm text-muted-foreground leading-relaxed">
-          <div>
-            <h3 className="font-display font-bold text-lg text-foreground mb-3">Modular 4-Layer Rollup Stack</h3>
-            <p className="text-xs text-muted-foreground leading-relaxed mb-6">
-              WorkChain is built as a custom-gas-token (CGT) Layer 2 rollup powered by the OP Stack. The network separates execution, identity, and escrow logic from external settlement liquidity.
-            </p>
-            
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div className="rounded-2xl border border-border bg-card/70 p-5 space-y-3">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                    <Server className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-foreground text-sm">WorkChain L2 (OP Stack)</h4>
-                    <span className="text-[10px] font-mono text-primary font-bold">Execution &amp; State</span>
-                  </div>
-                </div>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  High-throughput, low-latency execution environment for identity, reputation, job postings, escrow coordination, and dispute resolution. Native gas token: <strong>WORK</strong>.
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-border bg-card/70 p-5 space-y-3">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600">
-                    <Database className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-foreground text-sm">Multi-Chain Settlement</h4>
-                    <span className="text-[10px] font-mono text-emerald-600 font-bold">Liquidity Rails</span>
-                  </div>
-                </div>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Ethereum, Base, BNB Chain, Avalanche, Polygon, and Solana. Escrow contracts are deployed natively on each chain — funds never leave the chain they were deposited on.
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-border bg-card/70 p-5 space-y-3">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600">
-                    <Globe className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-foreground text-sm">Cross-Chain Messaging</h4>
-                    <span className="text-[10px] font-mono text-blue-600 font-bold">Interoperability</span>
-                  </div>
-                </div>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  WorkChain coordinates external settlement escrows via Chainlink CCIP, LayerZero, and Wormhole, instructing funds release upon milestone verification.
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-border bg-card/70 p-5 space-y-3">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-500/10 text-purple-600">
-                    <Shield className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-foreground text-sm">Ethereum L1 Settlement</h4>
-                    <span className="text-[10px] font-mono text-purple-600 font-bold">Security &amp; Finality</span>
-                  </div>
-                </div>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  WorkChain batches and posts state roots to Ethereum (Sepolia for testnet, Mainnet for production), inheriting Ethereum's robust decentralization and security guarantees.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <h3 className="font-display font-bold text-lg text-foreground mb-3">Core Architectural Decisions</h3>
-            <div className="space-y-3">
-              {[
-                {
-                  title: "Chain-Neutral Settlement",
-                  desc: "Workers and clients never need to acquire WORK or bridge funds to receive payment. They transact in their preferred stablecoins (USDC, USDT) on their native chain."
-                },
-                {
-                  title: "Native WORK Gas Metering",
-                  desc: "Every L2 state change is metered natively in WORK. The platform operates a relayer subsidy pool to sponsor gasless onboarding for Web2 users."
-                },
-                {
-                  title: "Portable, Sovereign WNS Identity",
-                  desc: "Identity and reputation records are anchored to .work sovereign name contracts, allowing professionals to own their verifiable review history permanently."
-                },
-                {
-                  title: "Zero Native Platform Cut",
-                  desc: "0% protocol commission on WorkChain native settlement. Transparent, disclosed fee percentages for external bridge liquidity."
-                },
-                {
-                  title: "Staking-Redistributed Application Bonds",
-                  desc: "Anti-spam application bonds are non-refundable to prevent proposal bots, but 50% of bond revenue is distributed back to WORK staking pool participants."
-                }
-              ].map((item, idx) => (
-                <div key={idx} className="p-4 rounded-2xl border border-border bg-muted/30 flex items-start gap-3">
-                  <Scale className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-                  <div>
-                    <h4 className="font-bold text-foreground text-xs">{item.title}</h4>
-                    <p className="text-xs text-muted-foreground mt-0.5">{item.desc}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <h3 className="font-display font-bold text-lg text-foreground mb-3">Escrow State Machine</h3>
-            <p className="text-xs text-muted-foreground mb-4">
-              All jobs and milestones transition through deterministic smart contract states with cryptographic attestation proofs:
-            </p>
-            <div className="overflow-x-auto rounded-2xl border border-border">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead className="bg-muted/60 text-foreground font-bold">
-                  <tr>
-                    <th className="p-3 border-b border-border">State</th>
-                    <th className="p-3 border-b border-border">Trigger Event</th>
-                    <th className="p-3 border-b border-border">Next Transition</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border font-mono text-[11px]">
-                  <tr>
-                    <td className="p-3 font-bold text-foreground">Created</td>
-                    <td className="p-3 text-muted-foreground">Client posts job / milestone specifications</td>
-                    <td className="p-3 text-primary">Funded</td>
-                  </tr>
-                  <tr>
-                    <td className="p-3 font-bold text-foreground">Funded</td>
-                    <td className="p-3 text-muted-foreground">Client locks funds in on-chain vault</td>
-                    <td className="p-3 text-primary">Open for applications</td>
-                  </tr>
-                  <tr>
-                    <td className="p-3 font-bold text-foreground">Applied</td>
-                    <td className="p-3 text-muted-foreground">Freelancer stakes bond and submits bid</td>
-                    <td className="p-3 text-primary">Awaiting selection</td>
-                  </tr>
-                  <tr>
-                    <td className="p-3 font-bold text-foreground">In Progress</td>
-                    <td className="p-3 text-muted-foreground">Client hires and authorizes work start</td>
-                    <td className="p-3 text-primary">Submitted / Cancelled</td>
-                  </tr>
-                  <tr>
-                    <td className="p-3 font-bold text-foreground">Submitted</td>
-                    <td className="p-3 text-muted-foreground">Freelancer signs work-complete attestation</td>
-                    <td className="p-3 text-primary">Approved / Rejected / Timed Out</td>
-                  </tr>
-                  <tr>
-                    <td className="p-3 font-bold text-emerald-600">Approved</td>
-                    <td className="p-3 text-muted-foreground">Client approves deliverable</td>
-                    <td className="p-3 text-emerald-600 font-bold">Released (Instant Payout)</td>
-                  </tr>
-                  <tr>
-                    <td className="p-3 font-bold text-amber-600">Appeal Opened</td>
-                    <td className="p-3 text-muted-foreground">Deliverable dispute or non-response timeout</td>
-                    <td className="p-3 text-amber-600">Reviewer Quorum Decision</td>
-                  </tr>
-                  <tr>
-                    <td className="p-3 font-bold text-foreground">Resolved</td>
-                    <td className="p-3 text-muted-foreground">Decentralized arbitration consensus reached</td>
-                    <td className="p-3 text-foreground">Released or Refunded</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      ),
-    },
-    {
-      id: "wallets-and-payments",
-      category: "1. Getting Started",
-      title: "Wallets & Multi-Chain Payments",
-      badge: "Payments",
-      description: "How to connect with MetaMask, Coinbase Wallet, WalletConnect, or pay directly with standard Credit/Debit cards.",
-      content: (
-        <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
-          <p>
-            WorkChain makes blockchain seamless. You don't need complicated crypto knowledge to start getting paid or posting jobs.
-          </p>
-
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div className="p-5 rounded-2xl border border-border bg-card/60 space-y-2">
-              <h4 className="font-bold text-foreground text-sm flex items-center gap-2">
-                <Globe className="h-4 w-4 text-primary" /> Supported Crypto Wallets
-              </h4>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Connect seamlessly with MetaMask, Coinbase Wallet, Phantom, Rainbow, Rabby, or any WalletConnect v2 mobile wallet app.
-              </p>
-            </div>
-
-            <div className="p-5 rounded-2xl border border-border bg-card/60 space-y-2">
-              <h4 className="font-bold text-foreground text-sm flex items-center gap-2">
-                <DollarSign className="h-4 w-4 text-emerald-600" /> Fiat Onramp (Cards &amp; Apple Pay)
-              </h4>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Clients can fund escrow contracts using Visa, Mastercard, Google Pay, or Apple Pay. Funds are converted into stable value on-chain automatically.
-              </p>
-            </div>
-          </div>
-        </div>
-      ),
-    },
-    {
-      id: "human-kyc",
-      category: "1. Getting Started",
-      title: "WorkChain Human ID Verification",
-      badge: "Trust & Safety",
-      description: "Sovereign sybil-resistance and bot protection ensuring real professionals and verified clients.",
-      content: (
-        <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
-          <p>
-            To prevent proposal spam and ensure complete marketplace safety, WorkChain supports decentralized ID verification.
-          </p>
-
-          <div className="p-5 rounded-2xl border border-border bg-card/60 space-y-3">
-            <h4 className="font-bold text-foreground text-sm flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-emerald-600" /> Verified Human Badge
-            </h4>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Complete a quick 60-second face liveness check. A zero-knowledge cryptographic credential is bound to your address. No sensitive government documents or personal data are stored publicly.
-            </p>
-          </div>
-        </div>
-      ),
-    },
-    {
-      id: "pro-membership",
-      category: "1. Getting Started",
-      title: "WorkChain Pro & WNS Sovereign Usernames",
-      badge: "Identity",
-      description: "Claim your .work web3 username and unlock zero platform fee boosts.",
-      content: (
-        <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
-          <p>
-            Say goodbye to clunky 42-character wallet addresses like <code className="text-xs font-mono bg-muted px-1.5 py-0.5 rounded">0x8Df0...5B432</code>. With <strong>WorkChain Name Service (WNS)</strong>, you can own a permanent human-readable identity like <code className="text-xs font-mono bg-primary/10 text-primary font-bold px-1.5 py-0.5 rounded">alex.work</code>.
-          </p>
-
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div className="p-5 rounded-2xl border border-border bg-card/60 space-y-2">
-              <h4 className="font-bold text-foreground text-sm">Permanent Sovereign Identity</h4>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Your <code className="text-xs font-mono text-primary">.work</code> name functions as your profile URL, payment address, and cross-chain portfolio anchor.
-              </p>
-            </div>
-
-            <div className="p-5 rounded-2xl border border-border bg-card/60 space-y-2">
-              <h4 className="font-bold text-foreground text-sm">Pro Status &amp; Highlighted Bids</h4>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Pro members receive top placement on job applications, early access to premium bounties, and specialized profile customization tools.
-              </p>
-            </div>
-          </div>
-        </div>
-      ),
-    },
-    {
-      id: "errands",
-      category: "1. Getting Started",
-      title: "Real-World Errands & Physical Tasks",
-      badge: "Local Gigs",
-      description: "Post and fulfill physical, on-the-ground tasks with location-based verification and instant escrow payment release.",
-      content: (
-        <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
-          <p>
-            WorkChain isn't just for digital software and design work. With our <strong>Physical Errands Engine</strong>, clients can post on-the-ground tasks (deliveries, item inspections, local photography, hardware pickups).
-          </p>
-          <div className="p-5 rounded-2xl border border-border bg-card/60 space-y-2">
-            <h4 className="font-bold text-foreground text-sm">Location-Verified Deliveries</h4>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Errand runners complete tasks, upload timestamped photo proofs, and receive instant on-chain release once confirmed.
-            </p>
-          </div>
-        </div>
-      ),
-    },
-    {
-      id: "developer-specs",
-      category: "2. Network Architecture",
+      category: "3. Layer 2 Rollup",
       title: "Network Parameters & RPC Endpoints",
       badge: "Chain Specs",
       description: "Complete network configuration parameters, JSON-RPC endpoints, Chain ID, Faucet address, and canonical contract registry.",
@@ -592,32 +290,42 @@ function GitBookDocsPage() {
           <div className="space-y-2 text-xs font-mono">
             <div className="p-3 rounded-xl border border-border bg-card/60 flex items-center justify-between">
               <div>
-                <span className="font-bold text-foreground block">Official Testnet Faucet</span>
+                <span className="font-bold text-foreground block">AnonymousStakingVault (200k WORK Tier)</span>
+                <span className="text-muted-foreground text-[11px]">0x398CDECB42fF83F4ff9C466f50Ce9bD5ecF8F27B</span>
+              </div>
+              <a href="https://explorer.workchain.website/address/0x398CDECB42fF83F4ff9C466f50Ce9bD5ecF8F27B" target="_blank" rel="noopener noreferrer" className="p-1.5 rounded hover:bg-muted text-primary">
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </div>
+
+            <div className="p-3 rounded-xl border border-border bg-card/60 flex items-center justify-between">
+              <div>
+                <span className="font-bold text-foreground block">WorkEscrowVault (Multi-Milestone Escrow)</span>
+                <span className="text-muted-foreground text-[11px]">0xC491d958332037BB792400c10A0CD5EDAAe18062</span>
+              </div>
+              <a href="https://explorer.workchain.website/address/0xC491d958332037BB792400c10A0CD5EDAAe18062" target="_blank" rel="noopener noreferrer" className="p-1.5 rounded hover:bg-muted text-primary">
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </div>
+
+            <div className="p-3 rounded-xl border border-border bg-card/60 flex items-center justify-between">
+              <div>
+                <span className="font-bold text-foreground block">WorkNameService (.work Domains)</span>
+                <span className="text-muted-foreground text-[11px]">0x7FB890779965F0131c31691060010A92492EC918</span>
+              </div>
+              <a href="https://explorer.workchain.website/address/0x7FB890779965F0131c31691060010A92492EC918" target="_blank" rel="noopener noreferrer" className="p-1.5 rounded hover:bg-muted text-primary">
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </div>
+
+            <div className="p-3 rounded-xl border border-border bg-card/60 flex items-center justify-between">
+              <div>
+                <span className="font-bold text-foreground block">WorkchainFaucet (Gasless 24h Drip)</span>
                 <span className="text-muted-foreground text-[11px]">{FAUCET_ADDRESS}</span>
               </div>
-              <button onClick={() => copyCode(FAUCET_ADDRESS, "faucet")} className="p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground">
-                {copiedKey === "faucet" ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
-              </button>
-            </div>
-
-            <div className="p-3 rounded-xl border border-border bg-card/60 flex items-center justify-between">
-              <div>
-                <span className="font-bold text-foreground block">Protocol Treasury Vault</span>
-                <span className="text-muted-foreground text-[11px]">0x8Df0934c360A534f720f9A1dbE2Cae780c05B432</span>
-              </div>
-              <button onClick={() => copyCode("0x8Df0934c360A534f720f9A1dbE2Cae780c05B432", "treasury")} className="p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground">
-                {copiedKey === "treasury" ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
-              </button>
-            </div>
-
-            <div className="p-3 rounded-xl border border-border bg-card/60 flex items-center justify-between">
-              <div>
-                <span className="font-bold text-foreground block">WNS Sovereign Name Registry</span>
-                <span className="text-muted-foreground text-[11px]">0xC928e0e89F1267A5Bd7BF900536884441D4B8E30</span>
-              </div>
-              <button onClick={() => copyCode("0xC928e0e89F1267A5Bd7BF900536884441D4B8E30", "wns")} className="p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground">
-                {copiedKey === "wns" ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
-              </button>
+              <a href={`https://explorer.workchain.website/address/${FAUCET_ADDRESS}`} target="_blank" rel="noopener noreferrer" className="p-1.5 rounded hover:bg-muted text-primary">
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
             </div>
           </div>
         </div>
@@ -636,10 +344,10 @@ function GitBookDocsPage() {
 
   return (
     <ResponsiveLayout>
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-6 sm:py-10">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-6 sm:py-10 space-y-6">
         
         {/* Top Header Bar */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border pb-6 mb-8">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border pb-6">
           <div>
             <h1 className="mt-2 font-display font-black text-3xl sm:text-4xl tracking-tight text-foreground">
               Documentation &amp; Network Specs
@@ -649,17 +357,35 @@ function GitBookDocsPage() {
             </p>
           </div>
 
-          <div className="relative w-full md:w-72">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search guides, escrow, RPC..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-card border border-border text-xs focus:outline-none focus:ring-1 focus:ring-primary shadow-xs"
-            />
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setShowAiChat((prev) => !prev)}
+              className="inline-flex items-center gap-2 rounded-xl bg-foreground text-background px-4 py-2 text-xs font-bold shadow-sm hover:opacity-90 transition whitespace-nowrap"
+            >
+              <Bot className="h-4 w-4" />
+              <span>{showAiChat ? "Hide 24/7 AI Agent" : "Ask 24/7 AI Support"}</span>
+            </button>
+
+            <div className="relative w-full md:w-64">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search guides, escrow, RPC..."
+                className="w-full pl-9 pr-3 py-2 rounded-xl bg-card border border-border text-xs focus:outline-none focus:ring-1 focus:ring-primary shadow-xs"
+              />
+            </div>
           </div>
         </div>
+
+        {/* Embedded 24/7 AI Support Assistant (Collapsible / Expandable) */}
+        {showAiChat && (
+          <div className="mb-8 animate-in fade-in slide-in-from-top-4 duration-200">
+            <SupportAgentChat embedded={true} onClose={() => setShowAiChat(false)} />
+          </div>
+        )}
 
         {/* Documentation Layout Grid */}
         <div className="grid lg:grid-cols-[300px_1fr] gap-8 items-start">
@@ -695,17 +421,18 @@ function GitBookDocsPage() {
             </nav>
 
             <div className="pt-4 border-t border-border space-y-2">
-              <div className="text-[11px] font-bold text-foreground">Need quick help?</div>
+              <div className="text-[11px] font-bold text-foreground">24/7 Instant AI Agent</div>
               <p className="text-[11px] text-muted-foreground leading-relaxed">
-                Have questions about a contract or escrow deposit?
+                Have questions about contracts, escrow, or staking?
               </p>
-              <Link
-                to="/dashboard/inbox"
-                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-muted border border-border text-xs font-bold text-foreground hover:bg-muted/80 transition"
+              <button
+                type="button"
+                onClick={() => setShowAiChat(true)}
+                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:opacity-90 transition shadow-xs"
               >
-                <MessageSquare className="h-3.5 w-3.5 text-primary" />
-                <span>Open Support Room</span>
-              </Link>
+                <Bot className="h-3.5 w-3.5" />
+                <span>Launch AI Support Chat</span>
+              </button>
             </div>
           </aside>
 
