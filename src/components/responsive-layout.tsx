@@ -9,7 +9,6 @@ import logoAsset from "@/assets/workchain-logo.png.asset.json";
 import { AccountTypeGate } from "./account-type-gate";
 import { HostLink } from "./host-link";
 import { isRootHost } from "@/lib/app-host";
-import { SupportAgentWidget } from "./support-agent-widget";
 
 interface ResponsiveLayoutProps {
   children: ReactNode;
@@ -136,9 +135,6 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
 
       {/* Main Content */}
       <main className="flex-1">{children}</main>
-
-      {/* Sitewide 24/7 AI Support Agent Floating Widget */}
-      <SupportAgentWidget />
 
       {/* Footer */}
       <footer className="border-t border-border bg-muted/30 pb-16 sm:pb-0">

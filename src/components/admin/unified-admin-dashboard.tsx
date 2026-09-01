@@ -35,6 +35,8 @@ import {
   Layers,
   BadgeCheck,
   ExternalLink,
+  Bot,
+  Sparkles,
 } from "lucide-react";
 import { useAdminList, BOOTSTRAP_ADMIN_WALLETS, ADMIN_MASTER_SECRET, addLocalAdmin, isAdminAddress } from "@/lib/admin-config";
 import { Key, Unlock } from "lucide-react";
@@ -58,6 +60,7 @@ import { Button } from "@/components/ui/button";
 import { UserConnectButton } from "@/components/wallet-error-modal";
 import { toast } from "sonner";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
+import { SupportAgentChat } from "@/components/support-agent-chat";
 
 
 interface DashboardStats {
@@ -71,7 +74,7 @@ interface DashboardStats {
   completedJobs: number;
 }
 
-type TabKey = "overview" | "dc" | "treasury" | "chainhub" | "wns" | "faucet" | "staking" | "chain" | "marketplace" | "appeals" | "users" | "infrastructure" | "alerts" | "admins" | "bonds" | "referrals" | "kyc";
+type TabKey = "overview" | "dc" | "treasury" | "chainhub" | "wns" | "faucet" | "staking" | "chain" | "marketplace" | "appeals" | "users" | "infrastructure" | "alerts" | "admins" | "bonds" | "referrals" | "kyc" | "ai_lab";
 
 export function UnifiedAdminDashboard() {
   const { address, chainId } = useAccount();
@@ -267,6 +270,7 @@ export function UnifiedAdminDashboard() {
     { key: "users", label: "Users", icon: <Users className="h-4 w-4" /> },
     { key: "referrals", label: "Referral Engine", icon: <Share2 className="h-4 w-4 text-primary" /> },
     { key: "kyc", label: "Human KYC ($1.00)", icon: <BadgeCheck className="h-4 w-4 text-emerald-500" /> },
+    { key: "ai_lab", label: "AI Support Lab", icon: <Bot className="h-4 w-4 text-primary" /> },
   ];
 
   if (loading) {
@@ -339,6 +343,7 @@ export function UnifiedAdminDashboard() {
         {activeTab === "users" && <UsersTab stats={stats} />}
         {activeTab === "referrals" && <AdminReferralsManagerTab />}
         {activeTab === "kyc" && <HumanKycAdminTab />}
+        {activeTab === "ai_lab" && <AdminAiSupportLabTab />}
       </div>
     </div>
   );
@@ -4549,3 +4554,63 @@ function AdminReferralsManagerTab() {
     </div>
   );
 }
+
+// ==================== AI SUPPORT LAB TAB ====================
+function AdminAiSupportLabTab() {
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-3xl bg-card border border-border shadow-xs">
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <h2 className="font-display font-bold text-xl text-foreground">AI Protocol Support Testing Lab</h2>
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono bg-primary/10 text-primary border border-primary/20 uppercase">
+              ADMIN PRIVATE STAGING
+            </span>
+          </div>
+          <p className="text-xs text-muted-foreground max-w-2xl leading-relaxed">
+            Test the AI Protocol Support Agent's responses, reasoning, contract links, and prompt triggers before public release.
+          </p>
+        </div>
+      </div>
+
+      <div className="grid lg:grid-cols-[1fr_360px] gap-6 items-start">
+        {/* Interactive Chat Test Container */}
+        <div>
+          <SupportAgentChat embedded={true} />
+        </div>
+
+        {/* Admin Intelligence & Prompt Inspector */}
+        <div className="space-y-4">
+          <div className="p-5 rounded-3xl bg-card border border-border space-y-3 shadow-xs">
+            <div className="flex items-center gap-2 text-foreground font-bold text-sm">
+              <Bot className="h-4 w-4 text-primary" />
+              <span>Knowledge Base Specs</span>
+            </div>
+            <ul className="text-xs text-muted-foreground space-y-2 list-disc pl-4 leading-relaxed">
+              <li><strong>Chain ID:</strong> 1114 (WorkChain Testnet)</li>
+              <li><strong>Gas Token:</strong> WORK (18 decimals)</li>
+              <li><strong>RPC:</strong> <code className="font-mono text-[10px] text-foreground">https://rpc.workchain.website</code></li>
+              <li><strong>Contracts Preloaded:</strong> WorkEscrowVault, AnonymousStakingVault, WorkNameService, WorkchainFaucet.</li>
+              <li><strong>Privacy Rules:</strong> 200,000 WORK Anonymous Ghost staking tier & dispute slashing.</li>
+            </ul>
+          </div>
+
+          <div className="p-5 rounded-3xl bg-muted/40 border border-border space-y-2 text-xs">
+            <span className="font-bold text-foreground block">How to Test:</span>
+            <p className="text-muted-foreground leading-relaxed">
+              Type test questions like:
+            </p>
+            <div className="space-y-1 text-[11px] font-mono text-primary">
+              <p>• "how are you built?"</p>
+              <p>• "how does escrow work?"</p>
+              <p>• "what are the contract addresses?"</p>
+              <p>• "what is anonymous staking?"</p>
+              <p>• "how do video proofs work?"</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
