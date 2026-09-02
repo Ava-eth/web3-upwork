@@ -7,29 +7,31 @@ export interface IconProps extends React.SVGProps<SVGSVGElement> {
 
 /**
  * 1. Official WorkChain "W" Brand Logo (Vector SVG)
- * The iconic sovereign 'W' mark used on Explorer and Token listings.
+ * Exact geometry: The iconic 'W' with middle dot and ascending growth arrow (↗).
  */
 export function WorkLogoIcon({ size = 24, className = "", ...props }: IconProps) {
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 32 32"
-      fill="none"
+      viewBox="0 0 100 100"
+      fill="currentColor"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
       {...props}
     >
-      <circle cx="16" cy="16" r="15" fill="currentColor" fillOpacity={0.12} stroke="currentColor" strokeWidth={1.75} />
-      {/* Bold Geometric WorkChain 'W' */}
+      {/* Left thick stem & Middle valley & peak */}
       <path
-        d="M8.5 10L11.75 22L16 13.5L20.25 22L23.5 10"
-        stroke="currentColor"
-        strokeWidth={2.5}
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        d="M14 34H26L36.5 68.5L47.5 34H55.5L67 71L80 32H92L73 80H61L50.5 45L40 80H28L14 34Z"
+        fill="currentColor"
       />
-      <circle cx="16" cy="13.5" r="1.5" fill="currentColor" />
+      {/* Ascending Arrow Tip */}
+      <path
+        d="M72 20L93 18L91 39L84 32L77 40L70 33L77 25L72 20Z"
+        fill="currentColor"
+      />
+      {/* Floating Orbital Dot */}
+      <circle cx="59" cy="37" r="5" fill="currentColor" />
     </svg>
   );
 }
@@ -43,7 +45,7 @@ export function WorkLogoImage({ size = 24, className = "" }: { size?: number | s
     <img
       src="/workchain-icon.png"
       alt="WorkChain W"
-      className={`inline-block object-contain rounded-full shrink-0 ${className}`}
+      className={`inline-block object-contain shrink-0 ${className}`}
       style={{ width: pixelSize, height: pixelSize }}
     />
   );
