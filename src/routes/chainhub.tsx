@@ -1,4 +1,4 @@
-import { recordReferral, getReferralStats, claimReferralRewards, type ReferralStats } from "@/lib/referrals";
+import { recordReferral, getReferralStats, claimReferralRewards, stashReferralCode, getStashedReferralCode } from "@/lib/referrals";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useMemo, useEffect } from "react";
@@ -48,15 +48,13 @@ type ViewMode = "list" | "grid";
 function ChainHubQuestPage() {
   const { address } = useAccount();
 
-  // Capture ?ref= url query parameter
+  // Capture ?ref= (stash it until a wallet connects, then record server-side)
   useEffect(() => {
-    if (typeof window !== "undefined" && address) {
-      const params = new URLSearchParams(window.location.search);
-      const refParam = params.get("ref");
-      if (refParam) {
-        recordReferral(address, refParam);
-      }
-    }
+    if (typeof window === "undefined") return;
+    const refParam = new URLSearchParams(window.location.search).get("ref");
+    if (refParam) stashReferralCode(refParam);
+    const code = refParam || getStashedReferralCode();
+    if (address && code) void recordReferral(address, code);
   }, [address]);
   const [activeTab, setActiveTab] = useState<MainTab>("my_quests");
   const [viewMode, setViewMode] = useState<ViewMode>("list");
@@ -686,7 +684,7 @@ function ChainHubReferralsTab({ address, wnsName }: { address?: string; wnsName?
                 </span>
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                Invite builders, clients, and freelancers. Earn <strong>50 WORK</strong> for every qualified user who joins and sets up their sovereign identity.
+                Invite builders, clients, and freelancers. Earn <strong>{stats?.rewardPerReferral ?? 50} WORK</strong> for every referee who proves their identity by registering a <strong>.work</strong> name. Unverified sign-ups earn nothing.
               </p>
             </div>
           </div>
@@ -754,7 +752,7 @@ function ChainHubReferralsTab({ address, wnsName }: { address?: string; wnsName?
               <CheckCircle2 className="h-4 w-4 text-emerald-500" />
               <span>{stats?.qualifiedCount ?? 0}</span>
             </div>
-            <p className="text-[10px] text-muted-foreground">Earned 50 WORK each</p>
+            <p className="text-[10px] text-muted-foreground">Own a .work name</p>
           </div>
 
           <div className="p-3.5 rounded-xl bg-card border border-border space-y-1">
@@ -796,9 +794,15 @@ function ChainHubReferralsTab({ address, wnsName }: { address?: string; wnsName?
                   <div className="text-[10px] text-muted-foreground">{new Date(r.timestamp).toLocaleString()}</div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 font-bold text-[10px]">
-                    +{r.rewardEarned} WORK
-                  </span>
+                  {r.qualified ? (
+                    <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 font-bold text-[10px]">
+                      +{r.rewardEarned} WORK{r.claimed ? " · claimed" : ""}
+                    </span>
+                  ) : (
+                    <span className="px-2 py-0.5 rounded-md bg-muted text-muted-foreground font-bold text-[10px]">
+                      Pending
+                    </span>
+                  )}
                   <span className="font-medium text-muted-foreground text-[11px]">{r.qualificationStep}</span>
                 </div>
               </div>

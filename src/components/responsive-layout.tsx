@@ -163,7 +163,7 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
             <div>
               <h3 className="font-bold mb-4 text-sm text-foreground">Network & L2</h3>
               <ul className="space-y-2.5 text-sm text-muted-foreground font-medium">
-                <li><Link to="/docs#network-architecture" className="hover:text-foreground transition">Network Architecture</Link></li>
+                <li><Link to="/docs" hash="network-architecture" className="hover:text-foreground transition">Network Architecture</Link></li>
                 <li><Link to="/chain" className="hover:text-foreground transition">WorkChain L2 Status</Link></li>
                 <li>
                   <a

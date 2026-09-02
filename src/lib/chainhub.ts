@@ -284,9 +284,8 @@ export async function verifyTaskAutomated(input: {
     const minInvites = input.task.description.match(/\d+/)?.[0] ? parseInt(input.task.description.match(/\d+/)?.[0]!) : 1;
     let inviteCount = 0;
     try {
-      const key = `workchain.ref.invites_${address}`;
-      const raw = typeof window !== "undefined" ? localStorage.getItem(key) : null;
-      if (raw) inviteCount = JSON.parse(raw).length;
+      const { getReferralStats } = await import("@/lib/referrals");
+      inviteCount = (await getReferralStats(address)).qualifiedCount;
     } catch {
       inviteCount = 0;
     }
@@ -296,12 +295,12 @@ export async function verifyTaskAutomated(input: {
         task_id: input.task.id,
         campaign_id: input.campaignId,
         submitter_address: address,
-        proof_text: `Verified ${inviteCount} referred users on ChainHub`,
+        proof_text: `Verified ${inviteCount} referred user(s) who registered a .work name`,
         status: "approved",
       });
       return { verified: true, message: `Verified! You have invited ${inviteCount} user(s).` };
     }
-    return { verified: false, message: `Invite requirement not met (${inviteCount}/${minInvites} friends invited). Share your referral link from the Referrals tab!` };
+    return { verified: false, message: `Invite requirement not met (${inviteCount}/${minInvites} qualified referrals — referees must register a .work name). Share your referral link from the Referrals tab!` };
   }
 
   // 4. Visit Site / Page / Documentation

@@ -354,7 +354,8 @@ function NetworkArchitecture() {
             Read Protocol Docs <ArrowRight className="h-4 w-4" />
           </Link>
           <Link
-            to="/docs#network-architecture"
+            to="/docs"
+            hash="network-architecture"
             className="inline-flex items-center gap-2 rounded-xl border border-current/25 px-6 py-3 text-sm font-bold hover:bg-[color-mix(in_oklab,var(--surface-foreground)_10%,transparent)] transition"
           >
             Network Architecture

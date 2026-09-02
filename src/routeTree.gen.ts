@@ -9,103 +9,48 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as AdminRouteImport } from './routes/admin'
-import { Route as ChainRouteImport } from './routes/chain'
-import { Route as ChainhubRouteImport } from './routes/chainhub'
-import { Route as DashboardRouteImport } from './routes/dashboard'
-import { Route as DocsRouteImport } from './routes/docs'
-import { Route as ErrandsRouteImport } from './routes/errands'
-import { Route as GetWorkRouteImport } from './routes/get-work'
-import { Route as JobsRouteImport } from './routes/jobs'
-import { Route as PostJobRouteImport } from './routes/post-job'
-import { Route as PrivacyRouteImport } from './routes/privacy'
-import { Route as TermsRouteImport } from './routes/terms'
-import { Route as WorkTokenRouteImport } from './routes/work-token'
 import { Route as WorkspaceRouteImport } from './routes/workspace'
-import { Route as ChainIndexRouteImport } from './routes/chain.index'
-import { Route as ChainBridgeRouteImport } from './routes/chain.bridge'
-import { Route as ChainExplorerRouteImport } from './routes/chain.explorer'
-import { Route as ChainValidatorsRouteImport } from './routes/chain.validators'
-import { Route as ChainhubCampaignIdRouteImport } from './routes/chainhub.$campaignId'
-import { Route as ChainhubCreateRouteImport } from './routes/chainhub.create'
-import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
-import { Route as DashboardAppealsRouteImport } from './routes/dashboard.appeals'
-import { Route as DashboardChainhubRouteImport } from './routes/dashboard.chainhub'
-import { Route as DashboardInboxRouteImport } from './routes/dashboard.inbox'
-import { Route as DashboardJobsRouteImport } from './routes/dashboard.jobs'
-import { Route as DashboardNamesRouteImport } from './routes/dashboard.names'
-import { Route as DashboardProfileRouteImport } from './routes/dashboard.profile'
-import { Route as DashboardProposalsRouteImport } from './routes/dashboard.proposals'
-import { Route as DashboardReputationRouteImport } from './routes/dashboard.reputation'
-import { Route as DashboardStakingRouteImport } from './routes/dashboard.staking'
-import { Route as DashboardVerificationRouteImport } from './routes/dashboard.verification'
-import { Route as DashboardWalletRouteImport } from './routes/dashboard.wallet'
-import { Route as DashboardWorkspaceRouteImport } from './routes/dashboard.workspace'
+import { Route as WorkTokenRouteImport } from './routes/work-token'
+import { Route as TermsRouteImport } from './routes/terms'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as PostJobRouteImport } from './routes/post-job'
+import { Route as JobsRouteImport } from './routes/jobs'
+import { Route as GetWorkRouteImport } from './routes/get-work'
+import { Route as ErrandsRouteImport } from './routes/errands'
+import { Route as DocsRouteImport } from './routes/docs'
+import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as ChainhubRouteImport } from './routes/chainhub'
+import { Route as ChainRouteImport } from './routes/chain'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as IndexRouteImport } from './routes/index'
 import { Route as JobsIndexRouteImport } from './routes/jobs.index'
-import { Route as JobsJobIdRouteImport } from './routes/jobs.$jobId'
+import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
+import { Route as ChainIndexRouteImport } from './routes/chain.index'
 import { Route as ProfileAddressRouteImport } from './routes/profile.$address'
+import { Route as JobsJobIdRouteImport } from './routes/jobs.$jobId'
+import { Route as DashboardWorkspaceRouteImport } from './routes/dashboard.workspace'
+import { Route as DashboardWalletRouteImport } from './routes/dashboard.wallet'
+import { Route as DashboardVerificationRouteImport } from './routes/dashboard.verification'
+import { Route as DashboardStakingRouteImport } from './routes/dashboard.staking'
+import { Route as DashboardReputationRouteImport } from './routes/dashboard.reputation'
+import { Route as DashboardProposalsRouteImport } from './routes/dashboard.proposals'
+import { Route as DashboardProfileRouteImport } from './routes/dashboard.profile'
+import { Route as DashboardNamesRouteImport } from './routes/dashboard.names'
+import { Route as DashboardJobsRouteImport } from './routes/dashboard.jobs'
+import { Route as DashboardInboxRouteImport } from './routes/dashboard.inbox'
+import { Route as DashboardChainhubRouteImport } from './routes/dashboard.chainhub'
+import { Route as DashboardAppealsRouteImport } from './routes/dashboard.appeals'
+import { Route as ChainhubCreateRouteImport } from './routes/chainhub.create'
+import { Route as ChainhubCampaignIdRouteImport } from './routes/chainhub.$campaignId'
+import { Route as ChainValidatorsRouteImport } from './routes/chain.validators'
+import { Route as ChainExplorerRouteImport } from './routes/chain.explorer'
+import { Route as ChainBridgeRouteImport } from './routes/chain.bridge'
 import { Route as JobsJobIdIndexRouteImport } from './routes/jobs.$jobId.index'
 import { Route as JobsJobIdApplyRouteImport } from './routes/jobs.$jobId.apply'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminRoute = AdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ChainRoute = ChainRouteImport.update({
-  id: '/chain',
-  path: '/chain',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ChainhubRoute = ChainhubRouteImport.update({
-  id: '/chainhub',
-  path: '/chainhub',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DashboardRoute = DashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DocsRoute = DocsRouteImport.update({
-  id: '/docs',
-  path: '/docs',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ErrandsRoute = ErrandsRouteImport.update({
-  id: '/errands',
-  path: '/errands',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const GetWorkRoute = GetWorkRouteImport.update({
-  id: '/get-work',
-  path: '/get-work',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const JobsRoute = JobsRouteImport.update({
-  id: '/jobs',
-  path: '/jobs',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PostJobRoute = PostJobRouteImport.update({
-  id: '/post-job',
-  path: '/post-job',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PrivacyRoute = PrivacyRouteImport.update({
-  id: '/privacy',
-  path: '/privacy',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TermsRoute = TermsRouteImport.update({
-  id: '/terms',
-  path: '/terms',
+const WorkspaceRoute = WorkspaceRouteImport.update({
+  id: '/workspace',
+  path: '/workspace',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WorkTokenRoute = WorkTokenRouteImport.update({
@@ -113,94 +58,94 @@ const WorkTokenRoute = WorkTokenRouteImport.update({
   path: '/work-token',
   getParentRoute: () => rootRouteImport,
 } as any)
-const WorkspaceRoute = WorkspaceRouteImport.update({
-  id: '/workspace',
-  path: '/workspace',
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ChainIndexRoute = ChainIndexRouteImport.update({
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PostJobRoute = PostJobRouteImport.update({
+  id: '/post-job',
+  path: '/post-job',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JobsRoute = JobsRouteImport.update({
+  id: '/jobs',
+  path: '/jobs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GetWorkRoute = GetWorkRouteImport.update({
+  id: '/get-work',
+  path: '/get-work',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ErrandsRoute = ErrandsRouteImport.update({
+  id: '/errands',
+  path: '/errands',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DocsRoute = DocsRouteImport.update({
+  id: '/docs',
+  path: '/docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardRoute = DashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChainhubRoute = ChainhubRouteImport.update({
+  id: '/chainhub',
+  path: '/chainhub',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChainRoute = ChainRouteImport.update({
+  id: '/chain',
+  path: '/chain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => ChainRoute,
+  getParentRoute: () => rootRouteImport,
 } as any)
-const ChainBridgeRoute = ChainBridgeRouteImport.update({
-  id: '/bridge',
-  path: '/bridge',
-  getParentRoute: () => ChainRoute,
-} as any)
-const ChainExplorerRoute = ChainExplorerRouteImport.update({
-  id: '/explorer',
-  path: '/explorer',
-  getParentRoute: () => ChainRoute,
-} as any)
-const ChainValidatorsRoute = ChainValidatorsRouteImport.update({
-  id: '/validators',
-  path: '/validators',
-  getParentRoute: () => ChainRoute,
-} as any)
-const ChainhubCampaignIdRoute = ChainhubCampaignIdRouteImport.update({
-  id: '/$campaignId',
-  path: '/$campaignId',
-  getParentRoute: () => ChainhubRoute,
-} as any)
-const ChainhubCreateRoute = ChainhubCreateRouteImport.update({
-  id: '/create',
-  path: '/create',
-  getParentRoute: () => ChainhubRoute,
+const JobsIndexRoute = JobsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => JobsRoute,
 } as any)
 const DashboardIndexRoute = DashboardIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => DashboardRoute,
 } as any)
-const DashboardAppealsRoute = DashboardAppealsRouteImport.update({
-  id: '/appeals',
-  path: '/appeals',
-  getParentRoute: () => DashboardRoute,
+const ChainIndexRoute = ChainIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ChainRoute,
 } as any)
-const DashboardChainhubRoute = DashboardChainhubRouteImport.update({
-  id: '/chainhub',
-  path: '/chainhub',
-  getParentRoute: () => DashboardRoute,
+const ProfileAddressRoute = ProfileAddressRouteImport.update({
+  id: '/profile/$address',
+  path: '/profile/$address',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const DashboardInboxRoute = DashboardInboxRouteImport.update({
-  id: '/inbox',
-  path: '/inbox',
-  getParentRoute: () => DashboardRoute,
+const JobsJobIdRoute = JobsJobIdRouteImport.update({
+  id: '/$jobId',
+  path: '/$jobId',
+  getParentRoute: () => JobsRoute,
 } as any)
-const DashboardJobsRoute = DashboardJobsRouteImport.update({
-  id: '/jobs',
-  path: '/jobs',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardNamesRoute = DashboardNamesRouteImport.update({
-  id: '/names',
-  path: '/names',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardProfileRoute = DashboardProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardProposalsRoute = DashboardProposalsRouteImport.update({
-  id: '/proposals',
-  path: '/proposals',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardReputationRoute = DashboardReputationRouteImport.update({
-  id: '/reputation',
-  path: '/reputation',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardStakingRoute = DashboardStakingRouteImport.update({
-  id: '/staking',
-  path: '/staking',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardVerificationRoute = DashboardVerificationRouteImport.update({
-  id: '/verification',
-  path: '/verification',
+const DashboardWorkspaceRoute = DashboardWorkspaceRouteImport.update({
+  id: '/workspace',
+  path: '/workspace',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardWalletRoute = DashboardWalletRouteImport.update({
@@ -208,25 +153,80 @@ const DashboardWalletRoute = DashboardWalletRouteImport.update({
   path: '/wallet',
   getParentRoute: () => DashboardRoute,
 } as any)
-const DashboardWorkspaceRoute = DashboardWorkspaceRouteImport.update({
-  id: '/workspace',
-  path: '/workspace',
+const DashboardVerificationRoute = DashboardVerificationRouteImport.update({
+  id: '/verification',
+  path: '/verification',
   getParentRoute: () => DashboardRoute,
 } as any)
-const JobsIndexRoute = JobsIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => JobsRoute,
+const DashboardStakingRoute = DashboardStakingRouteImport.update({
+  id: '/staking',
+  path: '/staking',
+  getParentRoute: () => DashboardRoute,
 } as any)
-const JobsJobIdRoute = JobsJobIdRouteImport.update({
-  id: '/$jobId',
-  path: '/$jobId',
-  getParentRoute: () => JobsRoute,
+const DashboardReputationRoute = DashboardReputationRouteImport.update({
+  id: '/reputation',
+  path: '/reputation',
+  getParentRoute: () => DashboardRoute,
 } as any)
-const ProfileAddressRoute = ProfileAddressRouteImport.update({
-  id: '/profile/$address',
-  path: '/profile/$address',
-  getParentRoute: () => rootRouteImport,
+const DashboardProposalsRoute = DashboardProposalsRouteImport.update({
+  id: '/proposals',
+  path: '/proposals',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardProfileRoute = DashboardProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardNamesRoute = DashboardNamesRouteImport.update({
+  id: '/names',
+  path: '/names',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardJobsRoute = DashboardJobsRouteImport.update({
+  id: '/jobs',
+  path: '/jobs',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardInboxRoute = DashboardInboxRouteImport.update({
+  id: '/inbox',
+  path: '/inbox',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardChainhubRoute = DashboardChainhubRouteImport.update({
+  id: '/chainhub',
+  path: '/chainhub',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardAppealsRoute = DashboardAppealsRouteImport.update({
+  id: '/appeals',
+  path: '/appeals',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const ChainhubCreateRoute = ChainhubCreateRouteImport.update({
+  id: '/create',
+  path: '/create',
+  getParentRoute: () => ChainhubRoute,
+} as any)
+const ChainhubCampaignIdRoute = ChainhubCampaignIdRouteImport.update({
+  id: '/$campaignId',
+  path: '/$campaignId',
+  getParentRoute: () => ChainhubRoute,
+} as any)
+const ChainValidatorsRoute = ChainValidatorsRouteImport.update({
+  id: '/validators',
+  path: '/validators',
+  getParentRoute: () => ChainRoute,
+} as any)
+const ChainExplorerRoute = ChainExplorerRouteImport.update({
+  id: '/explorer',
+  path: '/explorer',
+  getParentRoute: () => ChainRoute,
+} as any)
+const ChainBridgeRoute = ChainBridgeRouteImport.update({
+  id: '/bridge',
+  path: '/bridge',
+  getParentRoute: () => ChainRoute,
 } as any)
 const JobsJobIdIndexRoute = JobsJobIdIndexRouteImport.update({
   id: '/',
@@ -495,88 +495,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin': {
-      id: '/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AdminRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/chain': {
-      id: '/chain'
-      path: '/chain'
-      fullPath: '/chain'
-      preLoaderRoute: typeof ChainRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/chainhub': {
-      id: '/chainhub'
-      path: '/chainhub'
-      fullPath: '/chainhub'
-      preLoaderRoute: typeof ChainhubRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/dashboard': {
-      id: '/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof DashboardRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/docs': {
-      id: '/docs'
-      path: '/docs'
-      fullPath: '/docs'
-      preLoaderRoute: typeof DocsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/errands': {
-      id: '/errands'
-      path: '/errands'
-      fullPath: '/errands'
-      preLoaderRoute: typeof ErrandsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/get-work': {
-      id: '/get-work'
-      path: '/get-work'
-      fullPath: '/get-work'
-      preLoaderRoute: typeof GetWorkRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/jobs': {
-      id: '/jobs'
-      path: '/jobs'
-      fullPath: '/jobs'
-      preLoaderRoute: typeof JobsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/post-job': {
-      id: '/post-job'
-      path: '/post-job'
-      fullPath: '/post-job'
-      preLoaderRoute: typeof PostJobRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/privacy': {
-      id: '/privacy'
-      path: '/privacy'
-      fullPath: '/privacy'
-      preLoaderRoute: typeof PrivacyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/terms': {
-      id: '/terms'
-      path: '/terms'
-      fullPath: '/terms'
-      preLoaderRoute: typeof TermsRouteImport
+    '/workspace': {
+      id: '/workspace'
+      path: '/workspace'
+      fullPath: '/workspace'
+      preLoaderRoute: typeof WorkspaceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/work-token': {
@@ -586,54 +509,96 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/workspace': {
-      id: '/workspace'
-      path: '/workspace'
-      fullPath: '/workspace'
-      preLoaderRoute: typeof WorkspaceRouteImport
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/chain/': {
-      id: '/chain/'
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/post-job': {
+      id: '/post-job'
+      path: '/post-job'
+      fullPath: '/post-job'
+      preLoaderRoute: typeof PostJobRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/jobs': {
+      id: '/jobs'
+      path: '/jobs'
+      fullPath: '/jobs'
+      preLoaderRoute: typeof JobsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/get-work': {
+      id: '/get-work'
+      path: '/get-work'
+      fullPath: '/get-work'
+      preLoaderRoute: typeof GetWorkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/errands': {
+      id: '/errands'
+      path: '/errands'
+      fullPath: '/errands'
+      preLoaderRoute: typeof ErrandsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/docs': {
+      id: '/docs'
+      path: '/docs'
+      fullPath: '/docs'
+      preLoaderRoute: typeof DocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard': {
+      id: '/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/chainhub': {
+      id: '/chainhub'
+      path: '/chainhub'
+      fullPath: '/chainhub'
+      preLoaderRoute: typeof ChainhubRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/chain': {
+      id: '/chain'
+      path: '/chain'
+      fullPath: '/chain'
+      preLoaderRoute: typeof ChainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/': {
+      id: '/'
       path: '/'
-      fullPath: '/chain/'
-      preLoaderRoute: typeof ChainIndexRouteImport
-      parentRoute: typeof ChainRoute
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/chain/bridge': {
-      id: '/chain/bridge'
-      path: '/bridge'
-      fullPath: '/chain/bridge'
-      preLoaderRoute: typeof ChainBridgeRouteImport
-      parentRoute: typeof ChainRoute
-    }
-    '/chain/explorer': {
-      id: '/chain/explorer'
-      path: '/explorer'
-      fullPath: '/chain/explorer'
-      preLoaderRoute: typeof ChainExplorerRouteImport
-      parentRoute: typeof ChainRoute
-    }
-    '/chain/validators': {
-      id: '/chain/validators'
-      path: '/validators'
-      fullPath: '/chain/validators'
-      preLoaderRoute: typeof ChainValidatorsRouteImport
-      parentRoute: typeof ChainRoute
-    }
-    '/chainhub/$campaignId': {
-      id: '/chainhub/$campaignId'
-      path: '/$campaignId'
-      fullPath: '/chainhub/$campaignId'
-      preLoaderRoute: typeof ChainhubCampaignIdRouteImport
-      parentRoute: typeof ChainhubRoute
-    }
-    '/chainhub/create': {
-      id: '/chainhub/create'
-      path: '/create'
-      fullPath: '/chainhub/create'
-      preLoaderRoute: typeof ChainhubCreateRouteImport
-      parentRoute: typeof ChainhubRoute
+    '/jobs/': {
+      id: '/jobs/'
+      path: '/'
+      fullPath: '/jobs/'
+      preLoaderRoute: typeof JobsIndexRouteImport
+      parentRoute: typeof JobsRoute
     }
     '/dashboard/': {
       id: '/dashboard/'
@@ -642,74 +607,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardIndexRouteImport
       parentRoute: typeof DashboardRoute
     }
-    '/dashboard/appeals': {
-      id: '/dashboard/appeals'
-      path: '/appeals'
-      fullPath: '/dashboard/appeals'
-      preLoaderRoute: typeof DashboardAppealsRouteImport
-      parentRoute: typeof DashboardRoute
+    '/chain/': {
+      id: '/chain/'
+      path: '/'
+      fullPath: '/chain/'
+      preLoaderRoute: typeof ChainIndexRouteImport
+      parentRoute: typeof ChainRoute
     }
-    '/dashboard/chainhub': {
-      id: '/dashboard/chainhub'
-      path: '/chainhub'
-      fullPath: '/dashboard/chainhub'
-      preLoaderRoute: typeof DashboardChainhubRouteImport
-      parentRoute: typeof DashboardRoute
+    '/profile/$address': {
+      id: '/profile/$address'
+      path: '/profile/$address'
+      fullPath: '/profile/$address'
+      preLoaderRoute: typeof ProfileAddressRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/dashboard/inbox': {
-      id: '/dashboard/inbox'
-      path: '/inbox'
-      fullPath: '/dashboard/inbox'
-      preLoaderRoute: typeof DashboardInboxRouteImport
-      parentRoute: typeof DashboardRoute
+    '/jobs/$jobId': {
+      id: '/jobs/$jobId'
+      path: '/$jobId'
+      fullPath: '/jobs/$jobId'
+      preLoaderRoute: typeof JobsJobIdRouteImport
+      parentRoute: typeof JobsRoute
     }
-    '/dashboard/jobs': {
-      id: '/dashboard/jobs'
-      path: '/jobs'
-      fullPath: '/dashboard/jobs'
-      preLoaderRoute: typeof DashboardJobsRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/dashboard/names': {
-      id: '/dashboard/names'
-      path: '/names'
-      fullPath: '/dashboard/names'
-      preLoaderRoute: typeof DashboardNamesRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/dashboard/profile': {
-      id: '/dashboard/profile'
-      path: '/profile'
-      fullPath: '/dashboard/profile'
-      preLoaderRoute: typeof DashboardProfileRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/dashboard/proposals': {
-      id: '/dashboard/proposals'
-      path: '/proposals'
-      fullPath: '/dashboard/proposals'
-      preLoaderRoute: typeof DashboardProposalsRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/dashboard/reputation': {
-      id: '/dashboard/reputation'
-      path: '/reputation'
-      fullPath: '/dashboard/reputation'
-      preLoaderRoute: typeof DashboardReputationRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/dashboard/staking': {
-      id: '/dashboard/staking'
-      path: '/staking'
-      fullPath: '/dashboard/staking'
-      preLoaderRoute: typeof DashboardStakingRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/dashboard/verification': {
-      id: '/dashboard/verification'
-      path: '/verification'
-      fullPath: '/dashboard/verification'
-      preLoaderRoute: typeof DashboardVerificationRouteImport
+    '/dashboard/workspace': {
+      id: '/dashboard/workspace'
+      path: '/workspace'
+      fullPath: '/dashboard/workspace'
+      preLoaderRoute: typeof DashboardWorkspaceRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/wallet': {
@@ -719,33 +642,110 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardWalletRouteImport
       parentRoute: typeof DashboardRoute
     }
-    '/dashboard/workspace': {
-      id: '/dashboard/workspace'
-      path: '/workspace'
-      fullPath: '/dashboard/workspace'
-      preLoaderRoute: typeof DashboardWorkspaceRouteImport
+    '/dashboard/verification': {
+      id: '/dashboard/verification'
+      path: '/verification'
+      fullPath: '/dashboard/verification'
+      preLoaderRoute: typeof DashboardVerificationRouteImport
       parentRoute: typeof DashboardRoute
     }
-    '/jobs/': {
-      id: '/jobs/'
-      path: '/'
-      fullPath: '/jobs/'
-      preLoaderRoute: typeof JobsIndexRouteImport
-      parentRoute: typeof JobsRoute
+    '/dashboard/staking': {
+      id: '/dashboard/staking'
+      path: '/staking'
+      fullPath: '/dashboard/staking'
+      preLoaderRoute: typeof DashboardStakingRouteImport
+      parentRoute: typeof DashboardRoute
     }
-    '/jobs/$jobId': {
-      id: '/jobs/$jobId'
-      path: '/$jobId'
-      fullPath: '/jobs/$jobId'
-      preLoaderRoute: typeof JobsJobIdRouteImport
-      parentRoute: typeof JobsRoute
+    '/dashboard/reputation': {
+      id: '/dashboard/reputation'
+      path: '/reputation'
+      fullPath: '/dashboard/reputation'
+      preLoaderRoute: typeof DashboardReputationRouteImport
+      parentRoute: typeof DashboardRoute
     }
-    '/profile/$address': {
-      id: '/profile/$address'
-      path: '/profile/$address'
-      fullPath: '/profile/$address'
-      preLoaderRoute: typeof ProfileAddressRouteImport
-      parentRoute: typeof rootRouteImport
+    '/dashboard/proposals': {
+      id: '/dashboard/proposals'
+      path: '/proposals'
+      fullPath: '/dashboard/proposals'
+      preLoaderRoute: typeof DashboardProposalsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/profile': {
+      id: '/dashboard/profile'
+      path: '/profile'
+      fullPath: '/dashboard/profile'
+      preLoaderRoute: typeof DashboardProfileRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/names': {
+      id: '/dashboard/names'
+      path: '/names'
+      fullPath: '/dashboard/names'
+      preLoaderRoute: typeof DashboardNamesRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/jobs': {
+      id: '/dashboard/jobs'
+      path: '/jobs'
+      fullPath: '/dashboard/jobs'
+      preLoaderRoute: typeof DashboardJobsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/inbox': {
+      id: '/dashboard/inbox'
+      path: '/inbox'
+      fullPath: '/dashboard/inbox'
+      preLoaderRoute: typeof DashboardInboxRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/chainhub': {
+      id: '/dashboard/chainhub'
+      path: '/chainhub'
+      fullPath: '/dashboard/chainhub'
+      preLoaderRoute: typeof DashboardChainhubRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/appeals': {
+      id: '/dashboard/appeals'
+      path: '/appeals'
+      fullPath: '/dashboard/appeals'
+      preLoaderRoute: typeof DashboardAppealsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/chainhub/create': {
+      id: '/chainhub/create'
+      path: '/create'
+      fullPath: '/chainhub/create'
+      preLoaderRoute: typeof ChainhubCreateRouteImport
+      parentRoute: typeof ChainhubRoute
+    }
+    '/chainhub/$campaignId': {
+      id: '/chainhub/$campaignId'
+      path: '/$campaignId'
+      fullPath: '/chainhub/$campaignId'
+      preLoaderRoute: typeof ChainhubCampaignIdRouteImport
+      parentRoute: typeof ChainhubRoute
+    }
+    '/chain/validators': {
+      id: '/chain/validators'
+      path: '/validators'
+      fullPath: '/chain/validators'
+      preLoaderRoute: typeof ChainValidatorsRouteImport
+      parentRoute: typeof ChainRoute
+    }
+    '/chain/explorer': {
+      id: '/chain/explorer'
+      path: '/explorer'
+      fullPath: '/chain/explorer'
+      preLoaderRoute: typeof ChainExplorerRouteImport
+      parentRoute: typeof ChainRoute
+    }
+    '/chain/bridge': {
+      id: '/chain/bridge'
+      path: '/bridge'
+      fullPath: '/chain/bridge'
+      preLoaderRoute: typeof ChainBridgeRouteImport
+      parentRoute: typeof ChainRoute
     }
     '/jobs/$jobId/': {
       id: '/jobs/$jobId/'

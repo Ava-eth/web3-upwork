@@ -112,8 +112,8 @@ function JobDetailPage() {
 
   const isSelectedFreelancer = !!(
     address &&
-    job?.selected_freelancer &&
-    normalizeAddress(address) === normalizeAddress(job.selected_freelancer)
+    job?.assigned_freelancer &&
+    normalizeAddress(address) === normalizeAddress(job.assigned_freelancer)
   );
 
   const isErrand = job?.job_type === "errand";
@@ -160,7 +160,7 @@ function JobDetailPage() {
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <span className="capitalize font-bold text-foreground">{job.job_type || "Fixed Price"}</span>
                 <span>•</span>
-                <span className="flex items-center gap-1"><MapPin className="h-3 w-3 text-primary" /> {job.location_type || "Remote"}</span>
+                <span className="flex items-center gap-1"><MapPin className="h-3 w-3 text-primary" /> {job.location || "Remote"}</span>
                 <span>•</span>
                 <span className="capitalize">{job.experience_level || "Intermediate"}</span>
               </div>
@@ -210,7 +210,7 @@ function JobDetailPage() {
               <div>
                 <div className="text-xs font-bold text-foreground flex items-center gap-1.5">
                   <span>Client: {job.client_address ? shortAddress(job.client_address) : "Anonymous"}</span>
-                  {job.company_verified && <VerifiedBadge isVerified={true} />}
+                  <VerifiedBadge address={job.client_address} size="sm" />
                 </div>
                 <div className="text-[11px] text-muted-foreground">Payment verified on WorkChain</div>
               </div>
@@ -236,17 +236,17 @@ function JobDetailPage() {
 
         {/* Escrow Panel for active contract */}
         {job.escrow_enabled !== false && (
-          <EscrowPanel job={job} isOwner={isOwner} />
+          <EscrowPanel job={job as any} proposals={proposals as any} />
         )}
 
         {/* Contract Room (when freelancer selected or for communication) */}
         {(isOwner || isSelectedFreelancer) && (
-          <ContractRoom job={job} isClient={isOwner} />
+          <ContractRoom jobId={job.id} />
         )}
 
         {/* Physical Errand Video Recorder */}
         {isErrand && (isOwner || isSelectedFreelancer) && (
-          <ErrandVideoRecorder errandId={job.id} isAssignedRunner={isSelectedFreelancer} />
+          <ErrandVideoRecorder jobId={job.id} />
         )}
 
         <FiatOnrampModal

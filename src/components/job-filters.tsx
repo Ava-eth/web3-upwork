@@ -171,7 +171,7 @@ export function JobFilters({ onFilterChange }: JobFiltersProps) {
       <div className="space-y-2.5 pt-4 border-t border-border">
         <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Location</label>
         {["remote", "hybrid", "onsite"].map((loc) => (
-          <label key={level => loc} className="flex items-center gap-2.5 text-xs font-medium cursor-pointer capitalize">
+          <label key={loc} className="flex items-center gap-2.5 text-xs font-medium cursor-pointer capitalize">
             <input
               type="checkbox"
               checked={filters.locationTypes.includes(loc)}

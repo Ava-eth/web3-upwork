@@ -1861,6 +1861,42 @@ export type Database = {
           },
         ]
       }
+      referrals: {
+        Row: {
+          claimed_at: string | null
+          created_at: string
+          id: string
+          qualified_at: string | null
+          qualified_label: string | null
+          referee_address: string
+          referrer_address: string
+          referrer_code: string
+          reward_work: number
+        }
+        Insert: {
+          claimed_at?: string | null
+          created_at?: string
+          id?: string
+          qualified_at?: string | null
+          qualified_label?: string | null
+          referee_address: string
+          referrer_address: string
+          referrer_code: string
+          reward_work?: number
+        }
+        Update: {
+          claimed_at?: string | null
+          created_at?: string
+          id?: string
+          qualified_at?: string | null
+          qualified_label?: string | null
+          referee_address?: string
+          referrer_address?: string
+          referrer_code?: string
+          reward_work?: number
+        }
+        Relationships: []
+      }
       reputation_history: {
         Row: {
           address: string
