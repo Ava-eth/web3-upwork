@@ -104,7 +104,65 @@ export function WnsIdentityIcon({ size = 20, className = "", ...props }: IconPro
 }
 
 /**
- * 5. Anonymous Ghost Staking Mask (200k WORK Tier)
+ * 5. Yield Staking & Token Vault Logo (Layered Compounding Token Stacks with Ascending Yield Arrow)
+ */
+export function YieldStakingIcon({ size = 20, className = "", ...props }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      {...props}
+    >
+      {/* Base Layered Tokens / Staking Discs */}
+      <ellipse cx="12" cy="19" rx="8" ry="3" />
+      <path d="M4 19V15C4 16.66 7.58 18 12 18C16.42 18 20 16.66 20 15V19" />
+      <path d="M4 15V11C4 12.66 7.58 14 12 14C16.42 14 20 12.66 20 11V15" />
+      
+      {/* Radiant Yield Upward Growth Beam */}
+      <path d="M12 11V3M12 3L9 6M12 3L15 6" strokeWidth={2} />
+      <circle cx="12" cy="3" r="1" fill="currentColor" />
+    </svg>
+  );
+}
+
+/**
+ * 6. Real Yield Fee Distribution Node (70% Application Bond Drip)
+ */
+export function RealYieldDistributionIcon({ size = 20, className = "", ...props }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      {...props}
+    >
+      <circle cx="12" cy="12" r="3.5" />
+      <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+      <path d="M12 2V6M12 18V22M2 12H6M18 12H22" strokeWidth={2} />
+      <circle cx="12" cy="2" r="1.5" />
+      <circle cx="12" cy="22" r="1.5" />
+      <circle cx="2" cy="12" r="1.5" />
+      <circle cx="22" cy="12" r="1.5" />
+      <path d="M4.93 4.93L7.76 7.76M16.24 16.24L19.07 19.07M4.93 19.07L7.76 16.24M16.24 7.76L19.07 4.93" strokeDasharray="1.5 1.5" />
+    </svg>
+  );
+}
+
+/**
+ * 7. Anonymous Ghost Staking Mask & Security Shield (200k WORK Tier)
  */
 export function AnonymousGhostIcon({ size = 20, className = "", ...props }: IconProps) {
   return (
@@ -129,7 +187,7 @@ export function AnonymousGhostIcon({ size = 20, className = "", ...props }: Icon
 }
 
 /**
- * 6. Zero Commission Slash Badge (0% Fee)
+ * 8. Zero Commission Slash Badge (0% Fee)
  */
 export function ZeroFeeIcon({ size = 20, className = "", ...props }: IconProps) {
   return (
@@ -154,7 +212,7 @@ export function ZeroFeeIcon({ size = 20, className = "", ...props }: IconProps) 
 }
 
 /**
- * 7. Instant Settlement Lightning Node
+ * 9. Instant Settlement Lightning Node
  */
 export function InstantSettlementIcon({ size = 20, className = "", ...props }: IconProps) {
   return (
@@ -176,7 +234,7 @@ export function InstantSettlementIcon({ size = 20, className = "", ...props }: I
 }
 
 /**
- * 8. Layer 2 Rollup Sequencer Node
+ * 10. Layer 2 Rollup Sequencer Node
  */
 export function L2RollupIcon({ size = 20, className = "", ...props }: IconProps) {
   return (
@@ -202,7 +260,7 @@ export function L2RollupIcon({ size = 20, className = "", ...props }: IconProps)
 }
 
 /**
- * 9. Target Match (Skill Match / Precision Recommendation) - Clean Sparkles Replacement
+ * 11. Target Match (Skill Match / Precision Recommendation)
  */
 export function TargetMatchIcon({ size = 20, className = "", ...props }: IconProps) {
   return (
@@ -227,7 +285,7 @@ export function TargetMatchIcon({ size = 20, className = "", ...props }: IconPro
 }
 
 /**
- * 10. GPS Proximity Beacon Radar (500m Physical Errands)
+ * 12. GPS Proximity Beacon Radar (500m Physical Errands)
  */
 export function ErrandRadarIcon({ size = 20, className = "", ...props }: IconProps) {
   return (
@@ -252,7 +310,7 @@ export function ErrandRadarIcon({ size = 20, className = "", ...props }: IconPro
 }
 
 /**
- * 11. SHA-256 Encrypted Video Proof
+ * 13. SHA-256 Encrypted Video Proof
  */
 export function VideoProofIcon({ size = 20, className = "", ...props }: IconProps) {
   return (
@@ -276,7 +334,7 @@ export function VideoProofIcon({ size = 20, className = "", ...props }: IconProp
 }
 
 /**
- * 12. 24-Hour Auto-Release Smart Timer
+ * 14. 24-Hour Auto-Release Smart Timer
  */
 export function AutoReleaseTimerIcon({ size = 20, className = "", ...props }: IconProps) {
   return (
@@ -300,7 +358,7 @@ export function AutoReleaseTimerIcon({ size = 20, className = "", ...props }: Ic
 }
 
 /**
- * 13. Protocol Arbitration Gavel
+ * 15. Protocol Arbitration Gavel
  */
 export function GavelArbitrationIcon({ size = 20, className = "", ...props }: IconProps) {
   return (
@@ -324,7 +382,7 @@ export function GavelArbitrationIcon({ size = 20, className = "", ...props }: Ic
 }
 
 /**
- * 14. 24h Faucet Fuel Drip
+ * 16. 24h Faucet Fuel Drip
  */
 export function FaucetFuelIcon({ size = 20, className = "", ...props }: IconProps) {
   return (
@@ -347,7 +405,7 @@ export function FaucetFuelIcon({ size = 20, className = "", ...props }: IconProp
 }
 
 /**
- * 15. Blockscout Ledger Explorer Eye
+ * 17. Blockscout Ledger Explorer Eye
  */
 export function BlockscoutExplorerIcon({ size = 20, className = "", ...props }: IconProps) {
   return (

@@ -9,7 +9,8 @@ import {
 } from "lucide-react";
 import { 
   ZeroFeeIcon, EscrowVaultIcon, InstantSettlementIcon, L2RollupIcon, 
-  WnsIdentityIcon, ErrandRadarIcon, WorkCoinIcon, AnonymousGhostIcon 
+  WnsIdentityIcon, ErrandRadarIcon, WorkCoinIcon, AnonymousGhostIcon,
+  YieldStakingIcon, RealYieldDistributionIcon
 } from "@/components/icons/workchain-icons";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { toast } from "sonner";
@@ -177,7 +178,7 @@ function GitBookDocsPage() {
             {/* System 1: Abstract Staking */}
             <div className="p-5 rounded-3xl border border-emerald-500/30 bg-emerald-500/5 space-y-3">
               <div className="flex items-center gap-2 text-emerald-600 font-bold text-base">
-                <TrendingUp className="h-5 w-5" />
+                <YieldStakingIcon className="h-5 w-5" />
                 <span>1. Abstract Yield &amp; Pro Staking</span>
               </div>
               <span className="inline-block px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 text-[10px] font-bold uppercase tracking-wider font-mono">

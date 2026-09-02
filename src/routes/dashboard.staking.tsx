@@ -3,9 +3,9 @@ import { useState } from "react";
 import { useAccount } from "wagmi";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Coins, Lock, Timer, Wallet, ShieldCheck, History, RefreshCw, Users, TrendingUp, ExternalLink } from "lucide-react";
+import { Coins, Lock, Timer, Wallet, ShieldCheck, History, RefreshCw, Users, ExternalLink } from "lucide-react";
 import { 
-  WorkCoinIcon, EscrowVaultIcon, AnonymousGhostIcon 
+  WorkCoinIcon, EscrowVaultIcon, AnonymousGhostIcon, YieldStakingIcon, RealYieldDistributionIcon 
 } from "@/components/icons/workchain-icons";
 import {
   getStakePosition, stakeWork, requestUnstake, cancelUnstake, claimUnstaked,
@@ -134,7 +134,7 @@ function StakingPage() {
         <div className="rounded-3xl border border-emerald-500/30 bg-emerald-500/5 p-5 space-y-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-emerald-600 font-bold text-sm">
-              <TrendingUp className="h-5 w-5" />
+              <YieldStakingIcon className="h-5 w-5" />
               <span>1. Abstract Yield &amp; Pro Staking</span>
             </div>
             <span className="text-[10px] font-bold font-mono uppercase px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600">
@@ -175,7 +175,7 @@ function StakingPage() {
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-2xl bg-emerald-500/20 text-emerald-500 border border-emerald-500/30">
-              <TrendingUp className="h-6 w-6" />
+              <RealYieldDistributionIcon className="h-6 w-6" />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -280,7 +280,7 @@ function StakingPage() {
       <div className="grid md:grid-cols-2 gap-6">
         <div className="rounded-3xl border border-border bg-card p-6 space-y-4 shadow-xs">
           <div className="flex items-center gap-2">
-            <Lock className="h-4 w-4 text-primary" />
+            <YieldStakingIcon className="h-4 w-4 text-primary" />
             <h2 className="font-bold text-base">Stake WORK into Yield Pool</h2>
           </div>
           <p className="text-xs text-muted-foreground">
