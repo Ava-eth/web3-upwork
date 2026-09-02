@@ -1,5 +1,5 @@
 import { computeApplyCost } from "@/lib/apply-fees";
-import { Building2, Sparkles, HelpCircle, ArrowLeft, Send, ShieldCheck, Wallet, Loader2, AlertCircle, AlertTriangle } from "lucide-react";
+import { Building2, HelpCircle, ArrowLeft, Send, ShieldCheck, Wallet, Loader2, AlertCircle, AlertTriangle } from "lucide-react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";

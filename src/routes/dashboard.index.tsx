@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useAccount } from "wagmi";
 import {
   Briefcase, FileText, Trophy, Crown, ArrowRight, TrendingUp,
-  Building2, CheckCircle2, BadgeCheck, ChevronDown, Layers, Sparkles, Filter
+  Building2, CheckCircle2, BadgeCheck, ChevronDown, Layers, Filter
 } from "lucide-react";
 import {
   listJobsForClient, listProposalsForFreelancer, getProfile, shortAddress

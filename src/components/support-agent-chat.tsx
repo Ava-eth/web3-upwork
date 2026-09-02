@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { 
-  Bot, Send, Sparkles, X, ChevronRight, Copy, Check, ExternalLink, 
+  Bot, Send, X, ChevronRight, Copy, Check, ExternalLink, 
   RefreshCw, Terminal, ArrowUpRight, CornerDownLeft 
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";

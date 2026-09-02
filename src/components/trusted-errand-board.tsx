@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useAccount } from "wagmi";
 import { Link } from "@tanstack/react-router";
 import {
-  ShieldCheck, Clock, Star, Navigation, Sparkles, UserCheck,
+  ShieldCheck, Clock, Star, Navigation, UserCheck,
   ChevronRight, ArrowUpRight, Zap, CheckCircle2, AlertCircle, Eye, Coins
 } from "lucide-react";
 import { getFeaturedBoard, purchaseFeaturedSlot } from "@/lib/featured-profiles.functions";

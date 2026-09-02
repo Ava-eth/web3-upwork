@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Bot, Sparkles, X } from "lucide-react";
+import { Bot, X } from "lucide-react";
 import { SupportAgentChat } from "./support-agent-chat";
 
 export function SupportAgentWidget() {
@@ -27,7 +27,7 @@ export function SupportAgentWidget() {
             className="flex items-center gap-2 rounded-full border border-border bg-foreground text-background px-4 py-2.5 text-xs font-bold shadow-xl hover:scale-102 hover:shadow-2xl transition-all duration-200"
             aria-label="Open AI Support"
           >
-            <Sparkles className="h-3.5 w-3.5" />
+            <Bot className="h-3.5 w-3.5" />
             <span>Ask AI Support</span>
           </button>
         ) : null}

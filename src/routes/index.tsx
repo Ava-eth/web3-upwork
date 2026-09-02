@@ -3,9 +3,13 @@ import { HostLink } from "@/components/host-link";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { 
   ArrowRight, Wallet, Coins, Shield, BadgeCheck, FileText, Clock, Zap, 
-  Globe, Scale, Server, Database, Layers, CheckCircle2, Plus, Sparkles, 
+  Globe, Scale, Server, Database, Layers, CheckCircle2, Plus, 
   Lock, DollarSign, Crown, Navigation, UserCheck, ShieldCheck, Users
 } from "lucide-react";
+import { 
+  ZeroFeeIcon, EscrowVaultIcon, InstantSettlementIcon, L2RollupIcon, 
+  WnsIdentityIcon, ErrandRadarIcon, WorkCoinIcon 
+} from "@/components/icons/workchain-icons";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -208,7 +212,7 @@ function Hero() {
             <div className="space-y-1.5">
               <h3 className="text-xl sm:text-2xl font-bold text-foreground">WorkChain Blockchain</h3>
               <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                A fast, decentralized blockchain network with native WORK gas, built-in smart escrow, and sovereign .work usernames., built-in escrow contracts, and portable .work sovereign usernames.
+                A fast, decentralized blockchain network with native WORK gas, built-in smart escrow, and sovereign .work usernames.
               </p>
             </div>
 
@@ -258,7 +262,7 @@ function ValueMatrix() {
         <div className="mt-12 grid sm:grid-cols-3 gap-6">
           <div className="p-6 rounded-3xl border border-border bg-card shadow-xs space-y-3">
             <div className="p-3 w-fit rounded-2xl bg-emerald-500/10 text-emerald-600 border border-emerald-500/30">
-              <DollarSign className="h-6 w-6" />
+              <ZeroFeeIcon className="h-6 w-6" />
             </div>
             <h3 className="font-bold text-lg text-foreground">0% Platform Cut</h3>
             <p className="text-xs text-muted-foreground leading-relaxed">
@@ -268,7 +272,7 @@ function ValueMatrix() {
 
           <div className="p-6 rounded-3xl border border-border bg-card shadow-xs space-y-3">
             <div className="p-3 w-fit rounded-2xl bg-primary/10 text-primary border border-primary/30">
-              <ShieldCheck className="h-6 w-6" />
+              <EscrowVaultIcon className="h-6 w-6" />
             </div>
             <h3 className="font-bold text-lg text-foreground">Upfront Protected Escrow</h3>
             <p className="text-xs text-muted-foreground leading-relaxed">
@@ -278,7 +282,7 @@ function ValueMatrix() {
 
           <div className="p-6 rounded-3xl border border-border bg-card shadow-xs space-y-3">
             <div className="p-3 w-fit rounded-2xl bg-amber-500/10 text-amber-600 border border-amber-500/30">
-              <Zap className="h-6 w-6" />
+              <InstantSettlementIcon className="h-6 w-6" />
             </div>
             <h3 className="font-bold text-lg text-foreground">Instant Global Payouts</h3>
             <p className="text-xs text-muted-foreground leading-relaxed">
@@ -294,22 +298,22 @@ function ValueMatrix() {
 function NetworkArchitecture() {
   const layers = [
     {
-      icon: Server,
+      icon: L2RollupIcon,
       title: "WorkChain L2 Rollup",
       desc: "Decentralized network executing escrow contracts, identity, and dispute logic with sub-cent gas fees and sub-second confirmations.",
     },
     {
-      icon: Database,
+      icon: WorkCoinIcon,
       title: "Multi-Asset Settlement",
       desc: "Accept payments in USDC, WORK token, or top up with standard Visa, Mastercard, Apple Pay and Google Pay.",
     },
     {
-      icon: Shield,
+      icon: WnsIdentityIcon,
       title: "Sovereign .work Names",
       desc: "Human-readable usernames that store your verified reviews, portfolio, and reputation permanently on-chain.",
     },
     {
-      icon: Navigation,
+      icon: ErrandRadarIcon,
       title: "Physical Errands & Bounties",
       desc: "Extend beyond digital tasks to real-world deliveries and local inspections protected by smart escrow and video proofs.",
     },

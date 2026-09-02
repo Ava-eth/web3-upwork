@@ -1,0 +1,371 @@
+import React from "react";
+
+export interface IconProps extends React.SVGProps<SVGSVGElement> {
+  size?: number | string;
+  className?: string;
+}
+
+/**
+ * 1. WorkChain Core Brand Emblem (Geometric Rollup Hexagon)
+ */
+export function WorkChainLogoIcon({ size = 24, className = "", ...props }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      {...props}
+    >
+      <path d="M12 2L21 7.2V16.8L12 22L3 16.8V7.2L12 2Z" />
+      <path d="M12 22V12" />
+      <path d="M21 7.2L12 12L3 7.2" />
+      <path d="M7.5 9.7L12 12.2L16.5 9.7" />
+    </svg>
+  );
+}
+
+/**
+ * 2. WORK Native Gas Token Coin
+ */
+export function WorkCoinIcon({ size = 20, className = "", ...props }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      {...props}
+    >
+      <circle cx="12" cy="12" r="9.5" />
+      <path d="M7 8.5L9.5 15.5L12 9.5L14.5 15.5L17 8.5" />
+      <path d="M4 12H5.5M18.5 12H20" strokeWidth={2} />
+    </svg>
+  );
+}
+
+/**
+ * 3. Smart Escrow Vault Lock
+ */
+export function EscrowVaultIcon({ size = 20, className = "", ...props }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      {...props}
+    >
+      <rect x="4" y="10" width="16" height="11" rx="3" />
+      <path d="M8 10V7A4 4 0 0 1 16 7V10" />
+      <circle cx="12" cy="15.5" r="1.5" fill="currentColor" />
+      <path d="M12 17V18.5" strokeWidth={2} />
+    </svg>
+  );
+}
+
+/**
+ * 4. Sovereign WNS (.work) Identity Hexagon
+ */
+export function WnsIdentityIcon({ size = 20, className = "", ...props }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      {...props}
+    >
+      <path d="M12 2.5L20 7.2V16.8L12 21.5L4 16.8V7.2L12 2.5Z" />
+      <circle cx="12" cy="10" r="2.5" />
+      <path d="M7.5 16.5C8.5 14.5 10.2 13.5 12 13.5C13.8 13.5 15.5 14.5 16.5 16.5" />
+    </svg>
+  );
+}
+
+/**
+ * 5. Anonymous Ghost Staking Mask (200k WORK Tier)
+ */
+export function AnonymousGhostIcon({ size = 20, className = "", ...props }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      {...props}
+    >
+      <path d="M4.5 19.5V11A7.5 7.5 0 0 1 19.5 11V19.5L16.5 18L13.5 19.5L12 18L10.5 19.5L7.5 18L4.5 19.5Z" />
+      <circle cx="9" cy="11.5" r="1.25" fill="currentColor" />
+      <circle cx="15" cy="11.5" r="1.25" fill="currentColor" />
+      <path d="M10 15H14" />
+    </svg>
+  );
+}
+
+/**
+ * 6. Zero Commission Slash Badge (0% Fee)
+ */
+export function ZeroFeeIcon({ size = 20, className = "", ...props }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      {...props}
+    >
+      <circle cx="12" cy="12" r="9.5" />
+      <path d="M6.5 17.5L17.5 6.5" strokeWidth={2} />
+      <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor" />
+      <circle cx="15.5" cy="15.5" r="1.5" fill="currentColor" />
+    </svg>
+  );
+}
+
+/**
+ * 7. Instant Settlement Lightning Node
+ */
+export function InstantSettlementIcon({ size = 20, className = "", ...props }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      {...props}
+    >
+      <path d="M13 2L4 13.5H11.5L10 22L20 9.5H12.5L14 2H13Z" />
+    </svg>
+  );
+}
+
+/**
+ * 8. Layer 2 Rollup Sequencer Node
+ */
+export function L2RollupIcon({ size = 20, className = "", ...props }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      {...props}
+    >
+      <rect x="3" y="4" width="18" height="5" rx="2" />
+      <rect x="3" y="15" width="18" height="5" rx="2" />
+      <path d="M8 9V15M16 9V15" strokeDasharray="2 2" />
+      <circle cx="8" cy="6.5" r="1" fill="currentColor" />
+      <circle cx="8" cy="17.5" r="1" fill="currentColor" />
+    </svg>
+  );
+}
+
+/**
+ * 9. Target Match (Skill Match / Precision Recommendation) - Clean Sparkles Replacement
+ */
+export function TargetMatchIcon({ size = 20, className = "", ...props }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      {...props}
+    >
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="5" />
+      <circle cx="12" cy="12" r="1.75" fill="currentColor" />
+      <path d="M12 2V4M12 20V22M2 12H4M20 12H22" strokeWidth={1.5} />
+    </svg>
+  );
+}
+
+/**
+ * 10. GPS Proximity Beacon Radar (500m Physical Errands)
+ */
+export function ErrandRadarIcon({ size = 20, className = "", ...props }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      {...props}
+    >
+      <circle cx="12" cy="12" r="9.5" strokeDasharray="3 3" />
+      <circle cx="12" cy="12" r="5.5" />
+      <circle cx="12" cy="12" r="2" fill="currentColor" />
+      <path d="M12 12L18.5 5.5" strokeWidth={2} />
+    </svg>
+  );
+}
+
+/**
+ * 11. SHA-256 Encrypted Video Proof
+ */
+export function VideoProofIcon({ size = 20, className = "", ...props }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      {...props}
+    >
+      <rect x="3" y="6" width="13" height="12" rx="2.5" />
+      <path d="M16 10L21 7V17L16 14" />
+      <path d="M7 12H11M9 10V14" strokeWidth={1.5} />
+    </svg>
+  );
+}
+
+/**
+ * 12. 24-Hour Auto-Release Smart Timer
+ */
+export function AutoReleaseTimerIcon({ size = 20, className = "", ...props }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      {...props}
+    >
+      <circle cx="12" cy="13" r="8.5" />
+      <path d="M12 8.5V13L15 15" strokeWidth={2} />
+      <path d="M9 3H15M12 1V3" strokeWidth={2} />
+    </svg>
+  );
+}
+
+/**
+ * 13. Protocol Arbitration Gavel
+ */
+export function GavelArbitrationIcon({ size = 20, className = "", ...props }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      {...props}
+    >
+      <path d="M14 6L18 10M16 8L8 16L5 13L13 5L16 8Z" />
+      <path d="M2 21H12" strokeWidth={2} />
+      <path d="M6.5 14.5L3.5 17.5" />
+    </svg>
+  );
+}
+
+/**
+ * 14. 24h Faucet Fuel Drip
+ */
+export function FaucetFuelIcon({ size = 20, className = "", ...props }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      {...props}
+    >
+      <path d="M12 2.5C12 2.5 5 11 5 15.5C5 19.1 7.9 22 11.5 22C15.1 22 18 19.1 18 15.5C18 11 12 2.5 12 2.5Z" />
+      <path d="M12 11V17M9.5 14.5H14.5" strokeWidth={1.5} />
+    </svg>
+  );
+}
+
+/**
+ * 15. Blockscout Ledger Explorer Eye
+ */
+export function BlockscoutExplorerIcon({ size = 20, className = "", ...props }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      {...props}
+    >
+      <path d="M2 12C2 12 5.5 5 12 5C18.5 5 22 12 22 12C22 12 18.5 19 12 19C5.5 19 2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3.5" />
+      <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+    </svg>
+  );
+}

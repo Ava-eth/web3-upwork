@@ -20,7 +20,6 @@ import {
   AtSign,
   PlusCircle,
   Shield,
-  Sparkles,
   Zap,
 } from "lucide-react";
 import { UserConnectButton } from "./wallet-error-modal";

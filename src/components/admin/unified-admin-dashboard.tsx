@@ -36,8 +36,7 @@ import {
   BadgeCheck,
   ExternalLink,
   Bot,
-  Sparkles,
-} from "lucide-react";
+  } from "lucide-react";
 import { useAdminList, BOOTSTRAP_ADMIN_WALLETS, ADMIN_MASTER_SECRET, addLocalAdmin, isAdminAddress } from "@/lib/admin-config";
 import { Key, Unlock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -3495,7 +3494,7 @@ function ChainHubQuestManagerTab({ adminAddress }: { adminAddress: string }) {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-3">
                   <div>
                     <h4 className="font-display font-black text-sm text-foreground uppercase tracking-wide flex items-center gap-2">
-                      <Sparkles className="h-4 w-4 text-primary" /> Galxe-Style Task &amp; Verification Criteria Builder
+                       Galxe-Style Task &amp; Verification Criteria Builder
                     </h4>
                     <p className="text-xs text-muted-foreground mt-0.5">
                       Choose a preset verification criteria or create custom on-chain / social tasks.

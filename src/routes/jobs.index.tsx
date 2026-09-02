@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState, useEffect } from "react";
-import { Plus, Sparkles, Clock, Search, Briefcase, RefreshCw, AlertTriangle, ShieldCheck, Zap } from "lucide-react";
+import { Plus, Target, Clock, Search, Briefcase, RefreshCw, AlertTriangle, ShieldCheck, Zap } from "lucide-react";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { ResponsiveJobCard } from "@/components/responsive-job-card";
 import { JobFilters, type FilterState } from "@/components/job-filters";
@@ -30,7 +30,6 @@ export const Route = createFileRoute("/jobs/")({
     ],
     links: [{ rel: "canonical", href: "https://workchain.website/jobs" }],
   }),
-  component: JobsFeedPage,
   errorComponent: ({ error }) => (
     <ResponsiveLayout>
       <div className="mx-auto max-w-2xl px-4 py-20 text-center space-y-4">
@@ -46,6 +45,7 @@ export const Route = createFileRoute("/jobs/")({
       </div>
     </ResponsiveLayout>
   ),
+  component: JobsFeedPage,
 });
 
 function JobsFeedPage() {
@@ -188,7 +188,7 @@ function JobsFeedPage() {
                   }`}
                 >
                   <span className="flex items-center gap-1.5">
-                    <Sparkles className="h-4 w-4" /> Best Matches
+                    <Target className="h-4 w-4" /> Best Matches
                   </span>
                 </button>
               </div>

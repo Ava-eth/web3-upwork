@@ -3,8 +3,7 @@ import { useState, useEffect } from "react";
 import {
   Layers, Shield, Fingerprint, Coins, Navigation, Trophy, Lock,
   Search, ExternalLink, Copy, Check, ChevronRight, BookOpen,
-  Terminal, ArrowRight, Code2, AlertTriangle, ShieldCheck, Zap, Sparkles,
-  DollarSign, Clock, Users, Globe, CheckCircle2, MessageSquare, Briefcase, FileText,
+  Terminal, ArrowRight, Code2, AlertTriangle, ShieldCheck, Zap, DollarSign, Clock, Users, Globe, CheckCircle2, MessageSquare, Briefcase, FileText,
   Server, Database, Scale, Plus, RefreshCw, Cpu
 } from "lucide-react";
 import { ResponsiveLayout } from "@/components/responsive-layout";

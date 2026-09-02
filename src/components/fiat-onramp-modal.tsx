@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   CreditCard, X, ShieldCheck, ArrowRight, ExternalLink,
-  Wallet, Check, Sparkles, Coins, Globe
+  Wallet, Check, Coins, Globe
 } from "lucide-react";
 import { WORK_PRICE_USD } from "@/lib/settlement";
 import { shortAddress } from "@/lib/marketplace";
