@@ -6,32 +6,51 @@ export interface IconProps extends React.SVGProps<SVGSVGElement> {
 }
 
 /**
- * 1. WorkChain Core Brand Emblem (Geometric Rollup Hexagon)
+ * 1. Official WorkChain "W" Brand Logo (Vector SVG)
+ * The iconic sovereign 'W' mark used on Explorer and Token listings.
  */
-export function WorkChainLogoIcon({ size = 24, className = "", ...props }: IconProps) {
+export function WorkLogoIcon({ size = 24, className = "", ...props }: IconProps) {
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 24 24"
+      viewBox="0 0 32 32"
       fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
+      xmlns="http://www.w3.org/2000/svg"
       className={className}
       {...props}
     >
-      <path d="M12 2L21 7.2V16.8L12 22L3 16.8V7.2L12 2Z" />
-      <path d="M12 22V12" />
-      <path d="M21 7.2L12 12L3 7.2" />
-      <path d="M7.5 9.7L12 12.2L16.5 9.7" />
+      <circle cx="16" cy="16" r="15" fill="currentColor" fillOpacity={0.12} stroke="currentColor" strokeWidth={1.75} />
+      {/* Bold Geometric WorkChain 'W' */}
+      <path
+        d="M8.5 10L11.75 22L16 13.5L20.25 22L23.5 10"
+        stroke="currentColor"
+        strokeWidth={2.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="16" cy="13.5" r="1.5" fill="currentColor" />
     </svg>
   );
 }
 
 /**
- * 2. WORK Native Gas Token Coin
+ * 2. Official WorkChain Brand Icon Image (Using native /workchain-icon.png)
+ */
+export function WorkLogoImage({ size = 24, className = "" }: { size?: number | string; className?: string }) {
+  const pixelSize = typeof size === "number" ? `${size}px` : size;
+  return (
+    <img
+      src="/workchain-icon.png"
+      alt="WorkChain W"
+      className={`inline-block object-contain rounded-full shrink-0 ${className}`}
+      style={{ width: pixelSize, height: pixelSize }}
+    />
+  );
+}
+
+/**
+ * 3. WORK Native Gas Token Coin
  */
 export function WorkCoinIcon({ size = 20, className = "", ...props }: IconProps) {
   return (
@@ -48,63 +67,14 @@ export function WorkCoinIcon({ size = 20, className = "", ...props }: IconProps)
       {...props}
     >
       <circle cx="12" cy="12" r="9.5" />
-      <path d="M7 8.5L9.5 15.5L12 9.5L14.5 15.5L17 8.5" />
+      <path d="M7 8.5L9.5 15.5L12 9.5L14.5 15.5L17 8.5" strokeWidth={2} />
       <path d="M4 12H5.5M18.5 12H20" strokeWidth={2} />
     </svg>
   );
 }
 
 /**
- * 3. Smart Escrow Vault Lock
- */
-export function EscrowVaultIcon({ size = 20, className = "", ...props }: IconProps) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      {...props}
-    >
-      <rect x="4" y="10" width="16" height="11" rx="3" />
-      <path d="M8 10V7A4 4 0 0 1 16 7V10" />
-      <circle cx="12" cy="15.5" r="1.5" fill="currentColor" />
-      <path d="M12 17V18.5" strokeWidth={2} />
-    </svg>
-  );
-}
-
-/**
- * 4. Sovereign WNS (.work) Identity Hexagon
- */
-export function WnsIdentityIcon({ size = 20, className = "", ...props }: IconProps) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      {...props}
-    >
-      <path d="M12 2.5L20 7.2V16.8L12 21.5L4 16.8V7.2L12 2.5Z" />
-      <circle cx="12" cy="10" r="2.5" />
-      <path d="M7.5 16.5C8.5 14.5 10.2 13.5 12 13.5C13.8 13.5 15.5 14.5 16.5 16.5" />
-    </svg>
-  );
-}
-
-/**
- * 5. Yield Staking & Token Vault Logo (Layered Compounding Token Stacks with Ascending Yield Arrow)
+ * 4. Yield Staking & Token Vault Logo (Layered Compounding Token Stacks with Ascending Yield Arrow)
  */
 export function YieldStakingIcon({ size = 20, className = "", ...props }: IconProps) {
   return (
@@ -133,7 +103,7 @@ export function YieldStakingIcon({ size = 20, className = "", ...props }: IconPr
 }
 
 /**
- * 6. Real Yield Fee Distribution Node (70% Application Bond Drip)
+ * 5. Real Yield Fee Distribution Node (70% Application Bond Drip)
  */
 export function RealYieldDistributionIcon({ size = 20, className = "", ...props }: IconProps) {
   return (
@@ -162,7 +132,56 @@ export function RealYieldDistributionIcon({ size = 20, className = "", ...props 
 }
 
 /**
- * 7. Anonymous Ghost Staking Mask & Security Shield (200k WORK Tier)
+ * 6. Smart Escrow Vault Lock
+ */
+export function EscrowVaultIcon({ size = 20, className = "", ...props }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      {...props}
+    >
+      <rect x="4" y="10" width="16" height="11" rx="3" />
+      <path d="M8 10V7A4 4 0 0 1 16 7V10" />
+      <circle cx="12" cy="15.5" r="1.5" fill="currentColor" />
+      <path d="M12 17V18.5" strokeWidth={2} />
+    </svg>
+  );
+}
+
+/**
+ * 7. Sovereign WNS (.work) Identity Hexagon
+ */
+export function WnsIdentityIcon({ size = 20, className = "", ...props }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      {...props}
+    >
+      <path d="M12 2.5L20 7.2V16.8L12 21.5L4 16.8V7.2L12 2.5Z" />
+      <circle cx="12" cy="10" r="2.5" />
+      <path d="M7.5 16.5C8.5 14.5 10.2 13.5 12 13.5C13.8 13.5 15.5 14.5 16.5 16.5" />
+    </svg>
+  );
+}
+
+/**
+ * 8. Anonymous Ghost Staking Mask & Security Shield (200k WORK Tier)
  */
 export function AnonymousGhostIcon({ size = 20, className = "", ...props }: IconProps) {
   return (
@@ -187,7 +206,7 @@ export function AnonymousGhostIcon({ size = 20, className = "", ...props }: Icon
 }
 
 /**
- * 8. Zero Commission Slash Badge (0% Fee)
+ * 9. Zero Commission Slash Badge (0% Fee)
  */
 export function ZeroFeeIcon({ size = 20, className = "", ...props }: IconProps) {
   return (
@@ -212,7 +231,7 @@ export function ZeroFeeIcon({ size = 20, className = "", ...props }: IconProps) 
 }
 
 /**
- * 9. Instant Settlement Lightning Node
+ * 10. Instant Settlement Lightning Node
  */
 export function InstantSettlementIcon({ size = 20, className = "", ...props }: IconProps) {
   return (
@@ -234,7 +253,7 @@ export function InstantSettlementIcon({ size = 20, className = "", ...props }: I
 }
 
 /**
- * 10. Layer 2 Rollup Sequencer Node
+ * 11. Layer 2 Rollup Sequencer Node
  */
 export function L2RollupIcon({ size = 20, className = "", ...props }: IconProps) {
   return (
@@ -260,7 +279,7 @@ export function L2RollupIcon({ size = 20, className = "", ...props }: IconProps)
 }
 
 /**
- * 11. Target Match (Skill Match / Precision Recommendation)
+ * 12. Target Match (Skill Match / Precision Recommendation)
  */
 export function TargetMatchIcon({ size = 20, className = "", ...props }: IconProps) {
   return (
@@ -285,7 +304,7 @@ export function TargetMatchIcon({ size = 20, className = "", ...props }: IconPro
 }
 
 /**
- * 12. GPS Proximity Beacon Radar (500m Physical Errands)
+ * 13. GPS Proximity Beacon Radar (500m Physical Errands)
  */
 export function ErrandRadarIcon({ size = 20, className = "", ...props }: IconProps) {
   return (
@@ -310,7 +329,7 @@ export function ErrandRadarIcon({ size = 20, className = "", ...props }: IconPro
 }
 
 /**
- * 13. SHA-256 Encrypted Video Proof
+ * 14. SHA-256 Encrypted Video Proof
  */
 export function VideoProofIcon({ size = 20, className = "", ...props }: IconProps) {
   return (
@@ -334,7 +353,7 @@ export function VideoProofIcon({ size = 20, className = "", ...props }: IconProp
 }
 
 /**
- * 14. 24-Hour Auto-Release Smart Timer
+ * 15. 24-Hour Auto-Release Smart Timer
  */
 export function AutoReleaseTimerIcon({ size = 20, className = "", ...props }: IconProps) {
   return (
@@ -358,7 +377,7 @@ export function AutoReleaseTimerIcon({ size = 20, className = "", ...props }: Ic
 }
 
 /**
- * 15. Protocol Arbitration Gavel
+ * 16. Protocol Arbitration Gavel
  */
 export function GavelArbitrationIcon({ size = 20, className = "", ...props }: IconProps) {
   return (
@@ -382,7 +401,7 @@ export function GavelArbitrationIcon({ size = 20, className = "", ...props }: Ic
 }
 
 /**
- * 16. 24h Faucet Fuel Drip
+ * 17. 24h Faucet Fuel Drip
  */
 export function FaucetFuelIcon({ size = 20, className = "", ...props }: IconProps) {
   return (
@@ -405,7 +424,7 @@ export function FaucetFuelIcon({ size = 20, className = "", ...props }: IconProp
 }
 
 /**
- * 17. Blockscout Ledger Explorer Eye
+ * 18. Blockscout Ledger Explorer Eye
  */
 export function BlockscoutExplorerIcon({ size = 20, className = "", ...props }: IconProps) {
   return (

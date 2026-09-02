@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { WorkLogoIcon } from "@/components/icons/workchain-icons";
 
 interface TokenLogoProps {
   src?: string;
@@ -6,17 +7,28 @@ interface TokenLogoProps {
   className?: string;
 }
 
-/** Round token/chain mark with a readable lettered fallback. */
+/** Round token/chain mark with official WorkChain W logo support. */
 export function TokenLogo({ src, symbol, className = "h-6 w-6" }: TokenLogoProps) {
   const [failed, setFailed] = useState(false);
+  const sym = symbol?.toUpperCase() || "";
+
+  if (sym === "WORK" || sym === "WORKCHAIN" || sym === "W") {
+    return (
+      <img
+        src="/workchain-icon.png"
+        alt="WORK"
+        className={`${className} rounded-full object-contain shrink-0`}
+      />
+    );
+  }
 
   if (!src || failed) {
     return (
       <span
-        className={`${className} inline-flex items-center justify-center rounded-full bg-muted text-[9px] font-bold text-foreground`}
+        className={`${className} inline-flex items-center justify-center rounded-full bg-muted text-[9px] font-bold text-foreground shrink-0`}
         aria-hidden
       >
-        {symbol.slice(0, 3)}
+        {sym.slice(0, 3)}
       </span>
     );
   }
@@ -24,10 +36,10 @@ export function TokenLogo({ src, symbol, className = "h-6 w-6" }: TokenLogoProps
   return (
     <img
       src={src}
-      alt=""
+      alt={symbol}
       loading="lazy"
       onError={() => setFailed(true)}
-      className={`${className} rounded-full bg-muted object-contain`}
+      className={`${className} rounded-full bg-muted object-contain shrink-0`}
     />
   );
 }

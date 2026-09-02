@@ -2,6 +2,7 @@ import { HostLink } from "@/components/host-link";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { ArrowRight, Coins, Shield, Zap, TrendingUp, CheckCircle, Flame } from "lucide-react";
+import { WorkLogoImage, WorkLogoIcon } from "@/components/icons/workchain-icons";
 import {
   ALLOCATIONS,
   BOND_BURN_SHARE,
@@ -48,9 +49,9 @@ function WorkTokenPage() {
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,theme(colors.primary/15),transparent_60%)]" />
         <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-20 md:py-28">
           <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1 text-xs font-semibold">
-              <Coins className="h-3.5 w-3.5" />
-              Native gas token
+            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-semibold shadow-xs">
+              <WorkLogoImage size={18} />
+              <span>Native Gas &amp; Utility Token</span>
             </div>
             <h1 className="mt-6 font-display font-black text-3xl sm:text-5xl md:text-7xl leading-[1.02] tracking-tight">
               WORK powers the<br />
@@ -64,13 +65,13 @@ function WorkTokenPage() {
             <div className="mt-10 flex flex-wrap gap-3">
               <HostLink
                 to="/get-work"
-                className="inline-flex items-center gap-2 rounded-md bg-foreground text-background px-6 py-3 text-base font-bold hover:opacity-90 transition"
+                className="inline-flex items-center gap-2 rounded-xl bg-foreground text-background px-6 py-3 text-base font-bold hover:opacity-90 transition shadow-sm"
               >
                 Acquire WORK <ArrowRight className="h-4 w-4" />
               </HostLink>
               <Link
                 to="/docs"
-                className="inline-flex items-center gap-2 rounded-md border border-border px-6 py-3 text-base font-bold hover:bg-muted transition"
+                className="inline-flex items-center gap-2 rounded-xl border border-border px-6 py-3 text-base font-bold hover:bg-muted transition"
               >
                 Read the protocol docs
               </Link>
@@ -259,7 +260,7 @@ function WorkTokenPage() {
             <div className="mt-6">
               <HostLink
                 to="/get-work"
-                className="inline-flex items-center justify-center w-full rounded-md bg-foreground text-background px-6 py-3 text-base font-bold hover:opacity-90 transition"
+                className="inline-flex items-center justify-center w-full rounded-xl bg-foreground text-background px-6 py-3 text-base font-bold hover:opacity-90 transition shadow-sm"
               >
                 Get WORK
               </HostLink>
@@ -276,10 +277,10 @@ function WorkTokenPage() {
             is aligned to the same asset.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link to="/chain" className="rounded-md bg-foreground text-background px-6 py-3 font-bold hover:opacity-90 transition">
+            <Link to="/chain" className="rounded-xl bg-foreground text-background px-6 py-3 font-bold hover:opacity-90 transition shadow-sm">
               Network parameters
             </Link>
-            <HostLink to="/jobs" className="rounded-md border border-border px-6 py-3 font-bold hover:bg-muted transition">
+            <HostLink to="/jobs" className="rounded-xl border border-border px-6 py-3 font-bold hover:bg-muted transition">
               Browse jobs
             </HostLink>
           </div>
@@ -300,7 +301,7 @@ function Bullet({ children }: { children: React.ReactNode }) {
 
 function Stat({ label, value, note }: { label: string; value: string; note: string }) {
   return (
-    <div className="rounded-2xl border border-border bg-card p-5">
+    <div className="rounded-2xl border border-border bg-card p-5 shadow-xs">
       <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{label}</div>
       <div className="mt-2 font-display font-black text-2xl truncate">{value}</div>
       <div className="mt-1 text-xs text-muted-foreground">{note}</div>
@@ -310,8 +311,8 @@ function Stat({ label, value, note }: { label: string; value: string; note: stri
 
 function FeatureCard({ icon, title, desc }: { icon: React.ReactNode; title: string; desc: string }) {
   return (
-    <div className="rounded-2xl border border-border bg-background p-6">
-      <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary text-primary-foreground">
+    <div className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
         {icon}
       </div>
       <h3 className="mt-6 font-bold text-xl">{title}</h3>
@@ -323,7 +324,7 @@ function FeatureCard({ icon, title, desc }: { icon: React.ReactNode; title: stri
 function TierCard({ stake, title, benefits, highlighted }: { stake: number; title: string; benefits: string[]; highlighted?: boolean }) {
   const value = stake * PLANNING_PRICE;
   return (
-    <div className={`rounded-2xl border p-6 ${highlighted ? "border-primary bg-primary/5" : "border-border bg-background"}`}>
+    <div className={`rounded-2xl border p-6 transition ${highlighted ? "border-primary bg-primary/5" : "border-border bg-card"}`}>
       <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{stake.toLocaleString()} WORK</div>
       <div className="mt-1 text-2xl font-black">~${value.toFixed(0)}</div>
       <h3 className="mt-4 font-bold text-lg">{title}</h3>
