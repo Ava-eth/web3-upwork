@@ -48,15 +48,13 @@ type ViewMode = "list" | "grid";
 function ChainHubQuestPage() {
   const { address } = useAccount();
 
-  // Capture ?ref= url query parameter
+  // Capture ?ref= (stash it until a wallet connects, then record server-side)
   useEffect(() => {
-    if (typeof window !== "undefined" && address) {
-      const params = new URLSearchParams(window.location.search);
-      const refParam = params.get("ref");
-      if (refParam) {
-        recordReferral(address, refParam);
-      }
-    }
+    if (typeof window === "undefined") return;
+    const refParam = new URLSearchParams(window.location.search).get("ref");
+    if (refParam) stashReferralCode(refParam);
+    const code = refParam || getStashedReferralCode();
+    if (address && code) void recordReferral(address, code);
   }, [address]);
   const [activeTab, setActiveTab] = useState<MainTab>("my_quests");
   const [viewMode, setViewMode] = useState<ViewMode>("list");
