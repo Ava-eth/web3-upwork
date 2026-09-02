@@ -16,9 +16,10 @@ import { stringToBytes32, generateQuestBadgeMetadata } from "@/lib/nft-badges";
 import { QUEST_BADGE_FACTORY_ADDRESS, QUEST_BADGE_FACTORY_ABI } from "@/config/contracts";
 import { L2, addChainToWallet } from "@/lib/l2-chain";
 import { Button } from "@/components/ui/button";
-import { getUserAbstractStakingStatus, getStakingPerksSettings } from "@/lib/staking-perks";
-import { supabase } from "@/integrations/supabase/client";
+import { getUserAbstractStakingStatus } from "@/lib/staking-perks";
 import { WorkTokenIcon } from "@/components/work-token-icon";
+import { CampaignRequirementsCard } from "@/components/chainhub/campaign-requirements-card";
+import { evaluateCampaignRequirements, assertCampaignRequirements } from "@/lib/chainhub-requirements.functions";
 
 export const Route = createFileRoute("/chainhub/$campaignId")({
   head: ({ params }) => ({
@@ -79,12 +80,31 @@ function QuestDetailView() {
     queryFn: () => listSubmissions({ campaign_id: campaignId }),
   });
 
+  // Query live requirement eligibility for this user and campaign
+  const { data: eligibilityReport, isLoading: loadingEligibility } = useQuery({
+    queryKey: ["chainhub", "requirements", campaignId, address],
+    queryFn: async () => {
+      if (!address) return null;
+      try {
+        return await evaluateCampaignRequirements({ data: { userAddress: address, campaignId } });
+      } catch (err) {
+        console.warn("Could not evaluate requirements:", err);
+        return null;
+      }
+    },
+    enabled: !!address && !!campaignId,
+  });
+
   const isOwner = !!(campaign && address && campaign.owner_address === address.toLowerCase());
-  const canContribute = !isOwner;
+  const isEligible = eligibilityReport ? eligibilityReport.isEligible : true;
 
   const submit = useMutation({
     mutationFn: async (taskId: string) => {
       if (!address) throw new Error("Connect wallet first");
+      
+      // Authoritative server check
+      await assertCampaignRequirements({ data: { userAddress: address, campaignId, taskId } });
+
       await submitTask({
         task_id: taskId,
         campaign_id: campaignId,
@@ -98,14 +118,24 @@ function QuestDetailView() {
       setOpenTaskId(null); setProofUrl(""); setProofText("");
       qc.invalidateQueries({ queryKey: ["chainhub", "submissions", campaignId] });
       qc.invalidateQueries({ queryKey: ["chainhub", "my-submissions"] });
+      qc.invalidateQueries({ queryKey: ["chainhub", "requirements", campaignId, address] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
 
   const handleAutoVerify = async (t: ChainhubTask) => {
     if (!address) return toast.error("Connect your wallet first.");
+    
+    // Check eligibility
+    if (!isEligible) {
+      return toast.error("You must satisfy all campaign eligibility requirements before completing tasks.");
+    }
+
     setVerifyingTask(t.id);
     try {
+      // Authoritative server check
+      await assertCampaignRequirements({ data: { userAddress: address, campaignId, taskId: t.id } });
+
       const result = await verifyTaskAutomated({
         task: t,
         campaignId,
@@ -117,6 +147,7 @@ function QuestDetailView() {
         toast.success(result.message);
         qc.invalidateQueries({ queryKey: ["chainhub", "submissions", campaignId] });
         qc.invalidateQueries({ queryKey: ["chainhub", "my-submissions"] });
+        qc.invalidateQueries({ queryKey: ["chainhub", "requirements", campaignId, address] });
         setOpenTaskId(null); setProofUrl(""); setProofText("");
       } else {
         toast.error(result.message);
@@ -136,6 +167,7 @@ function QuestDetailView() {
     onSuccess: () => {
       toast.success("Submission status updated");
       qc.invalidateQueries({ queryKey: ["chainhub", "submissions", campaignId] });
+      qc.invalidateQueries({ queryKey: ["chainhub", "requirements", campaignId, address] });
     },
   });
 
@@ -143,6 +175,13 @@ function QuestDetailView() {
   const handleClaimDualRewards = async (taskId: string, rewardAmount: number) => {
     if (!address) return toast.error("Connect wallet first");
     
+    // Server-enforced eligibility check
+    try {
+      await assertCampaignRequirements({ data: { userAddress: address, campaignId, taskId } });
+    } catch (err: any) {
+      return toast.error(err.message || "You are not eligible to claim rewards for this campaign.");
+    }
+
     // Abstract Staking Engine: Check live WORK holdings vs customizable threshold
     try {
       const status = await getUserAbstractStakingStatus(address);
@@ -188,6 +227,7 @@ function QuestDetailView() {
 
       toast.success(`Step 2 Complete! Quest NFT Badge minted on-chain! Tx: ${nftTxHash.slice(0, 10)}...`);
       qc.invalidateQueries({ queryKey: ["chainhub", "submissions", campaignId] });
+      qc.invalidateQueries({ queryKey: ["chainhub", "requirements", campaignId, address] });
     } catch (err: any) {
       toast.error(err?.shortMessage || err?.message || "Failed to complete dual reward claim");
     } finally {
@@ -261,10 +301,18 @@ function QuestDetailView() {
             </div>
           </div>
 
+          {/* Campaign Eligibility & Gating Requirements Card */}
+          {address && (
+            <CampaignRequirementsCard
+              report={eligibilityReport}
+              isLoading={loadingEligibility}
+            />
+          )}
+
           {/* Tasks List */}
           <div className="space-y-4">
             <h2 className="text-xl font-black font-display text-foreground uppercase tracking-wide flex items-center gap-2">
-              <Target className="h-5 w-5 text-primary" /> Quest Tasks & Objectives ({tasks.length})
+              <Target className="h-5 w-5 text-primary" /> Quest Tasks &amp; Objectives ({tasks.length})
             </h2>
 
             {tasks.length === 0 ? (
@@ -300,8 +348,8 @@ function QuestDetailView() {
                               {isApproved && (
                                 <Button
                                   onClick={() => handleClaimDualRewards(t.id, t.reward_amount || 250)}
-                                  disabled={claiming === t.id}
-                                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md"
+                                  disabled={claiming === t.id || !isEligible}
+                                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md disabled:opacity-50"
                                 >
                                   {claiming === t.id ? (
                                     <><RefreshCw className="h-3.5 w-3.5 animate-spin mr-1" /> Claiming Dual Reward...</>
@@ -318,20 +366,24 @@ function QuestDetailView() {
                               {/* 1-Click Auto Verify Button */}
                               <Button
                                 onClick={() => handleAutoVerify(t)}
-                                disabled={verifyingTask === t.id}
-                                className="px-4 py-2 rounded-xl bg-primary text-primary-foreground font-bold text-xs shadow-sm"
+                                disabled={verifyingTask === t.id || !isEligible}
+                                title={!isEligible ? "Complete missing requirements above" : undefined}
+                                className="px-4 py-2 rounded-xl bg-primary text-primary-foreground font-bold text-xs shadow-sm disabled:opacity-50"
                               >
                                 {verifyingTask === t.id ? (
                                   <><RefreshCw className="h-3.5 w-3.5 animate-spin mr-1" /> Checking...</>
+                                ) : !isEligible ? (
+                                  <><Lock className="h-3.5 w-3.5 mr-1" /> Locked</>
                                 ) : (
-                                  <><Zap className="h-3.5 w-3.5 mr-1" /> Auto Verify & Complete</>
+                                  <><Zap className="h-3.5 w-3.5 mr-1" /> Auto Verify &amp; Complete</>
                                 )}
                               </Button>
 
                               <Button
                                 onClick={() => setOpenTaskId(isOpen ? null : t.id)}
                                 variant="outline"
-                                className="px-3 py-2 rounded-xl font-bold text-xs"
+                                disabled={!isEligible}
+                                className="px-3 py-2 rounded-xl font-bold text-xs disabled:opacity-50"
                               >
                                 <Upload className="h-3.5 w-3.5 mr-1" /> {isOpen ? "Cancel" : "Manual Proof"}
                               </Button>
@@ -366,7 +418,7 @@ function QuestDetailView() {
                           <div className="flex gap-2">
                             <Button
                               onClick={() => handleAutoVerify(t)}
-                              disabled={verifyingTask === t.id}
+                              disabled={verifyingTask === t.id || !isEligible}
                               className="flex-1 rounded-xl bg-primary text-primary-foreground font-bold text-xs py-2.5"
                             >
                               {verifyingTask === t.id ? "Verifying..." : "Verify & Complete Task"}

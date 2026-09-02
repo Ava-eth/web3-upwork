@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useAccount } from "wagmi";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Plus, Trash2, BadgeCheck } from "lucide-react";
+import { Plus, Trash2, BadgeCheck, Shield } from "lucide-react";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { UserConnectButton } from "@/components/wallet-error-modal";
 import { listOrganisationsForOwner } from "@/lib/marketplace";
@@ -12,12 +12,14 @@ import {
   CATEGORY_LABEL, CONTRIBUTION_LABEL, REWARD_LABEL,
   type CampaignCategory, type ContributionType, type RewardType,
 } from "@/lib/chainhub";
+import { CampaignRequirementsEditor } from "@/components/chainhub/campaign-requirements-editor";
+import { saveRequirementsForCampaign, type RequirementRule } from "@/lib/chainhub-requirements";
 
 export const Route = createFileRoute("/chainhub/create")({
   head: () => ({
     meta: [
       { title: "Launch a ChainHub campaign | WORK CHAIN" },
-      { name: "description", content: "Publish quests, bounties and community missions. Reward contributors with USDC, tokens, NFTs, XP and reputation." },
+      { name: "description", content: "Publish quests, bounties and community missions with custom eligibility and task requirements." },
       { property: "og:url", content: "https://app.workchain.website/chainhub/create" },
     ],
     links: [{ rel: "canonical", href: "https://app.workchain.website/chainhub/create" }],
@@ -42,6 +44,7 @@ function CreateCampaign() {
   const [category, setCategory] = useState<CampaignCategory>("quest");
   const [rewardPool, setRewardPool] = useState("");
   const [rewardSummary, setRewardSummary] = useState("");
+  const [requirements, setRequirements] = useState<Array<Omit<RequirementRule, "campaign_id">>>([]);
   const [tasks, setTasks] = useState<Draft[]>([
     { title: "", description: "", contribution_type: "article", reward_type: "usdc", reward_amount: "" },
   ]);
@@ -63,6 +66,13 @@ function CreateCampaign() {
         reward_pool_usdc: Number(rewardPool || 0),
         reward_summary: rewardSummary || undefined,
       });
+
+      // Save configured eligibility requirements
+      if (requirements.length > 0) {
+        await saveRequirementsForCampaign(c.id, requirements);
+      }
+
+      // Save tasks
       for (const [i, t] of tasks.entries()) {
         if (!t.title) continue;
         await createTask({
@@ -78,7 +88,7 @@ function CreateCampaign() {
       return c;
     },
     onSuccess: (c) => {
-      toast.success("Campaign launched");
+      toast.success("Campaign launched with eligibility gating!");
       navigate({ to: "/chainhub/$campaignId", params: { campaignId: c.id } });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -114,7 +124,6 @@ function CreateCampaign() {
     );
   }
 
-
   return (
     <ResponsiveLayout>
       <div className="mx-auto max-w-3xl px-4 sm:px-6 py-10">
@@ -142,6 +151,14 @@ function CreateCampaign() {
                 <input value={rewardSummary} onChange={(e) => setRewardSummary(e.target.value)} className="input" placeholder="USDC + NFT badge + XP" />
               </Field>
             </div>
+          </Card>
+
+          {/* Gating & Eligibility Requirements Section */}
+          <Card title="Eligibility & Gating Requirements">
+            <CampaignRequirementsEditor
+              requirements={requirements}
+              onChange={setRequirements}
+            />
           </Card>
 
           <Card title="Tasks" action={
