@@ -188,12 +188,15 @@ export type Job = {
   job_type: string;
   experience_level: string;
   location: string;
+  location_type?: string | null;
+  company_verified?: boolean | null;
   duration_weeks: number | null;
   currency: string;
   organization_id: string | null;
   tags: string[];
   status: string;
   views: number;
+  escrow_enabled?: boolean | null;
   escrow_state?: string | null;
   assigned_freelancer?: string | null;
   bond_usd?: number | null;
