@@ -1,9 +1,16 @@
-import { supabase } from "@/integrations/supabase/client";
+import { referralRecord, referralStats, referralClaim } from "@/lib/referrals.functions";
+
+/**
+ * Referral engine — client facade.
+ *
+ * All bookkeeping is server-side (see referrals.server.ts). A referral is only
+ * rewarded once the referred wallet owns a `.work` name, proving its WorkChain identity.
+ */
 
 export interface ReferralConfig {
   rewardPerReferral: number; // in WORK
   refereeBonus: number; // in WORK
-  minQualification: "mint_wns" | "complete_quest" | "stake_work";
+  minQualification: "mint_wns";
   isActive: boolean;
 }
 
@@ -13,9 +20,11 @@ export interface ReferredUser {
   qualified: boolean;
   qualificationStep: string;
   rewardEarned: number;
+  claimed: boolean;
 }
 
 export interface ReferralStats {
+  rewardPerReferral: number;
   totalInvited: number;
   qualifiedCount: number;
   totalEarnedWork: number;
@@ -26,118 +35,70 @@ export interface ReferralStats {
 
 const DEFAULT_CONFIG: ReferralConfig = {
   rewardPerReferral: 50,
-  refereeBonus: 25,
+  refereeBonus: 0,
   minQualification: "mint_wns",
   isActive: true,
 };
 
 const CONFIG_KEY = "workchain.referral.config";
-const REFERRAL_KEY_PREFIX = "workchain.ref.";
+const PENDING_CODE_KEY = "workchain.ref.pending_code";
 
 export function getReferralConfig(): ReferralConfig {
   if (typeof window === "undefined") return DEFAULT_CONFIG;
   try {
     const raw = localStorage.getItem(CONFIG_KEY);
     if (!raw) return DEFAULT_CONFIG;
-    return { ...DEFAULT_CONFIG, ...JSON.parse(raw) };
+    return { ...DEFAULT_CONFIG, ...JSON.parse(raw), minQualification: "mint_wns" };
   } catch {
     return DEFAULT_CONFIG;
   }
 }
 
 export function updateReferralConfig(updates: Partial<ReferralConfig>): ReferralConfig {
-  const current = getReferralConfig();
-  const next = { ...current, ...updates };
-  if (typeof window !== "undefined") {
-    localStorage.setItem(CONFIG_KEY, JSON.stringify(next));
-  }
+  const next = { ...getReferralConfig(), ...updates, minQualification: "mint_wns" as const };
+  if (typeof window !== "undefined") localStorage.setItem(CONFIG_KEY, JSON.stringify(next));
   return next;
 }
 
-export function recordReferral(refereeAddress: string, referrerCode: string): void {
-  if (!refereeAddress || !referrerCode || typeof window === "undefined") return;
-  const cleanReferee = refereeAddress.toLowerCase();
-  const cleanReferrer = referrerCode.toLowerCase();
-  
-  if (cleanReferee === cleanReferrer) return;
+/** Remember a `?ref=` code seen before the wallet connected, so it survives the connect step. */
+export function stashReferralCode(code: string): void {
+  if (typeof window === "undefined" || !code) return;
+  if (!localStorage.getItem(PENDING_CODE_KEY)) localStorage.setItem(PENDING_CODE_KEY, code);
+}
 
-  const existing = localStorage.getItem(`${REFERRAL_KEY_PREFIX}referrer_of_${cleanReferee}`);
-  if (!existing) {
-    localStorage.setItem(`${REFERRAL_KEY_PREFIX}referrer_of_${cleanReferee}`, cleanReferrer);
-    
-    const key = `${REFERRAL_KEY_PREFIX}invites_${cleanReferrer}`;
-    const list: ReferredUser[] = JSON.parse(localStorage.getItem(key) || "[]");
-    list.push({
-      address: cleanReferee,
-      timestamp: Date.now(),
-      qualified: true,
-      qualificationStep: "Completed Sovereign Identity Setup",
-      rewardEarned: getReferralConfig().rewardPerReferral,
-    });
-    localStorage.setItem(key, JSON.stringify(list));
+export function getStashedReferralCode(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem(PENDING_CODE_KEY);
+}
+
+const EMPTY: ReferralStats = {
+  rewardPerReferral: DEFAULT_CONFIG.rewardPerReferral,
+  totalInvited: 0,
+  qualifiedCount: 0,
+  totalEarnedWork: 0,
+  claimableWork: 0,
+  claimedWork: 0,
+  referees: [],
+};
+
+export async function recordReferral(refereeAddress: string, referrerCode: string): Promise<void> {
+  if (!refereeAddress || !referrerCode) return;
+  try {
+    const res = await referralRecord({ data: { referee: refereeAddress, code: referrerCode } });
+    if (res.recorded || res.reason === "Already referred" || res.reason === "Self-referral") {
+      if (typeof window !== "undefined") localStorage.removeItem(PENDING_CODE_KEY);
+    }
+  } catch (e) {
+    console.warn("Referral record failed:", e);
   }
 }
 
 export async function getReferralStats(address?: string): Promise<ReferralStats> {
-  if (!address || typeof window === "undefined") {
-    return {
-      totalInvited: 0,
-      qualifiedCount: 0,
-      totalEarnedWork: 0,
-      claimableWork: 0,
-      claimedWork: 0,
-      referees: [],
-    };
-  }
-
-  const clean = address.toLowerCase();
-  const config = getReferralConfig();
-  const key = `${REFERRAL_KEY_PREFIX}invites_${clean}`;
-  let list: ReferredUser[] = [];
-  
-  try {
-    list = JSON.parse(localStorage.getItem(key) || "[]");
-  } catch {
-    list = [];
-  }
-
-  const claimedKey = `${REFERRAL_KEY_PREFIX}claimed_${clean}`;
-  const claimedWork = Number(localStorage.getItem(claimedKey) || "0");
-
-  const qualifiedCount = list.filter((r) => r.qualified).length;
-  const totalEarnedWork = qualifiedCount * config.rewardPerReferral;
-  const claimableWork = Math.max(0, totalEarnedWork - claimedWork);
-
-  return {
-    totalInvited: list.length,
-    qualifiedCount,
-    totalEarnedWork,
-    claimableWork,
-    claimedWork,
-    referees: list,
-  };
+  if (!address) return EMPTY;
+  return referralStats({ data: { address } });
 }
 
 export async function claimReferralRewards(address: string): Promise<{ claimedAmount: number }> {
-  if (!address || typeof window === "undefined") throw new Error("Wallet not connected");
-  const stats = await getReferralStats(address);
-  if (stats.claimableWork <= 0) {
-    throw new Error("No claimable referral rewards at this time");
-  }
-
-  const clean = address.toLowerCase();
-  const claimedKey = `${REFERRAL_KEY_PREFIX}claimed_${clean}`;
-  const currentClaimed = Number(localStorage.getItem(claimedKey) || "0");
-  const newClaimed = currentClaimed + stats.claimableWork;
-  
-  localStorage.setItem(claimedKey, String(newClaimed));
-
-  const { data: profile } = await supabase.from("profiles").select("work_balance").eq("address", clean).maybeSingle();
-  if (profile) {
-    await supabase.from("profiles").update({
-      work_balance: (profile.work_balance || 0) + stats.claimableWork,
-    }).eq("address", clean);
-  }
-
-  return { claimedAmount: stats.claimableWork };
+  if (!address) throw new Error("Wallet not connected");
+  return referralClaim({ data: { address } });
 }
