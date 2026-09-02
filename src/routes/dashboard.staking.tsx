@@ -3,7 +3,10 @@ import { useState } from "react";
 import { useAccount } from "wagmi";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Coins, Lock, Timer, Wallet, ShieldCheck, History, RefreshCw, Users, TrendingUp } from "lucide-react";
+import { Coins, Lock, Timer, Wallet, ShieldCheck, History, RefreshCw, Users, TrendingUp, ExternalLink } from "lucide-react";
+import { 
+  WorkCoinIcon, EscrowVaultIcon, AnonymousGhostIcon 
+} from "@/components/icons/workchain-icons";
 import {
   getStakePosition, stakeWork, requestUnstake, cancelUnstake, claimUnstaked,
   tierForStake, formatWork, timeUntil, STAKING_TIERS, UNBONDING_DAYS, MIN_STAKE,
@@ -14,10 +17,10 @@ import { getStakerYieldInfo, claimStakerYield, type StakerYieldInfo } from "@/li
 export const Route = createFileRoute("/dashboard/staking")({
   head: () => ({
     meta: [
-      { title: "WORK Staking — WORK CHAIN" },
-      { name: "description", content: "Stake WORK to unlock reputation tiers, unstake with a 7-day unbonding period, and track your full staking position." },
-      { property: "og:title", content: "WORK Staking — WORK CHAIN" },
-      { property: "og:description", content: "Stake and unstake WORK, track pending unbonding, and see every staking event for your wallet." },
+      { title: "WORK Staking & Yield Pool — WORK CHAIN" },
+      { name: "description", content: "Stake WORK to earn 70% application bond yield, unlock reputation tiers, or manage Anonymous Ghost 200k WORK security collateral." },
+      { property: "og:title", content: "WORK Staking & Yield Pool — WORK CHAIN" },
+      { property: "og:description", content: "Explore the dual-staking architecture of WorkChain: Abstract Yield Staking for all users and Anonymous Ghost Collateral." },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
@@ -107,13 +110,13 @@ function StakingPage() {
       <header className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="font-display font-black text-2xl sm:text-3xl tracking-tight">WORK Staking & Reputation</h1>
+            <h1 className="font-display font-black text-2xl sm:text-3xl tracking-tight">WORK Staking &amp; Yield Hub</h1>
             <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-bold text-emerald-600">
-              ● Abstract Self-Custody
+              ● Dual Staking Architecture
             </span>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            Non-custodial staking on WorkChain L2. You retain 100% custody of your WORK tokens in your wallet.
+            Earn real protocol yield, unlock Pro freelancer tiers, and manage decentralized security collateral.
           </p>
         </div>
         <button
@@ -125,31 +128,50 @@ function StakingPage() {
         </button>
       </header>
 
-      {/* Non-Custodial Staking Banner */}
-      <div className="rounded-2xl border border-primary/30 bg-primary/5 p-4 sm:p-5 flex items-start gap-3.5">
-        <div className="p-2 rounded-xl bg-primary/20 text-primary shrink-0 mt-0.5">
-          <ShieldCheck className="h-5 w-5" />
-        </div>
-        <div className="space-y-1 text-xs">
-          <div className="font-bold text-foreground text-sm flex items-center gap-2">
-            Abstract Staking (Self-Custodial Verification)
+      {/* Dual Staking Architecture Explainer Grid */}
+      <div className="grid sm:grid-cols-2 gap-4">
+        {/* Type 1: Abstract Staking & Yield */}
+        <div className="rounded-3xl border border-emerald-500/30 bg-emerald-500/5 p-5 space-y-2">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-emerald-600 font-bold text-sm">
+              <TrendingUp className="h-5 w-5" />
+              <span>1. Abstract Yield &amp; Pro Staking</span>
+            </div>
+            <span className="text-[10px] font-bold font-mono uppercase px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600">
+              For All Users
+            </span>
           </div>
-          <p className="text-muted-foreground leading-relaxed">
-            Your WORK tokens never leave your wallet. Tier privileges, job application unlocking, KYC attestation, and fee refunds activate automatically based on your live verified on-chain holdings.
-            <strong> Note:</strong> If your wallet balance drops below a tier threshold (e.g. by transferring tokens), privileges deactivate immediately.
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            Open to all freelancers and clients. Earn <strong>70% real yield</strong> from every application bond across WorkChain, unlock Pro reputation tiers, and boost proposal ranking with self-custody.
+          </p>
+        </div>
+
+        {/* Type 2: Anonymous Ghost Staking */}
+        <div className="rounded-3xl border border-primary/30 bg-primary/5 p-5 space-y-2">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-primary font-bold text-sm">
+              <AnonymousGhostIcon className="h-5 w-5" />
+              <span>2. Anonymous Ghost Security Staking</span>
+            </div>
+            <span className="text-[10px] font-bold font-mono uppercase px-2 py-0.5 rounded bg-primary/10 text-primary">
+              200,000 WORK
+            </span>
+          </div>
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            Designed specifically for pseudonymous/no-KYC users. Deposited into <code className="font-mono text-[10px] text-foreground">AnonymousStakingVault</code> as collateral against fraud and malicious disputes (slashed upon fraud).
           </p>
         </div>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard icon={<Wallet className="h-4 w-4" />} label="Liquid WORK" value={formatWork(pos.balance)} />
-        <StatCard icon={<Lock className="h-4 w-4" />} label="Staked" value={formatWork(pos.staked)} />
+        <StatCard icon={<Lock className="h-4 w-4" />} label="Staked in Yield Pool" value={formatWork(pos.staked)} />
         <StatCard icon={<Timer className="h-4 w-4" />} label="Unbonding" value={formatWork(pos.unstaking)} />
         <StatCard icon={<Coins className="h-4 w-4" />} label="Claimable Unbonded" value={formatWork(pos.claimable)} />
       </div>
 
       {/* DC Contract Staker Yield & Fee Share Pool */}
-      <div className="rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 via-card to-background p-6 shadow-sm space-y-5">
+      <div className="rounded-3xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 via-card to-background p-6 shadow-sm space-y-5">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-2xl bg-emerald-500/20 text-emerald-500 border border-emerald-500/30">
@@ -159,11 +181,11 @@ function StakingPage() {
               <div className="flex items-center gap-2">
                 <h2 className="font-display font-bold text-lg text-foreground">Distribution Contract (DC) Staker Yield</h2>
                 <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-[10px] font-bold text-emerald-500 uppercase tracking-wider">
-                  70% Protocol Fee Share
+                  70% Real Yield Share
                 </span>
               </div>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Every application bond on WorkChain sends 70% to the DC Contract, distributed proportionally to all WORK stakers.
+                Every job application bond on WorkChain routes 70% to the DC Contract, distributed continuously to all WORK stakers.
               </p>
             </div>
           </div>
@@ -188,11 +210,11 @@ function StakingPage() {
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-border/60">
           <div className="p-3 rounded-xl bg-card border border-border space-y-1">
-            <span className="text-[10px] uppercase font-bold text-muted-foreground">Total Yield to DC</span>
+            <span className="text-[10px] uppercase font-bold text-muted-foreground">Total Yield Pool</span>
             <div className="text-sm sm:text-base font-mono font-black text-foreground">
               {(yieldInfo?.totalDistributedWork ?? 0).toLocaleString(undefined, { maximumFractionDigits: 1 })} WORK
             </div>
-            <p className="text-[10px] text-muted-foreground">From 70% staker bonds</p>
+            <p className="text-[10px] text-muted-foreground">From 70% application bonds</p>
           </div>
 
           <div className="p-3 rounded-xl bg-card border border-border space-y-1">
@@ -222,11 +244,12 @@ function StakingPage() {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-border bg-card p-5">
+      {/* Pro Staking Reputation Tiers */}
+      <div className="rounded-3xl border border-border bg-card p-6 space-y-4 shadow-xs">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-primary" />
-            <span className="font-bold">{current ? current.name : "No tier yet"}</span>
+            <span className="font-bold text-base">{current ? current.name : "No tier active"}</span>
           </div>
           <span className="text-xs text-muted-foreground">
             {next ? `${formatWork(next.threshold - pos.staked)} to ${next.name}` : "Top tier reached"}
@@ -239,12 +262,12 @@ function StakingPage() {
           {STAKING_TIERS.map((t) => {
             const unlocked = pos.staked >= t.threshold;
             return (
-              <div key={t.key} className={`rounded-xl border p-3 ${unlocked ? "border-primary bg-primary/5" : "border-border"}`}>
-                <div className="text-sm font-bold">{t.name}</div>
-                <div className="text-xs text-muted-foreground">{t.threshold.toLocaleString()} WORK</div>
-                <ul className="mt-2 space-y-1">
+              <div key={t.key} className={`rounded-2xl border p-4 transition ${unlocked ? "border-primary bg-primary/5" : "border-border bg-card/60"}`}>
+                <div className="text-sm font-bold text-foreground">{t.name}</div>
+                <div className="text-xs text-primary font-mono font-bold mt-0.5">{t.threshold.toLocaleString()} WORK</div>
+                <ul className="mt-3 space-y-1.5">
                   {t.benefits.map((b) => (
-                    <li key={b} className="text-xs text-muted-foreground">• {b}</li>
+                    <li key={b} className="text-xs text-muted-foreground leading-relaxed">• {b}</li>
                   ))}
                 </ul>
               </div>
@@ -253,11 +276,12 @@ function StakingPage() {
         </div>
       </div>
 
+      {/* Stake & Unstake Actions */}
       <div className="grid md:grid-cols-2 gap-6">
-        <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
+        <div className="rounded-3xl border border-border bg-card p-6 space-y-4 shadow-xs">
           <div className="flex items-center gap-2">
             <Lock className="h-4 w-4 text-primary" />
-            <h2 className="font-bold">Stake WORK</h2>
+            <h2 className="font-bold text-base">Stake WORK into Yield Pool</h2>
           </div>
           <p className="text-xs text-muted-foreground">
             Stake liquid WORK from your in-app balance. Minimum {MIN_STAKE} WORK.
@@ -275,7 +299,7 @@ function StakingPage() {
             <button
               disabled={busy || !stakeAmount || Number(stakeAmount) < MIN_STAKE || Number(stakeAmount) > pos.balance}
               onClick={() => run(() => stakeWork(address!, Number(stakeAmount)), `Staked ${stakeAmount} WORK`)}
-              className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50 transition"
+              className="rounded-xl bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50 transition"
             >
               {busy ? "Staking…" : "Stake"}
             </button>
@@ -291,13 +315,13 @@ function StakingPage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
+        <div className="rounded-3xl border border-border bg-card p-6 space-y-4 shadow-xs">
           <div className="flex items-center gap-2">
             <Timer className="h-4 w-4 text-primary" />
-            <h2 className="font-bold">Unstake WORK</h2>
+            <h2 className="font-bold text-base">Unstake WORK</h2>
           </div>
           <p className="text-xs text-muted-foreground">
-            Initiates a {UNBONDING_DAYS}-day unbonding period. Tokens do not count toward tiers during unbonding.
+            Initiates a {UNBONDING_DAYS}-day unbonding period. Tokens do not count toward yield share during unbonding.
           </p>
           <div className="flex items-center gap-2">
             <input
@@ -312,7 +336,7 @@ function StakingPage() {
             <button
               disabled={busy || !unstakeAmount || Number(unstakeAmount) <= 0 || Number(unstakeAmount) > pos.staked}
               onClick={() => run(() => requestUnstake(address!, Number(unstakeAmount)), `Unstake requested for ${unstakeAmount} WORK`)}
-              className="rounded-xl border border-border bg-card px-4 py-2 text-xs font-bold hover:bg-muted disabled:opacity-50 transition"
+              className="rounded-xl border border-border bg-card px-5 py-2.5 text-xs font-bold hover:bg-muted disabled:opacity-50 transition"
             >
               {busy ? "Requesting…" : "Request"}
             </button>
@@ -330,10 +354,10 @@ function StakingPage() {
       </div>
 
       {(pos.unbondingPositions || []).length > 0 && (
-        <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
+        <div className="rounded-3xl border border-border bg-card p-6 space-y-3 shadow-xs">
           <h2 className="font-bold text-sm">Unbonding positions ({(pos.unbondingPositions || []).length})</h2>
           <div className="divide-y divide-border">
-            {(pos.unbondingPositions || []).map( (p: any) =>  {
+            {(pos.unbondingPositions || []).map((p: any) => {
               const ready = Date.now() >= p.unlocksAt;
               return (
                 <div key={p.id} className="py-3 flex items-center justify-between gap-3 text-xs flex-wrap">
@@ -369,7 +393,7 @@ function StakingPage() {
       )}
 
       {pos.events.length > 0 && (
-        <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
+        <div className="rounded-3xl border border-border bg-card p-6 space-y-3 shadow-xs">
           <div className="flex items-center gap-2">
             <History className="h-4 w-4 text-primary" />
             <h2 className="font-bold text-sm">Staking history</h2>
@@ -378,10 +402,10 @@ function StakingPage() {
             {pos.events.slice(0, 10).map((ev: StakeEvent) => (
               <div key={ev.id} className="py-2.5 flex items-center justify-between gap-3">
                 <div>
-                  <span className="font-semibold capitalize">{((ev.action || (ev as any).kind || "stake").toString()).replace("_", " ")}</span>
-                  <span className="ml-2 text-muted-foreground">{new Date(ev.created_at || (ev as any).timestamp || Date.now()).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
+                  <span className="font-bold capitalize">{ev.type}</span>
+                  <span className="text-muted-foreground ml-2">{formatWork(ev.amount)}</span>
                 </div>
-                <span className="font-mono font-bold">{formatWork(ev.amount)}</span>
+                <span className="text-muted-foreground text-[11px]">{new Date(ev.timestamp).toLocaleDateString()}</span>
               </div>
             ))}
           </div>
@@ -393,12 +417,12 @@ function StakingPage() {
 
 function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
-    <div className="rounded-2xl border border-border bg-card p-4 space-y-1 shadow-sm">
-      <div className="flex items-center gap-2 text-muted-foreground text-xs">
+    <div className="p-4 rounded-2xl border border-border bg-card space-y-1 shadow-xs">
+      <div className="flex items-center gap-2 text-muted-foreground text-xs font-semibold">
         {icon}
         <span>{label}</span>
       </div>
-      <div className="font-mono font-bold text-lg sm:text-xl text-foreground truncate">{value}</div>
+      <div className="text-lg sm:text-xl font-mono font-black text-foreground">{value}</div>
     </div>
   );
 }

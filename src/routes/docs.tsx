@@ -3,9 +3,14 @@ import { useState, useEffect } from "react";
 import {
   Layers, Shield, Fingerprint, Coins, Navigation, Trophy, Lock,
   Search, ExternalLink, Copy, Check, ChevronRight, BookOpen,
-  Terminal, ArrowRight, Code2, AlertTriangle, ShieldCheck, Zap, DollarSign, Clock, Users, Globe, CheckCircle2, MessageSquare, Briefcase, FileText,
-  Server, Database, Scale, Plus, RefreshCw, Cpu
+  Terminal, ArrowRight, Code2, AlertTriangle, ShieldCheck, Zap,
+  DollarSign, Clock, Users, Globe, CheckCircle2, MessageSquare, Briefcase, FileText,
+  Server, Database, Scale, Plus, RefreshCw, Cpu, TrendingUp
 } from "lucide-react";
+import { 
+  ZeroFeeIcon, EscrowVaultIcon, InstantSettlementIcon, L2RollupIcon, 
+  WnsIdentityIcon, ErrandRadarIcon, WorkCoinIcon, AnonymousGhostIcon 
+} from "@/components/icons/workchain-icons";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { toast } from "sonner";
 import { L2, addChainToWallet } from "@/lib/l2-chain";
@@ -159,29 +164,46 @@ function GitBookDocsPage() {
     {
       id: "staking-rules",
       category: "2. Protocol Mechanics",
-      title: "Anonymous Staking & Security (200k WORK)",
-      badge: "Security",
-      description: "How anonymous ghost accounts stake 200,000 WORK to secure marketplace integrity without mandatory KYC.",
+      title: "The 2 Staking Systems: Abstract Yield vs Anonymous Security",
+      badge: "Dual Staking",
+      description: "Understand the dual-model architecture of WorkChain staking: Abstract Yield & Reputation Staking for all users, and Anonymous Ghost Staking for privacy users.",
       content: (
         <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
-          <p>
-            WorkChain respects decentralization and pseudonymity. To prevent sybil spam and fraud without forcing identity dox, anonymous users participate through the <code className="font-mono text-foreground font-bold">AnonymousStakingVault</code> (<code className="font-mono text-xs text-primary">0x398CDECB42fF83F4ff9C466f50Ce9bD5ecF8F27B</code>).
+          <p className="text-foreground font-medium">
+            WorkChain features two distinct staking mechanisms tailored for different user goals:
           </p>
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div className="p-4 rounded-2xl border border-border bg-card/60 space-y-2">
-              <h4 className="font-bold text-foreground text-sm">KYC-Verified Members</h4>
-              <ul className="text-xs space-y-1 list-disc pl-4">
-                <li>0.00% platform commission fee</li>
-                <li>No security bond requirement</li>
-                <li>Instant verified trust badge</li>
+
+          <div className="grid sm:grid-cols-2 gap-6">
+            {/* System 1: Abstract Staking */}
+            <div className="p-5 rounded-3xl border border-emerald-500/30 bg-emerald-500/5 space-y-3">
+              <div className="flex items-center gap-2 text-emerald-600 font-bold text-base">
+                <TrendingUp className="h-5 w-5" />
+                <span>1. Abstract Yield &amp; Pro Staking</span>
+              </div>
+              <span className="inline-block px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 text-[10px] font-bold uppercase tracking-wider font-mono">
+                Open to All Users &amp; Stakers
+              </span>
+              <ul className="text-xs space-y-2 list-disc pl-4 text-muted-foreground">
+                <li><strong>70% Real Yield Distribution:</strong> 70% of all application bond fees across the network are automatically routed into the Distribution Contract (DC) and paid to WORK stakers.</li>
+                <li><strong>Pro Reputation Tiers:</strong> Unlocks Tier 1/2/3 badges, highlighted profile rankings, and priority proposal visibility.</li>
+                <li><strong>Self-Custody Verification:</strong> Tokens remain under your control with a 7-day unbonding safety period.</li>
               </ul>
             </div>
-            <div className="p-4 rounded-2xl border border-border bg-card/60 space-y-2">
-              <h4 className="font-bold text-foreground text-sm">Anonymous Ghost Accounts</h4>
-              <ul className="text-xs space-y-1 list-disc pl-4">
-                <li>Requires 200,000 WORK stake</li>
-                <li>7.00% platform commission fee</li>
-                <li>Stake slashed if proven malicious in arbitration</li>
+
+            {/* System 2: Anonymous Staking */}
+            <div className="p-5 rounded-3xl border border-primary/30 bg-primary/5 space-y-3">
+              <div className="flex items-center gap-2 text-primary font-bold text-base">
+                <AnonymousGhostIcon className="h-5 w-5" />
+                <span>2. Anonymous Ghost Security Staking</span>
+              </div>
+              <span className="inline-block px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-bold uppercase tracking-wider font-mono">
+                For Pseudonymous / No-KYC Accounts
+              </span>
+              <ul className="text-xs space-y-2 list-disc pl-4 text-muted-foreground">
+                <li><strong>200,000 WORK Security Stake:</strong> Allows users to bid and post without KYC verification.</li>
+                <li><strong>Anti-Fraud Protection:</strong> Deposited into the <code className="font-mono text-[10px] text-foreground">AnonymousStakingVault</code> as collateral against malicious non-delivery or fraud.</li>
+                <li><strong>Dispute Slashing:</strong> If an anonymous user acts maliciously, their 200,000 WORK stake is slashed during arbitration to reimburse the victim.</li>
+                <li><strong>Fee:</strong> 7.00% platform fee (vs 0.00% for KYC-verified members).</li>
               </ul>
             </div>
           </div>
@@ -353,7 +375,7 @@ function GitBookDocsPage() {
               Protocol Documentation
             </h1>
             <p className="mt-2 text-sm sm:text-base text-muted-foreground max-w-xl leading-relaxed">
-              Network specifications, smart contract addresses, non-custodial escrow mechanics, and staking architecture.
+              Network specifications, smart contract addresses, non-custodial escrow mechanics, and dual-model staking architecture.
             </p>
           </div>
 
