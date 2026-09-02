@@ -402,10 +402,10 @@ function StakingPage() {
             {pos.events.slice(0, 10).map((ev: StakeEvent) => (
               <div key={ev.id} className="py-2.5 flex items-center justify-between gap-3">
                 <div>
-                  <span className="font-bold capitalize">{ev.type}</span>
+                  <span className="font-bold capitalize">{ev.action}</span>
                   <span className="text-muted-foreground ml-2">{formatWork(ev.amount)}</span>
                 </div>
-                <span className="text-muted-foreground text-[11px]">{new Date(ev.timestamp).toLocaleDateString()}</span>
+                <span className="text-muted-foreground text-[11px]">{new Date(ev.created_at).toLocaleDateString()}</span>
               </div>
             ))}
           </div>

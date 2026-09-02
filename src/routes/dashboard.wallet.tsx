@@ -407,9 +407,9 @@ function WalletPage() {
 
       {showOnrampModal && (
         <FiatOnrampModal
-          open={showOnrampModal}
-          onOpenChange={setShowOnrampModal}
-          walletAddress={effectiveAddress}
+          isOpen={showOnrampModal}
+          onClose={() => setShowOnrampModal(false)}
+          defaultAddress={effectiveAddress}
         />
       )}
     </div>

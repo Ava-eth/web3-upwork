@@ -73,7 +73,7 @@ function JobApplyPage() {
   const isClientOnly = role.isClient && !role.isFreelancer;
   const isNotConnected = !isConnected || !address;
   const isFreelancerRoleMissing = !role.isFreelancer && !role.canApply;
-  const hasInsufficientBalance = Boolean(cost && !cost.canApply);
+  const hasInsufficientBalance = Boolean(cost && cost.balance < cost.netCost + cost.gas);
 
   const canSubmit = !isNotConnected && !isClientOnly && !isFreelancerRoleMissing && !hasInsufficientBalance && !submit.isPending;
 

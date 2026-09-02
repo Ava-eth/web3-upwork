@@ -1,5 +1,5 @@
 import { getReferralConfig, updateReferralConfig, type ReferralConfig } from "@/lib/referrals";
-import { Gift, Share2 } from "lucide-react";
+import { Gift, Share2, ShieldCheck } from "lucide-react";
 import { getAdminBondBounds, updateAdminBondBounds, type BondProtocolSettings } from "@/lib/apply-fees";
 import { useState, useEffect } from "react";
 import { useAccount, useWriteContract, useSwitchChain, useSendTransaction } from "wagmi";
