@@ -21,7 +21,7 @@ export function WnsIdentitySelector({ address }: { address?: string }) {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    const current = getPreferredWnsLabel();
+    const current = getPreferredWnsLabel(address);
     setPreferred(current);
     setSelected(current ?? "");
   }, [address]);
@@ -48,7 +48,7 @@ export function WnsIdentitySelector({ address }: { address?: string }) {
     if (!address || !selected) return;
     setSaving(true);
     try {
-      setPreferredWnsLabel(selected);
+      setPreferredWnsLabel(selected, address);
       await syncWnsProfileIdentity(address, selected);
       setPreferred(selected);
       await qc.invalidateQueries({ queryKey: ["profile"] });

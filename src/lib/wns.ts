@@ -9,10 +9,10 @@ import { keccak256, toBytes, formatEther, parseEther, getAddress, type Address }
 import { l2Client, L2, assertContractDeployed, ContractUnavailableError } from "./l2-chain";
 import { supabase } from "@/integrations/supabase/client";
 
-const env = (typeof import.meta !== "undefined" ? import.meta.env : {}) as Record<string, string | undefined>;
+const env = (typeof import.meta !== "undefined" && import.meta?.env ? import.meta.env : (typeof process !== "undefined" ? process.env : {})) as Record<string, string | undefined>;
 
 export const WNS_ADDRESS = getAddress(
-  (env["VITE_WNS_ADDRESS"] ?? "0x7fb890779965f0131c31691060010a92492ec918") as Address,
+  (env?.["VITE_WNS_ADDRESS"] ?? "0x7fb890779965f0131c31691060010a92492ec918") as Address,
 );
 
 export const WNS_TLD = "work";

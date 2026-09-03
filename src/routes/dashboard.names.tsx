@@ -64,9 +64,9 @@ function WorkNameServicePage() {
   const [preferred, setPreferred] = useState<string | null>(null);
 
   useEffect(() => {
-    setSavedLabels(getSavedWnsLabels());
-    setPreferred(getPreferredWnsLabel());
-  }, []);
+    setSavedLabels(getSavedWnsLabels(address));
+    setPreferred(getPreferredWnsLabel(address));
+  }, [address]);
 
 
   // Normalize and validate the current input
@@ -152,15 +152,14 @@ function WorkNameServicePage() {
 
       // Store the name against this wallet; only claim it as the displayed identity if none is set yet.
       if (cleanLabel) {
-        const hadPreferred = !!getPreferredWnsLabel();
-        rememberWnsLabel(cleanLabel);
+        const hadPreferred = !!getPreferredWnsLabel(address);
+        rememberWnsLabel(cleanLabel, address);
         recordWnsName(address, cleanLabel).catch(console.error);
         if (!hadPreferred) {
           syncWnsProfileIdentity(address, cleanLabel).catch(console.error);
           setPreferred(cleanLabel);
         }
-        setSavedLabels(getSavedWnsLabels());
-
+        setSavedLabels(getSavedWnsLabels(address));
       }
 
       // Wait for on-chain block receipt with retry window
@@ -512,7 +511,7 @@ function WorkNameServicePage() {
                       size="sm" 
                       disabled={preferred === name.label}
                       onClick={async () => { 
-                        setPreferredWnsLabel(name.label);
+                        setPreferredWnsLabel(name.label, address);
                         setPreferred(name.label);
                         if (address) await syncWnsProfileIdentity(address, name.label);
                         await queryClient.invalidateQueries({ queryKey: ["profile"] });
