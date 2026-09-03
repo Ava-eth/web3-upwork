@@ -197,39 +197,85 @@ export const WNS_CHAIN_ID = L2.chainId;
 
 const SAVED_NAMES_KEY = "workchain.wns.names";
 const PREFERRED_NAME_KEY = "workchain.wns.preferred";
+const ACTIVE_WALLET_KEY = "workchain.wns.active";
 
-/** Names registered from this browser. Ownership is always rechecked on-chain. */
-export function getSavedWnsLabels(): string[] {
+/**
+ * All browser-side WNS state is scoped to a wallet address. Without scoping,
+ * a second wallet connected in the same browser would inherit the first
+ * wallet's .work identity.
+ */
+function scopedKey(base: string, address?: string | null): string | null {
+  const addr = (address ?? getActiveWnsWallet())?.toLowerCase();
+  if (!addr) return null;
+  return `${base}:${addr}`;
+}
+
+export function getActiveWnsWallet(): string | null {
+  if (typeof window === "undefined") return null;
+  const addr = window.localStorage.getItem(ACTIVE_WALLET_KEY);
+  return addr ? addr.toLowerCase() : null;
+}
+
+/** Called by the wallet layer whenever the connected account changes. */
+export function setActiveWnsWallet(address: string | null | undefined): void {
+  if (typeof window === "undefined") return;
+  const next = address ? address.toLowerCase() : null;
+  const prev = getActiveWnsWallet();
+  // Legacy unscoped keys cannot be attributed to a wallet safely — drop them.
+  window.localStorage.removeItem(SAVED_NAMES_KEY);
+  window.localStorage.removeItem(PREFERRED_NAME_KEY);
+  if (next) window.localStorage.setItem(ACTIVE_WALLET_KEY, next);
+  else window.localStorage.removeItem(ACTIVE_WALLET_KEY);
+  if (prev !== next) window.dispatchEvent(new Event("workchain:wns-updated"));
+}
+
+/** Names registered from this browser by the given (or active) wallet. Ownership is always rechecked on-chain. */
+export function getSavedWnsLabels(address?: string | null): string[] {
   if (typeof window === "undefined") return [];
+  const key = scopedKey(SAVED_NAMES_KEY, address);
+  if (!key) return [];
   try {
-    const parsed = JSON.parse(window.localStorage.getItem(SAVED_NAMES_KEY) ?? "[]");
+    const parsed = JSON.parse(window.localStorage.getItem(key) ?? "[]");
     return Array.isArray(parsed) ? parsed.map(String).map(normalizeLabel).filter((label) => !validateLabel(label)) : [];
   } catch {
     return [];
   }
 }
 
-export function rememberWnsLabel(label: string): void {
+export function rememberWnsLabel(label: string, address?: string | null): void {
   if (typeof window === "undefined") return;
   const normalized = normalizeLabel(label);
   if (validateLabel(normalized)) return;
-  const labels = Array.from(new Set([normalized, ...getSavedWnsLabels()]));
-  window.localStorage.setItem(SAVED_NAMES_KEY, JSON.stringify(labels));
-  if (!window.localStorage.getItem(PREFERRED_NAME_KEY)) setPreferredWnsLabel(normalized);
+  const key = scopedKey(SAVED_NAMES_KEY, address);
+  if (!key) return;
+  const labels = Array.from(new Set([normalized, ...getSavedWnsLabels(address)]));
+  window.localStorage.setItem(key, JSON.stringify(labels));
+  if (!getPreferredWnsLabel(address)) setPreferredWnsLabel(normalized, address);
   window.dispatchEvent(new Event("workchain:wns-updated"));
 }
 
-export function getPreferredWnsLabel(): string | null {
+export function getPreferredWnsLabel(address?: string | null): string | null {
   if (typeof window === "undefined") return null;
-  const label = normalizeLabel(window.localStorage.getItem(PREFERRED_NAME_KEY) ?? "");
+  const key = scopedKey(PREFERRED_NAME_KEY, address);
+  if (!key) return null;
+  const label = normalizeLabel(window.localStorage.getItem(key) ?? "");
   return label && !validateLabel(label) ? label : null;
 }
 
-export function setPreferredWnsLabel(label: string): void {
+export function setPreferredWnsLabel(label: string, address?: string | null): void {
   if (typeof window === "undefined") return;
   const normalized = normalizeLabel(label);
   if (validateLabel(normalized)) return;
-  window.localStorage.setItem(PREFERRED_NAME_KEY, normalized);
+  const key = scopedKey(PREFERRED_NAME_KEY, address);
+  if (!key) return;
+  window.localStorage.setItem(key, normalized);
+  window.dispatchEvent(new Event("workchain:wns-updated"));
+}
+
+export function clearPreferredWnsLabel(address?: string | null): void {
+  if (typeof window === "undefined") return;
+  const key = scopedKey(PREFERRED_NAME_KEY, address);
+  if (key) window.localStorage.removeItem(key);
   window.dispatchEvent(new Event("workchain:wns-updated"));
 }
 
