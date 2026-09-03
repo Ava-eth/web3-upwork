@@ -197,39 +197,85 @@ export const WNS_CHAIN_ID = L2.chainId;
 
 const SAVED_NAMES_KEY = "workchain.wns.names";
 const PREFERRED_NAME_KEY = "workchain.wns.preferred";
+const ACTIVE_WALLET_KEY = "workchain.wns.active";
 
-/** Names registered from this browser. Ownership is always rechecked on-chain. */
-export function getSavedWnsLabels(): string[] {
+/**
+ * All browser-side WNS state is scoped to a wallet address. Without scoping,
+ * a second wallet connected in the same browser would inherit the first
+ * wallet's .work identity.
+ */
+function scopedKey(base: string, address?: string | null): string | null {
+  const addr = (address ?? getActiveWnsWallet())?.toLowerCase();
+  if (!addr) return null;
+  return `${base}:${addr}`;
+}
+
+export function getActiveWnsWallet(): string | null {
+  if (typeof window === "undefined") return null;
+  const addr = window.localStorage.getItem(ACTIVE_WALLET_KEY);
+  return addr ? addr.toLowerCase() : null;
+}
+
+/** Called by the wallet layer whenever the connected account changes. */
+export function setActiveWnsWallet(address: string | null | undefined): void {
+  if (typeof window === "undefined") return;
+  const next = address ? address.toLowerCase() : null;
+  const prev = getActiveWnsWallet();
+  // Legacy unscoped keys cannot be attributed to a wallet safely — drop them.
+  window.localStorage.removeItem(SAVED_NAMES_KEY);
+  window.localStorage.removeItem(PREFERRED_NAME_KEY);
+  if (next) window.localStorage.setItem(ACTIVE_WALLET_KEY, next);
+  else window.localStorage.removeItem(ACTIVE_WALLET_KEY);
+  if (prev !== next) window.dispatchEvent(new Event("workchain:wns-updated"));
+}
+
+/** Names registered from this browser by the given (or active) wallet. Ownership is always rechecked on-chain. */
+export function getSavedWnsLabels(address?: string | null): string[] {
   if (typeof window === "undefined") return [];
+  const key = scopedKey(SAVED_NAMES_KEY, address);
+  if (!key) return [];
   try {
-    const parsed = JSON.parse(window.localStorage.getItem(SAVED_NAMES_KEY) ?? "[]");
+    const parsed = JSON.parse(window.localStorage.getItem(key) ?? "[]");
     return Array.isArray(parsed) ? parsed.map(String).map(normalizeLabel).filter((label) => !validateLabel(label)) : [];
   } catch {
     return [];
   }
 }
 
-export function rememberWnsLabel(label: string): void {
+export function rememberWnsLabel(label: string, address?: string | null): void {
   if (typeof window === "undefined") return;
   const normalized = normalizeLabel(label);
   if (validateLabel(normalized)) return;
-  const labels = Array.from(new Set([normalized, ...getSavedWnsLabels()]));
-  window.localStorage.setItem(SAVED_NAMES_KEY, JSON.stringify(labels));
-  if (!window.localStorage.getItem(PREFERRED_NAME_KEY)) setPreferredWnsLabel(normalized);
+  const key = scopedKey(SAVED_NAMES_KEY, address);
+  if (!key) return;
+  const labels = Array.from(new Set([normalized, ...getSavedWnsLabels(address)]));
+  window.localStorage.setItem(key, JSON.stringify(labels));
+  if (!getPreferredWnsLabel(address)) setPreferredWnsLabel(normalized, address);
   window.dispatchEvent(new Event("workchain:wns-updated"));
 }
 
-export function getPreferredWnsLabel(): string | null {
+export function getPreferredWnsLabel(address?: string | null): string | null {
   if (typeof window === "undefined") return null;
-  const label = normalizeLabel(window.localStorage.getItem(PREFERRED_NAME_KEY) ?? "");
+  const key = scopedKey(PREFERRED_NAME_KEY, address);
+  if (!key) return null;
+  const label = normalizeLabel(window.localStorage.getItem(key) ?? "");
   return label && !validateLabel(label) ? label : null;
 }
 
-export function setPreferredWnsLabel(label: string): void {
+export function setPreferredWnsLabel(label: string, address?: string | null): void {
   if (typeof window === "undefined") return;
   const normalized = normalizeLabel(label);
   if (validateLabel(normalized)) return;
-  window.localStorage.setItem(PREFERRED_NAME_KEY, normalized);
+  const key = scopedKey(PREFERRED_NAME_KEY, address);
+  if (!key) return;
+  window.localStorage.setItem(key, normalized);
+  window.dispatchEvent(new Event("workchain:wns-updated"));
+}
+
+export function clearPreferredWnsLabel(address?: string | null): void {
+  if (typeof window === "undefined") return;
+  const key = scopedKey(PREFERRED_NAME_KEY, address);
+  if (key) window.localStorage.removeItem(key);
   window.dispatchEvent(new Event("workchain:wns-updated"));
 }
 
@@ -249,7 +295,7 @@ export async function recordWnsName(address: string, label: string): Promise<voi
 
 /** All labels known for a wallet: on-chain registrations recorded in the directory + this browser. */
 export async function listWnsLabelsForAddress(address: string): Promise<string[]> {
-  const labels = new Set<string>(getSavedWnsLabels());
+  const labels = new Set<string>(getSavedWnsLabels(address));
   try {
     const { data } = await (supabase.from("wns_names") as any)
       .select("label")
@@ -275,18 +321,48 @@ export async function listWnsLabelsForAddress(address: string): Promise<string[]
   return Array.from(labels);
 }
 
+/** True when the wallet currently owns the label on-chain (unexpired). */
+export async function ownsWnsLabel(address: string, label: string): Promise<boolean> {
+  try {
+    const rec = await lookupName(label);
+    return rec.taken && rec.owner.toLowerCase() === address.toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
+/** Remove a stale identity from a profile when the wallet no longer owns the name. */
+export async function clearWnsProfileIdentity(address: string): Promise<void> {
+  const addr = address.toLowerCase();
+  try {
+    const { data } = await supabase.from("profiles").select("display_name, wns_domain").eq("address", addr).maybeSingle();
+    if (!data?.wns_domain) return;
+    const patch: Record<string, unknown> = { wns_domain: null };
+    if (data.display_name === data.wns_domain) patch.display_name = null;
+    await supabase.from("profiles").update(patch as any).eq("address", addr);
+  } catch (e) {
+    console.error("Failed to clear WNS profile identity:", e);
+  }
+  clearPreferredWnsLabel(addr);
+}
+
 export async function syncWnsProfileIdentity(address: string, label: string): Promise<void> {
   const cleanLabel = normalizeLabel(label);
   if (validateLabel(cleanLabel)) return;
   const domain = fullName(cleanLabel);
+  const addr = address.toLowerCase();
+  // Never attach a .work identity to a wallet that does not own it on-chain.
+  if (!(await ownsWnsLabel(addr, cleanLabel))) {
+    console.warn(`WNS: ${domain} is not owned by ${addr}; identity not synced.`);
+    return;
+  }
   try {
-    const addr = address.toLowerCase();
     await supabase.from("profiles").upsert(
       { address: addr, display_name: domain, wns_domain: domain } as any,
       { onConflict: "address" }
     );
     await recordWnsName(addr, cleanLabel);
-    setPreferredWnsLabel(cleanLabel);
+    setPreferredWnsLabel(cleanLabel, addr);
     window.dispatchEvent(new Event("workchain:wns-updated"));
   } catch (e) {
     console.error("Failed to sync WNS profile identity:", e);
