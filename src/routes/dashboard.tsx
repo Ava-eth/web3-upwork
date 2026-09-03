@@ -61,7 +61,7 @@ function DashboardLayout() {
     ((profile?.work_staked ?? 0) >= 3000 && (profile?.kyc_verified_at || profile?.kyc_attestation))
   );
 
-  const wnsLabel = getPreferredWnsLabel();
+  const wnsLabel = getPreferredWnsLabel(address);
   const wnsName = wnsLabel ? fullName(wnsLabel) : profile?.wns_domain || null;
 
   const [ctx, setCtx] = useState<DashboardContext>("freelancer");

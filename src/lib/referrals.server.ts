@@ -81,9 +81,7 @@ async function directoryLabelsFor(address: string): Promise<string[]> {
 
 /**
  * Returns the `.work` label proving this wallet's identity, or null.
- * On-chain ownership is authoritative when the registry answers; if the RPC is
- * down we fall back to the directory record (which is only written after a
- * confirmed registration).
+ * On-chain ownership is authoritative: checks on blockchain and purges stale records from DB.
  */
 export async function findProvenWorkName(address: string): Promise<string | null> {
   const addr = address.toLowerCase();
@@ -101,9 +99,14 @@ export async function findProvenWorkName(address: string): Promise<string | null
       const owner = String(Array.isArray(rec) ? rec[0] : rec?.owner ?? ZERO).toLowerCase();
       const expiresAt = Number(Array.isArray(rec) ? rec[2] : rec?.expiresAt ?? 0n);
       if (owner === addr && expiresAt * 1000 > Date.now()) return label;
-      if (owner !== ZERO && owner !== addr) continue; // directory is stale for this label
+      if (owner !== ZERO && (owner !== addr || expiresAt * 1000 <= Date.now())) {
+        // Directory is stale for this label — clean database!
+        await db().from("wns_names").delete().eq("label", label).eq("owner_address", addr);
+        await db().from("profiles").update({ wns_domain: null }).eq("address", addr).eq("wns_domain", `${label}.work`);
+        continue;
+      }
     } catch {
-      // RPC unreachable or contract missing — trust the directory record.
+      // RPC unreachable or contract missing — trust directory record as fallback.
       return label;
     }
   }

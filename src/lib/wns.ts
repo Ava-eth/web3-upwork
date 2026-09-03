@@ -293,39 +293,14 @@ export async function recordWnsName(address: string, label: string): Promise<voi
   }
 }
 
-/** All labels known for a wallet: on-chain registrations recorded in the directory + this browser. */
-export async function listWnsLabelsForAddress(address: string): Promise<string[]> {
-  const labels = new Set<string>(getSavedWnsLabels(address));
-  try {
-    const { data } = await (supabase.from("wns_names") as any)
-      .select("label")
-      .eq("owner_address", address.toLowerCase());
-    for (const row of (data ?? []) as { label: string }[]) {
-      const clean = normalizeLabel(row.label);
-      if (clean && !validateLabel(clean)) labels.add(clean);
-    }
-  } catch (e) {
-    console.error("Failed to list WNS names:", e);
-  }
-  try {
-    const { data } = await supabase
-      .from("profiles")
-      .select("wns_domain")
-      .eq("address", address.toLowerCase())
-      .maybeSingle();
-    const clean = data?.wns_domain ? normalizeLabel(data.wns_domain) : "";
-    if (clean && !validateLabel(clean)) labels.add(clean);
-  } catch {
-    /* ignore */
-  }
-  return Array.from(labels);
-}
-
-/** True when the wallet currently owns the label on-chain (unexpired). */
+/** True when the wallet currently owns the label on-chain and the registration has not expired. */
 export async function ownsWnsLabel(address: string, label: string): Promise<boolean> {
+  const cleanLabel = normalizeLabel(label);
+  if (!cleanLabel || validateLabel(cleanLabel)) return false;
   try {
-    const rec = await lookupName(label);
-    return rec.taken && rec.owner.toLowerCase() === address.toLowerCase();
+    const rec = await lookupName(cleanLabel);
+    const nowSec = Math.floor(Date.now() / 1000);
+    return rec.taken && rec.owner.toLowerCase() === address.toLowerCase() && rec.expiresAt > nowSec;
   } catch {
     return false;
   }
@@ -336,14 +311,151 @@ export async function clearWnsProfileIdentity(address: string): Promise<void> {
   const addr = address.toLowerCase();
   try {
     const { data } = await supabase.from("profiles").select("display_name, wns_domain").eq("address", addr).maybeSingle();
-    if (!data?.wns_domain) return;
-    const patch: Record<string, unknown> = { wns_domain: null };
-    if (data.display_name === data.wns_domain) patch.display_name = null;
-    await supabase.from("profiles").update(patch as any).eq("address", addr);
+    if (data?.wns_domain) {
+      const patch: Record<string, unknown> = { wns_domain: null };
+      if (data.display_name === data.wns_domain) patch.display_name = null;
+      await supabase.from("profiles").update(patch as any).eq("address", addr);
+    }
+    await (supabase.from("wns_names") as any).delete().eq("owner_address", addr);
   } catch (e) {
     console.error("Failed to clear WNS profile identity:", e);
   }
   clearPreferredWnsLabel(addr);
+}
+
+/**
+ * Authoritatively double-checks WNS ownership directly on the blockchain (Workchain L2 registry)
+ * and synchronizes the Supabase database and local state:
+ * - Queries the L2 smart contract for every candidate label
+ * - Strips any expired/transferred names from `wns_names` and `profiles` in Supabase
+ * - Saves valid on-chain names to `wns_names` and updates `profiles.wns_domain`
+ * - Returns the verified active domain and the list of verified labels
+ */
+export async function verifyAndSyncWnsProfile(address: string): Promise<{
+  verifiedDomain: string | null;
+  ownedLabels: string[];
+}> {
+  if (!address) return { verifiedDomain: null, ownedLabels: [] };
+  const addr = address.toLowerCase();
+
+  // 1. Gather all candidate labels for this address
+  const candidateLabels = new Set<string>(getSavedWnsLabels(addr));
+  try {
+    const { data: rows } = await (supabase.from("wns_names") as any)
+      .select("label")
+      .eq("owner_address", addr);
+    for (const r of (rows ?? []) as { label: string }[]) {
+      const clean = normalizeLabel(r.label);
+      if (clean && !validateLabel(clean)) candidateLabels.add(clean);
+    }
+  } catch (e) {
+    console.error("Failed to query wns_names for candidates:", e);
+  }
+
+  try {
+    const { data: prof } = await supabase
+      .from("profiles")
+      .select("display_name, wns_domain")
+      .eq("address", addr)
+      .maybeSingle();
+    if (prof?.wns_domain) {
+      const clean = normalizeLabel(prof.wns_domain);
+      if (clean && !validateLabel(clean)) candidateLabels.add(clean);
+    }
+  } catch {
+    /* ignore */
+  }
+
+  const preferred = getPreferredWnsLabel(addr);
+  if (preferred && !validateLabel(preferred)) {
+    candidateLabels.add(preferred);
+  }
+
+  // 2. Authoritative check on the blockchain for each candidate
+  const verifiedLabels: string[] = [];
+  const staleLabels: string[] = [];
+
+  for (const label of candidateLabels) {
+    const isOwned = await ownsWnsLabel(addr, label);
+    if (isOwned) {
+      verifiedLabels.push(label);
+      await recordWnsName(addr, label);
+    } else {
+      staleLabels.push(label);
+    }
+  }
+
+  // 3. Purge stale names from wns_names table in DB
+  if (staleLabels.length > 0) {
+    for (const stale of staleLabels) {
+      try {
+        await (supabase.from("wns_names") as any)
+          .delete()
+          .eq("owner_address", addr)
+          .eq("label", stale);
+      } catch (e) {
+        console.error(`Failed to clean stale label ${stale}:`, e);
+      }
+    }
+  }
+
+  // 4. Determine preferred label among verified on-chain names
+  let activeLabel: string | null = null;
+  if (preferred && verifiedLabels.includes(preferred)) {
+    activeLabel = preferred;
+  } else if (verifiedLabels.length > 0) {
+    activeLabel = verifiedLabels[0];
+    setPreferredWnsLabel(activeLabel, addr);
+  } else {
+    clearPreferredWnsLabel(addr);
+  }
+
+  // 5. Update profiles table in Supabase to match the blockchain truth
+  try {
+    if (activeLabel) {
+      const domain = fullName(activeLabel);
+      await supabase.from("profiles").upsert(
+        { address: addr, display_name: domain, wns_domain: domain } as any,
+        { onConflict: "address" }
+      );
+    } else {
+      // Wallet owns no valid on-chain domain; ensure DB has wns_domain: null
+      const { data: prof } = await supabase
+        .from("profiles")
+        .select("display_name, wns_domain")
+        .eq("address", addr)
+        .maybeSingle();
+      if (prof?.wns_domain) {
+        const patch: Record<string, unknown> = { wns_domain: null };
+        if (prof.display_name === prof.wns_domain) {
+          patch.display_name = null;
+        }
+        await supabase.from("profiles").update(patch as any).eq("address", addr);
+      }
+    }
+  } catch (e) {
+    console.error("Failed to sync profile WNS in DB:", e);
+  }
+
+  // 6. Update browser local storage with verified list
+  if (typeof window !== "undefined") {
+    const key = scopedKey(SAVED_NAMES_KEY, addr);
+    if (key) {
+      window.localStorage.setItem(key, JSON.stringify(verifiedLabels));
+    }
+    window.dispatchEvent(new Event("workchain:wns-updated"));
+  }
+
+  return {
+    verifiedDomain: activeLabel ? fullName(activeLabel) : null,
+    ownedLabels: verifiedLabels,
+  };
+}
+
+/** All labels verified for a wallet: always double-checks on-chain and cleans/updates DB. */
+export async function listWnsLabelsForAddress(address: string): Promise<string[]> {
+  const result = await verifyAndSyncWnsProfile(address);
+  return result.ownedLabels;
 }
 
 export async function syncWnsProfileIdentity(address: string, label: string): Promise<void> {
@@ -353,7 +465,9 @@ export async function syncWnsProfileIdentity(address: string, label: string): Pr
   const addr = address.toLowerCase();
   // Never attach a .work identity to a wallet that does not own it on-chain.
   if (!(await ownsWnsLabel(addr, cleanLabel))) {
-    console.warn(`WNS: ${domain} is not owned by ${addr}; identity not synced.`);
+    console.warn(`WNS: ${domain} is not owned by ${addr} on-chain; identity not synced.`);
+    // If DB has this stale domain, clean it
+    await clearWnsProfileIdentity(addr);
     return;
   }
   try {
@@ -368,4 +482,3 @@ export async function syncWnsProfileIdentity(address: string, label: string): Pr
     console.error("Failed to sync WNS profile identity:", e);
   }
 }
-

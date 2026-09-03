@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { ownsWnsLabel, verifyAndSyncWnsProfile } from "./wns";
 
 export type CampaignCategory =
   | "campaign" | "quest" | "task" | "bounty" | "volunteer"
@@ -247,17 +248,32 @@ export async function verifyTaskAutomated(input: {
   // 1. Have Sovereign .work Domain
   if (type === "have_domain" || type === "wns_domain" || title.includes(".work domain") || title.includes("wns")) {
     const { data: profile } = await supabase.from("profiles").select("wns_domain").eq("address", address).maybeSingle();
+    let verifiedDomain: string | null = null;
     if (profile?.wns_domain) {
+      const isOwned = await ownsWnsLabel(address, profile.wns_domain);
+      if (isOwned) {
+        verifiedDomain = profile.wns_domain;
+      }
+    }
+    if (!verifiedDomain) {
+      // Re-check on blockchain and sync database
+      const syncResult = await verifyAndSyncWnsProfile(address);
+      if (syncResult.verifiedDomain) {
+        verifiedDomain = syncResult.verifiedDomain;
+      }
+    }
+
+    if (verifiedDomain) {
       await submitTask({
         task_id: input.task.id,
         campaign_id: input.campaignId,
         submitter_address: address,
-        proof_text: `Verified Sovereign WNS Domain: ${profile.wns_domain}`,
+        proof_text: `Verified Sovereign WNS Domain on-chain: ${verifiedDomain}`,
         status: "approved",
       });
-      return { verified: true, message: `Verified! Active sovereign username found: ${profile.wns_domain}` };
+      return { verified: true, message: `Verified on-chain! Active sovereign username confirmed: ${verifiedDomain}` };
     }
-    return { verified: false, message: "No .work domain registered. Visit the WNS Registry to mint your sovereign name!" };
+    return { verified: false, message: "No active .work domain found on-chain for this wallet. Visit the WNS Registry to mint your sovereign name!" };
   }
 
   // 2. Stake WORK Tokens

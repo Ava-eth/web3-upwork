@@ -139,13 +139,25 @@ export async function evaluateRequirementsAuthoritative(
         }
 
         // ----------------------------------------------------
-        // 2. Own a .work Domain
+        // 2. Own a .work Domain (Always double-checked on blockchain)
         // ----------------------------------------------------
         case "WORK_DOMAIN_REQUIRED": {
-          let hasDomain = Boolean(profile?.wns_domain);
+          let hasDomain = false;
           let activeName = profile?.wns_domain || "";
 
-          // Optionally check on-chain WNS registry if profile claims a domain
+          // If no activeName in profile, check if user owns a wns_names entry
+          if (!activeName) {
+            const { data: wnsRows } = await db()
+              .from("wns_names")
+              .select("label")
+              .eq("owner_address", address)
+              .limit(1);
+            if (wnsRows && wnsRows[0]?.label) {
+              activeName = `${wnsRows[0].label}.work`;
+            }
+          }
+
+          // Authoritatively check on-chain WNS registry
           if (activeName) {
             try {
               const label = activeName.toLowerCase().replace(/\.work$/, "");
@@ -159,11 +171,20 @@ export async function evaluateRequirementsAuthoritative(
 
               if (owner && owner.toLowerCase() === address && Number(expiresAt) * 1000 > Date.now()) {
                 hasDomain = true;
-              } else if (owner && owner !== ZERO && owner.toLowerCase() !== address) {
+                // If profile did not have it recorded, sync to DB
+                if (!profile?.wns_domain) {
+                  await db().from("profiles").update({ wns_domain: activeName }).eq("address", address);
+                }
+              } else {
+                // Stale or not owned on-chain: clean DB!
                 hasDomain = false;
+                activeName = "";
+                await db().from("profiles").update({ wns_domain: null }).eq("address", address);
+                await db().from("wns_names").delete().eq("owner_address", address).eq("label", label);
               }
             } catch {
               // fallback to DB if RPC unreachable
+              hasDomain = Boolean(profile?.wns_domain);
             }
           }
 
@@ -180,7 +201,7 @@ export async function evaluateRequirementsAuthoritative(
               currentValue: activeName || "None",
               requiredValue: config.specificDomain,
               message: matches
-                ? `Active ownership of ${config.specificDomain} confirmed`
+                ? `Active ownership of ${config.specificDomain} confirmed on blockchain`
                 : `You must own the specific domain ${config.specificDomain}`,
               actionUrl: meta.actionUrl,
               actionLabel: meta.actionLabel,
@@ -196,7 +217,7 @@ export async function evaluateRequirementsAuthoritative(
             currentValue: activeName || "None",
             requiredValue: "Any active .work domain",
             message: hasDomain
-              ? `Active .work domain found: ${activeName}`
+              ? `Active .work domain verified on blockchain: ${activeName}`
               : "You must own a sovereign .work domain name",
             actionUrl: meta.actionUrl,
             actionLabel: meta.actionLabel,

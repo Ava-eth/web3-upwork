@@ -2,13 +2,19 @@ import { RainbowKitProvider, lightTheme } from "@rainbow-me/rainbowkit";
 import { WagmiProvider, useAccount } from "wagmi";
 import { useEffect } from "react";
 import { wagmiConfig } from "@/lib/wagmi";
-import { setActiveWnsWallet } from "@/lib/wns";
+import { setActiveWnsWallet, verifyAndSyncWnsProfile } from "@/lib/wns";
 import "@rainbow-me/rainbowkit/styles.css";
 
 function WnsWalletSync() {
   const { address } = useAccount();
   useEffect(() => {
     setActiveWnsWallet(address);
+    if (address) {
+      // Authoritatively double-check from blockchain and update the db
+      verifyAndSyncWnsProfile(address).catch((err) => {
+        console.warn("WNS blockchain sync check notice:", err);
+      });
+    }
   }, [address]);
   return null;
 }
