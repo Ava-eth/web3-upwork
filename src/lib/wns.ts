@@ -295,7 +295,7 @@ export async function recordWnsName(address: string, label: string): Promise<voi
 
 /** All labels known for a wallet: on-chain registrations recorded in the directory + this browser. */
 export async function listWnsLabelsForAddress(address: string): Promise<string[]> {
-  const labels = new Set<string>(getSavedWnsLabels());
+  const labels = new Set<string>(getSavedWnsLabels(address));
   try {
     const { data } = await (supabase.from("wns_names") as any)
       .select("label")
@@ -321,18 +321,48 @@ export async function listWnsLabelsForAddress(address: string): Promise<string[]
   return Array.from(labels);
 }
 
+/** True when the wallet currently owns the label on-chain (unexpired). */
+export async function ownsWnsLabel(address: string, label: string): Promise<boolean> {
+  try {
+    const rec = await lookupName(label);
+    return rec.taken && rec.owner.toLowerCase() === address.toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
+/** Remove a stale identity from a profile when the wallet no longer owns the name. */
+export async function clearWnsProfileIdentity(address: string): Promise<void> {
+  const addr = address.toLowerCase();
+  try {
+    const { data } = await supabase.from("profiles").select("display_name, wns_domain").eq("address", addr).maybeSingle();
+    if (!data?.wns_domain) return;
+    const patch: Record<string, unknown> = { wns_domain: null };
+    if (data.display_name === data.wns_domain) patch.display_name = null;
+    await supabase.from("profiles").update(patch as any).eq("address", addr);
+  } catch (e) {
+    console.error("Failed to clear WNS profile identity:", e);
+  }
+  clearPreferredWnsLabel(addr);
+}
+
 export async function syncWnsProfileIdentity(address: string, label: string): Promise<void> {
   const cleanLabel = normalizeLabel(label);
   if (validateLabel(cleanLabel)) return;
   const domain = fullName(cleanLabel);
+  const addr = address.toLowerCase();
+  // Never attach a .work identity to a wallet that does not own it on-chain.
+  if (!(await ownsWnsLabel(addr, cleanLabel))) {
+    console.warn(`WNS: ${domain} is not owned by ${addr}; identity not synced.`);
+    return;
+  }
   try {
-    const addr = address.toLowerCase();
     await supabase.from("profiles").upsert(
       { address: addr, display_name: domain, wns_domain: domain } as any,
       { onConflict: "address" }
     );
     await recordWnsName(addr, cleanLabel);
-    setPreferredWnsLabel(cleanLabel);
+    setPreferredWnsLabel(cleanLabel, addr);
     window.dispatchEvent(new Event("workchain:wns-updated"));
   } catch (e) {
     console.error("Failed to sync WNS profile identity:", e);
