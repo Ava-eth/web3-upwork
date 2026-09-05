@@ -54,24 +54,16 @@ export function WorkLogoImage({ size = 24, className = "" }: { size?: number | s
 /**
  * 3. WORK Native Gas Token Coin
  */
-export function WorkCoinIcon({ size = 20, className = "", ...props }: IconProps) {
+export function WorkCoinIcon({ size = 20, className = "" }: IconProps) {
+  const pixelSize = typeof size === "number" ? `${size}px` : size;
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      {...props}
-    >
-      <circle cx="12" cy="12" r="9.5" />
-      <path d="M7 8.5L9.5 15.5L12 9.5L14.5 15.5L17 8.5" strokeWidth={2} />
-      <path d="M4 12H5.5M18.5 12H20" strokeWidth={2} />
-    </svg>
+    <img
+      src="/work-token-icon.png"
+      alt=""
+      aria-hidden="true"
+      className={`inline-block shrink-0 object-contain ${className}`}
+      style={{ width: pixelSize, height: pixelSize }}
+    />
   );
 }
 

@@ -56,7 +56,7 @@ export const workchain: Chain & { iconUrl?: string; iconBackground?: string } = 
   name: L2.name,
   nativeCurrency: { ...L2.currency },
   rpcUrls: { default: { http: [L2.rpcUrl] } },
-  iconUrl: "/workchain-logo.png",
+  iconUrl: "/work-token-icon.png",
   iconBackground: "#000000",
   blockExplorers: {
     default: { name: "WorkChain Explorer", url: L2.explorerUrl },
