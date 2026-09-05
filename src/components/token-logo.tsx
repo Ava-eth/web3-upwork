@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { WorkLogoIcon } from "@/components/icons/workchain-icons";
+import workTokenAsset from "@/assets/work-token-icon.png.asset.json";
 
 interface TokenLogoProps {
   src?: string;
@@ -15,7 +15,7 @@ export function TokenLogo({ src, symbol, className = "h-6 w-6" }: TokenLogoProps
   if (sym === "WORK" || sym === "WORKCHAIN" || sym === "W") {
     return (
       <img
-        src="/workchain-icon.png"
+        src={workTokenAsset.url}
         alt="WORK"
         className={`${className} rounded-full object-contain shrink-0`}
       />

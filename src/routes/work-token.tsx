@@ -2,7 +2,7 @@ import { HostLink } from "@/components/host-link";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { ArrowRight, Coins, Shield, Zap, TrendingUp, CheckCircle, Flame } from "lucide-react";
-import { WorkLogoImage, WorkLogoIcon } from "@/components/icons/workchain-icons";
+import { WorkCoinIcon } from "@/components/icons/workchain-icons";
 import {
   ALLOCATIONS,
   BOND_BURN_SHARE,
@@ -55,7 +55,7 @@ function WorkTokenPage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-20 md:py-28">
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-semibold shadow-xs">
-              <WorkLogoImage size={18} />
+              <WorkCoinIcon size={18} />
               <span>Native Gas &amp; Utility Token</span>
             </div>
             <h1 className="mt-6 font-display font-black text-3xl sm:text-5xl md:text-7xl leading-[1.02] tracking-tight">
