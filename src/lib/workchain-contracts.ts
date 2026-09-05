@@ -3,4 +3,6 @@ export const WORKCHAIN_CONTRACTS = {
   WorkNameService: "0x7FB890779965F0131c31691060010A92492EC918",
   AnonymousStakingVault: "0x398CDECB42fF83F4ff9C466f50Ce9bD5ecF8F27B",
   WorkEscrowVault: "0xC491d958332037BB792400c10A0CD5EDAAe18062",
+  DistributionContract: "0xd15d2340ef906ca370d1176bce08f7572c917023",
+  QuestBadgeFactory: "0xef3f925b7009b0926faedffd490a6efb5ab29f1e",
 } as const;

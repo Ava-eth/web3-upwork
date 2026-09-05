@@ -29,7 +29,12 @@ export const WORKCHAIN_KNOWLEDGE_BASE = {
     {
       name: "WorkEscrowVault",
       address: "0xC491d958332037BB792400c10A0CD5EDAAe18062",
-      desc: "Core non-custodial smart escrow contract for milestone funding, approvals, and instant payouts.",
+      desc: "Core non-custodial smart escrow factory contract for milestone funding, approvals, and instant payouts.",
+    },
+    {
+      name: "DistributionContract",
+      address: "0xd15d2340ef906ca370d1176bce08f7572c917023",
+      desc: "Distribution Contract (DC) pooling 70% application bond fee yield and ChainHub quest rewards.",
     },
     {
       name: "WorkNameService",
@@ -40,6 +45,11 @@ export const WORKCHAIN_KNOWLEDGE_BASE = {
       name: "WorkchainFaucet",
       address: "0xC0fF4C28F4d29F556C1786b84A5f673254F96EeA",
       desc: "Distributes gasless testnet WORK tokens every 24 hours per wallet.",
+    },
+    {
+      name: "QuestBadgeFactory",
+      address: "0xef3f925b7009b0926faedffd490a6efb5ab29f1e",
+      desc: "On-chain quest completion NFT badge factory.",
     },
   ],
 };
@@ -133,16 +143,20 @@ I am the **native 24/7 protocol intelligence agent** built specifically for the 
       timestamp: time,
       text: `### 📜 Verified Smart Contracts on WorkChain
 
-All smart contracts are verified on the [WorkChain Blockscout Explorer](https://explorer.workchain.website):
+All smart contracts are active on the [WorkChain Blockscout Explorer](https://explorer.workchain.website):
 
-1. **AnonymousStakingVault**: \`0x398CDECB42fF83F4ff9C466f50Ce9bD5ecF8F27B\`
-   - Enforces the 200,000 WORK Anonymous Ghost security collateral and dispute slashing.
-2. **WorkEscrowVault**: \`0xC491d958332037BB792400c10A0CD5EDAAe18062\`
+1. **WorkEscrowVault (Factory)**: \`0xC491d958332037BB792400c10A0CD5EDAAe18062\`
    - Manages non-custodial milestone funding, approvals, and instant payouts.
+2. **DistributionContract (DC)**: \`0xd15d2340ef906ca370d1176bce08f7572c917023\`
+   - Staker 70% real-yield fee distribution & ChainHub campaign reward claims.
 3. **WorkNameService (.work)**: \`0x7FB890779965F0131c31691060010A92492EC918\`
    - Sovereign username registry and on-chain trust reputation records.
 4. **WorkchainFaucet**: \`0xC0fF4C28F4d29F556C1786b84A5f673254F96EeA\`
-   - Gasless 24-hour drip for testnet WORK tokens.`,
+   - Gasless 24-hour drip for testnet WORK tokens (Funded with 10,500 WORK).
+5. **QuestBadgeFactory**: \`0xef3f925b7009b0926faedffd490a6efb5ab29f1e\`
+   - Deploys on-chain NFT quest badge collections for completed achievements.
+6. **AnonymousStakingVault**: \`0x398CDECB42fF83F4ff9C466f50Ce9bD5ecF8F27B\`
+   - Enforces the 200,000 WORK Anonymous Ghost security collateral and dispute slashing.`,
       contractChips: WORKCHAIN_KNOWLEDGE_BASE.contracts,
       suggestedActions: [
         { label: "Open Blockscout Explorer", href: "https://explorer.workchain.website" },
@@ -221,7 +235,7 @@ WorkChain uses the on-chain \`WorkEscrowVault\` to secure all payments:
 I can help answer any question about **WorkChain L2** (Chain ID \`1114\`):
 
 - **Dual Staking:** Abstract Yield Staking (70% Fee Share) vs Anonymous Ghost Collateral (200k WORK)
-- **Smart Contracts:** \`WorkEscrowVault\`, \`AnonymousStakingVault\`, \`WorkNameService\`, \`WorkchainFaucet\`
+- **Smart Contracts:** \`WorkEscrowVault\`, \`DistributionContract\`, \`WorkNameService\`, \`WorkchainFaucet\`
 - **Wallet Setup:** Adding WorkChain to MetaMask with 1-click
 - **Zero Commission:** 0% platform fee for verified freelancers
 - **Errands:** 500m GPS validation & SHA-256 video proofs`,
