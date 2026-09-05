@@ -109,7 +109,7 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
               {hydrated && address && (
                 <HostLink
                   to="/jobs"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card hover:bg-muted text-foreground whitespace-nowrap px-3.5 py-2 text-xs font-bold shadow-xs transition"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-border/80 bg-card hover:bg-muted text-foreground whitespace-nowrap px-3.5 py-2 text-xs font-bold shadow-xs active-press transition"
                 >
                   <Briefcase className="h-3.5 w-3.5 text-primary" />
                   <span>Find Work</span>
@@ -118,7 +118,7 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
               {!inDashboard && (
                 <HostLink
                   to="/dashboard"
-                  className="inline-flex items-center rounded-xl bg-foreground text-background whitespace-nowrap px-4 py-2 text-xs font-bold shadow-xs hover:shadow-md hover:-translate-y-px transition"
+                  className="inline-flex items-center rounded-xl bg-foreground text-background whitespace-nowrap px-4 py-2 text-xs font-bold shadow-xs hover:bg-foreground/90 active-press transition"
                 >
                   {hydrated && address ? 'Dashboard' : 'Launch app'}
                 </HostLink>
@@ -202,8 +202,8 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
             </div>
           </div>
 
-          <div className="mt-12 pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
-            <p>© {new Date().getFullYear()} WorkChain Protocol. All rights reserved.</p>
+          <div className="mt-12 pt-6 border-t border-border/70 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
+            <p>© {new Date().getFullYear()} WorkChain Protocol · Built on Optimism OP Stack L2. All rights reserved.</p>
             <div className="flex items-center gap-4">
               <a href="https://explorer.workchain.website" target="_blank" rel="noopener noreferrer" className="hover:underline flex items-center gap-1">
                 Explorer <ExternalLink className="h-3 w-3" />
