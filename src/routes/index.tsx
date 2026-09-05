@@ -2,13 +2,10 @@ import { useState, useEffect } from "react";
 import { HostLink } from "@/components/host-link";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { 
-  ArrowRight, ShieldCheck, Zap, Layers, CheckCircle2, Plus, 
-  Lock, Coins, Users, ExternalLink, Sparkles, Server, Check, 
-  ArrowUpRight, Clock, DollarSign, ChevronRight, Activity, Terminal
-} from "lucide-react";
-import { 
   ZeroFeeIcon, EscrowVaultIcon, InstantSettlementIcon, L2RollupIcon, 
-  WnsIdentityIcon, ErrandRadarIcon, WorkCoinIcon 
+  WnsIdentityIcon, ErrandRadarIcon, WorkCoinIcon,
+  CustomArrowRightIcon, CustomPlusIcon, CustomCheckIcon,
+  CustomChevronRightIcon, CustomArrowUpRightIcon, CustomCheckCircleIcon
 } from "@/components/icons/workchain-icons";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { useQuery } from "@tanstack/react-query";
@@ -148,13 +145,13 @@ function Hero() {
                   to="/post-job"
                   className="group inline-flex items-center gap-2 rounded-xl bg-foreground text-background px-6 py-3.5 text-sm font-bold shadow-sm hover:bg-foreground/90 active-press transition-all duration-150"
                 >
-                  <Plus className="h-4 w-4" /> Post a Job (0% Fee)
+                  <CustomPlusIcon className="h-4 w-4" /> Post a Job (0% Fee)
                 </Link>
                 <Link
                   to="/jobs"
                   className="inline-flex items-center gap-2 rounded-xl border border-border/80 bg-card/80 px-6 py-3.5 text-sm font-bold text-foreground hover:bg-muted active-press transition-all duration-150"
                 >
-                  Browse Open Gigs <ArrowRight className="h-4 w-4" />
+                  Browse Open Gigs <CustomArrowRightIcon className="h-4 w-4" />
                 </Link>
                 <Link
                   to="/dashboard"
@@ -181,7 +178,7 @@ function Hero() {
                   className="group inline-flex items-center gap-2.5 rounded-xl bg-foreground text-background px-6 py-3.5 text-sm font-bold shadow-sm hover:bg-foreground/90 active-press transition-all duration-150"
                 >
                   <span>Post a Job (0% Fee)</span>
-                  <ArrowRight className="h-4 w-4 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1" />
+                  <CustomArrowRightIcon className="h-4 w-4 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1" />
                 </Link>
                 <Link
                   to="/jobs"
@@ -323,7 +320,7 @@ function InteractiveEscrowSimulator() {
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-[10px] font-bold text-muted-foreground">0{s.num}</span>
                   {step > s.num ? (
-                    <Check className="h-3 w-3 text-emerald-500" />
+                    <CustomCheckIcon className="h-3 w-3 text-emerald-500" />
                   ) : step === s.num ? (
                     <span className="h-2 w-2 rounded-full bg-foreground" />
                   ) : null}
@@ -409,7 +406,7 @@ function InteractiveEscrowSimulator() {
             className="w-full py-2.5 rounded-xl bg-foreground text-background text-xs font-bold hover:bg-foreground/90 active-press transition flex items-center justify-center gap-1.5"
           >
             <span>{step === 3 ? "Reset Escrow Simulation" : "Simulate Next State"}</span>
-            <ChevronRight className="h-3.5 w-3.5" />
+            <CustomChevronRightIcon className="h-3.5 w-3.5" />
           </button>
         </div>
       ) : (
@@ -460,7 +457,7 @@ function InteractiveEscrowSimulator() {
             className="inline-flex items-center justify-center gap-1.5 w-full py-2.5 rounded-xl border border-border bg-muted/40 hover:bg-muted text-foreground text-xs font-bold transition active-press"
           >
             <span>View Live Blockscout Explorer</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
+            <CustomArrowUpRightIcon className="h-3.5 w-3.5" />
           </a>
         </div>
       )}
@@ -537,7 +534,7 @@ function ValueComparisonSection() {
                   <td className="py-4 px-5 text-muted-foreground">{item.legacy}</td>
                   <td className="py-4 px-5 font-semibold text-foreground">
                     <span className="inline-flex items-center gap-1.5">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+                      <CustomCheckCircleIcon className="h-4 w-4 text-emerald-500 shrink-0" />
                       <span>{item.workchain}</span>
                     </span>
                   </td>
@@ -653,7 +650,7 @@ function NetworkArchitecture() {
             to="/docs"
             className="inline-flex items-center gap-2 rounded-xl bg-foreground text-background px-6 py-3 text-sm font-bold shadow-xs hover:bg-foreground/90 active-press transition"
           >
-            Read Protocol Docs <ArrowRight className="h-4 w-4" />
+            Read Protocol Docs <CustomArrowRightIcon className="h-4 w-4" />
           </Link>
           <Link
             to="/docs"
@@ -712,7 +709,7 @@ function Categories() {
           </div>
           <Link to="/jobs" className="text-sm font-bold text-foreground hover:underline flex items-center gap-1 active-press">
             <span>View All Open Positions</span>
-            <ArrowRight className="h-4 w-4" />
+            <CustomArrowRightIcon className="h-4 w-4" />
           </Link>
         </div>
 
@@ -728,7 +725,7 @@ function Categories() {
                   <h3 className="font-bold text-base text-foreground">{c.title}</h3>
                   <p className="text-xs text-muted-foreground mt-1">{c.desc}</p>
                 </div>
-                <ArrowRight className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-all text-foreground group-hover:translate-x-0.5" />
+                <CustomArrowRightIcon className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-all text-foreground group-hover:translate-x-0.5" />
               </div>
               <div className="mt-6 text-xs font-mono font-semibold text-foreground/80">
                 {stats?.[c.category] || 0} {stats?.[c.category] === 1 ? 'opening' : 'openings'}

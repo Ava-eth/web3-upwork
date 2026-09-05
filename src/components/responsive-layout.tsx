@@ -4,7 +4,19 @@ import { Link, useHydrated, useRouterState } from "@tanstack/react-router";
 import { UserConnectButton } from "./wallet-error-modal";
 import { useAccount } from "wagmi";
 import { useAdminList } from "@/lib/admin-config";
-import { Briefcase, Navigation, Twitter, Github, MessagesSquare, ChevronDown, Layers, Blocks, Coins, Trophy, ExternalLink, Coins as CoinsIcon } from "lucide-react";
+import { 
+  CustomBriefcaseIcon, 
+  CustomNavigationIcon, 
+  CustomTwitterIcon, 
+  CustomGithubIcon, 
+  CustomDiscordIcon, 
+  CustomChevronDownIcon, 
+  CustomLayersIcon, 
+  CustomBlocksIcon, 
+  WorkCoinIcon, 
+  CustomTrophyIcon, 
+  CustomExternalLinkIcon 
+} from "@/components/icons/workchain-icons";
 import logoAsset from "@/assets/workchain-logo.png.asset.json";
 import { AccountTypeGate } from "./account-type-gate";
 import { HostLink } from "./host-link";
@@ -15,11 +27,11 @@ interface ResponsiveLayoutProps {
 }
 
 const PRODUCTS = [
-  { to: "/errands", label: "⚡ Errands", desc: "Geolocation time-sensitive local errands", icon: Navigation },
-  { to: "/docs#network-architecture", label: "Architecture", desc: "Layer stack, OP Stack specs, escrow state machine", icon: Layers },
-  { to: "/chain", label: "WorkChain L2", desc: "Explorer, bridge and chain status", icon: Blocks },
-  { to: "/work-token", label: "WORK Token", desc: "Supply, utility and gas economics", icon: Coins },
-  { to: "/chainhub", label: "ChainHub", desc: "Quests and contribution campaigns", icon: Trophy },
+  { to: "/errands", label: "⚡ Errands", desc: "Geolocation time-sensitive local errands", icon: CustomNavigationIcon },
+  { to: "/docs#network-architecture", label: "Architecture", desc: "Layer stack, OP Stack specs, escrow state machine", icon: CustomLayersIcon },
+  { to: "/chain", label: "WorkChain L2", desc: "Explorer, bridge and chain status", icon: CustomBlocksIcon },
+  { to: "/work-token", label: "WORK Token", desc: "Supply, utility and gas economics", icon: WorkCoinIcon },
+  { to: "/chainhub", label: "ChainHub", desc: "Quests and contribution campaigns", icon: CustomTrophyIcon },
 ];
 
 export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
@@ -55,7 +67,7 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
                   aria-expanded={productsOpen}
                 >
                   Products
-                  <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${productsOpen ? "rotate-180" : ""}`} />
+                  <CustomChevronDownIcon className={`h-4 w-4 transition-transform duration-200 ${productsOpen ? "rotate-180" : ""}`} />
                 </button>
                 <div
                   className={`absolute left-0 top-full w-[26rem] pt-2 transition-all duration-200 ${
@@ -84,7 +96,7 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
               </div>
 
               <HostLink to="/errands" className="whitespace-nowrap rounded-xl px-3 py-2 hover:bg-muted transition font-bold text-amber-600 flex items-center gap-1">
-                <Navigation className="h-4 w-4" /> Errands
+                <CustomNavigationIcon className="h-4 w-4" /> Errands
               </HostLink>
               <Link to="/docs" className="whitespace-nowrap rounded-xl px-3 py-2 hover:bg-muted transition" activeProps={{ className: "text-primary" }}>
                 Docs
@@ -95,7 +107,7 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
                   to="/get-work"
                   className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 hover:bg-muted transition"
                 >
-                  <CoinsIcon className="h-4 w-4" /> Get WORK
+                  <WorkCoinIcon className="h-4 w-4" /> Get WORK
                 </HostLink>
               )}
               {hydrated && !onRoot && isAdmin && (
@@ -111,7 +123,7 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
                   to="/jobs"
                   className="inline-flex items-center gap-1.5 rounded-xl border border-border/80 bg-card hover:bg-muted text-foreground whitespace-nowrap px-3.5 py-2 text-xs font-bold shadow-xs active-press transition"
                 >
-                  <Briefcase className="h-3.5 w-3.5 text-primary" />
+                  <CustomBriefcaseIcon className="h-3.5 w-3.5 text-primary" />
                   <span>Find Work</span>
                 </HostLink>
               )}
@@ -149,13 +161,13 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
               </p>
               <div className="mt-5 flex items-center gap-2">
                 <a href="https://x.com/wrkchain" target="_blank" rel="noopener noreferrer" aria-label="Twitter" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border hover:bg-muted transition">
-                  <Twitter className="h-4 w-4" />
+                  <CustomTwitterIcon className="h-4 w-4" />
                 </a>
                 <a href="https://github.com" target="_blank" rel="noopener noreferrer" aria-label="GitHub" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border hover:bg-muted transition">
-                  <Github className="h-4 w-4" />
+                  <CustomGithubIcon className="h-4 w-4" />
                 </a>
                 <a href="https://discord.gg/RWHw3qQXX" target="_blank" rel="noopener noreferrer" aria-label="Discord" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border hover:bg-muted transition">
-                  <MessagesSquare className="h-4 w-4" />
+                  <CustomDiscordIcon className="h-4 w-4" />
                 </a>
               </div>
             </div>
@@ -172,7 +184,7 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
                     rel="noopener noreferrer"
                     className="hover:text-foreground transition inline-flex items-center gap-1.5 text-primary font-semibold"
                   >
-                    Blockscout Explorer <ExternalLink className="h-3.5 w-3.5" />
+                    Blockscout Explorer <CustomExternalLinkIcon className="h-3.5 w-3.5" />
                   </a>
                 </li>
                 <li><Link to="/work-token" className="hover:text-foreground transition">WORK Token</Link></li>
@@ -206,7 +218,7 @@ export function ResponsiveLayout({ children }: ResponsiveLayoutProps) {
             <p>© {new Date().getFullYear()} WorkChain Protocol · Built on Optimism OP Stack L2. All rights reserved.</p>
             <div className="flex items-center gap-4">
               <a href="https://explorer.workchain.website" target="_blank" rel="noopener noreferrer" className="hover:underline flex items-center gap-1">
-                Explorer <ExternalLink className="h-3 w-3" />
+                Explorer <CustomExternalLinkIcon className="h-3 w-3" />
               </a>
               <Link to="/privacy" className="hover:underline">Privacy Policy</Link>
               <Link to="/terms" className="hover:underline">Terms of Service</Link>
