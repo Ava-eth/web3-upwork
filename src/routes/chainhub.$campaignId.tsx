@@ -2,7 +2,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useAccount, useWriteContract, useSwitchChain } from "wagmi";
-import { ArrowLeft, Trophy, Clock, CheckCircle2, XCircle, Upload, Lock, ShieldCheck, Target, Activity, Compass, Coins, RefreshCw, CheckCircle, Zap, Award } from "lucide-react";
+import { ArrowLeft, Trophy, Clock, CheckCircle2, XCircle, Upload, Lock, ShieldCheck, Target, Activity, Compass, Coins, RefreshCw, CheckCircle, Zap, Award, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { ResponsiveLayout } from "@/components/responsive-layout";
 import { UserConnectButton } from "@/components/wallet-error-modal";
@@ -12,7 +12,7 @@ import {
   CATEGORY_LABEL, CONTRIBUTION_LABEL, REWARD_LABEL, type ChainhubTask,
 } from "@/lib/chainhub";
 import { claimCampaignReward } from "@/lib/distribution";
-import { stringToBytes32, generateQuestBadgeMetadata } from "@/lib/nft-badges";
+import { stringToBytes32, generateQuestBadgeMetadata, getQuestBadgeCollectionAddress } from "@/lib/nft-badges";
 import { QUEST_BADGE_FACTORY_ADDRESS, QUEST_BADGE_FACTORY_ABI } from "@/config/contracts";
 import { L2, addChainToWallet } from "@/lib/l2-chain";
 import { Button } from "@/components/ui/button";
@@ -78,6 +78,12 @@ function QuestDetailView() {
   const { data: submissions = [] } = useQuery({
     queryKey: ["chainhub", "submissions", campaignId],
     queryFn: () => listSubmissions({ campaign_id: campaignId }),
+  });
+
+  const { data: badgeCollectionAddress } = useQuery({
+    queryKey: ["questBadgeCollection", campaignId],
+    queryFn: () => getQuestBadgeCollectionAddress(campaignId),
+    staleTime: 30_000,
   });
 
   // Query live requirement eligibility for this user and campaign
@@ -217,6 +223,23 @@ function QuestDetailView() {
       const bytesId = stringToBytes32(campaignId);
       const metadataURI = generateQuestBadgeMetadata(campaign?.title || "Quest", "Pioneer Badge");
 
+      // Auto-deploy badge collection if not yet created on-chain for this quest
+      const currentBadgeAddress = await getQuestBadgeCollectionAddress(campaignId);
+      if (!currentBadgeAddress) {
+        toast.info("Provisioning Quest NFT Badge collection on WorkChain L2...");
+        const badgeName = `${campaign?.title?.slice(0, 24) || "WorkChain"} Badge`;
+        const badgeSymbol = "WBDG";
+        const deployTx = await writeContractAsync({
+          address: QUEST_BADGE_FACTORY_ADDRESS as `0x${string}`,
+          abi: QUEST_BADGE_FACTORY_ABI,
+          functionName: "createBadgeCollection",
+          args: [bytesId, badgeName, badgeSymbol, metadataURI],
+          chainId: L2.chainId,
+        });
+        toast.success(`NFT Collection provisioned! Tx: ${deployTx.slice(0, 10)}...`);
+        qc.invalidateQueries({ queryKey: ["questBadgeCollection", campaignId] });
+      }
+
       const nftTxHash = await writeContractAsync({
         address: QUEST_BADGE_FACTORY_ADDRESS as `0x${string}`,
         abi: QUEST_BADGE_FACTORY_ABI,
@@ -228,6 +251,7 @@ function QuestDetailView() {
       toast.success(`Step 2 Complete! Quest NFT Badge minted on-chain! Tx: ${nftTxHash.slice(0, 10)}...`);
       qc.invalidateQueries({ queryKey: ["chainhub", "submissions", campaignId] });
       qc.invalidateQueries({ queryKey: ["chainhub", "requirements", campaignId, address] });
+      qc.invalidateQueries({ queryKey: ["questBadgeCollection", campaignId] });
     } catch (err: any) {
       toast.error(err?.shortMessage || err?.message || "Failed to complete dual reward claim");
     } finally {
@@ -292,7 +316,19 @@ function QuestDetailView() {
               </div>
               <div>
                 <div className="text-[10px] uppercase font-bold text-muted-foreground">NFT Badge Collection</div>
-                <div className="text-base font-black text-emerald-600 dark:text-emerald-400">QuestBadgeFactory</div>
+                {badgeCollectionAddress ? (
+                  <a
+                    href={`https://explorer.workchain.website/address/${badgeCollectionAddress}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-base font-black text-emerald-600 dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
+                    title="View verified QuestNFTBadge contract on WorkChain Explorer"
+                  >
+                    QuestNFTBadge <ExternalLink className="h-3 w-3" />
+                  </a>
+                ) : (
+                  <div className="text-base font-black text-emerald-600 dark:text-emerald-400">QuestBadgeFactory</div>
+                )}
               </div>
               <div>
                 <div className="text-[10px] uppercase font-bold text-muted-foreground">Gas Settlement</div>

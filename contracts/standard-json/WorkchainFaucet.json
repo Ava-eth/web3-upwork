@@ -1,0 +1,29 @@
+{
+  "language": "Solidity",
+  "sources": {
+    "WorkchainFaucet.sol": {
+      "content": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.24;\n\ncontract WorkchainFaucet {\n    error Unauthorized();\n    error InvalidAddress();\n    error InvalidAmount();\n    error FaucetIsPaused();\n    error ClaimTooSoon(uint256 availableAt);\n    error InsufficientFaucetBalance();\n    error TransferFailed();\n    error ReentrantCall();\n\n    uint256 public constant DEFAULT_DRIP_AMOUNT = 0.1 ether;\n    uint256 public constant DEFAULT_COOLDOWN = 1 days;\n\n    address public owner;\n    uint256 public dripAmount;\n    uint256 public cooldown;\n    bool public paused;\n    uint256 private unlocked = 1;\n\n    mapping(address account => uint256 timestamp) public lastClaimAt;\n\n    event Claimed(address indexed account, uint256 amount, uint256 nextClaimAt);\n    event Funded(address indexed sender, uint256 amount);\n    event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);\n    event FaucetPaused(bool paused);\n    event DripAmountUpdated(uint256 amount);\n    event CooldownUpdated(uint256 cooldown);\n    event Withdrawn(address indexed recipient, uint256 amount);\n\n    constructor(address initialOwner) {\n        if (initialOwner == address(0)) revert InvalidAddress();\n\n        owner = initialOwner;\n        dripAmount = DEFAULT_DRIP_AMOUNT;\n        cooldown = DEFAULT_COOLDOWN;\n        emit OwnershipTransferred(address(0), initialOwner);\n    }\n\n    receive() external payable {\n        emit Funded(msg.sender, msg.value);\n    }\n\n    function claim() external nonReentrant {\n        _claim(msg.sender);\n    }\n\n    function claimTo(address recipient) external nonReentrant {\n        if (recipient == address(0)) revert InvalidAddress();\n        _claim(recipient);\n    }\n\n    function _claim(address recipient) private {\n        if (paused) revert FaucetIsPaused();\n\n        uint256 availableAt = nextClaimAt(recipient);\n        if (availableAt != 0 && block.timestamp < availableAt) revert ClaimTooSoon(availableAt);\n        if (address(this).balance < dripAmount) revert InsufficientFaucetBalance();\n\n        lastClaimAt[recipient] = block.timestamp;\n        (bool sent,) = payable(recipient).call{value: dripAmount}(\"\");\n        if (!sent) revert TransferFailed();\n\n        emit Claimed(recipient, dripAmount, block.timestamp + cooldown);\n    }\n\n    function nextClaimAt(address account) public view returns (uint256) {\n        uint256 lastClaim = lastClaimAt[account];\n        return lastClaim == 0 ? 0 : lastClaim + cooldown;\n    }\n\n    function setPaused(bool shouldPause) external onlyOwner {\n        paused = shouldPause;\n        emit FaucetPaused(shouldPause);\n    }\n\n    function setDripAmount(uint256 newDripAmount) external onlyOwner {\n        if (newDripAmount == 0) revert InvalidAmount();\n        dripAmount = newDripAmount;\n        emit DripAmountUpdated(newDripAmount);\n    }\n\n    function setCooldown(uint256 newCooldown) external onlyOwner {\n        if (newCooldown == 0) revert InvalidAmount();\n        cooldown = newCooldown;\n        emit CooldownUpdated(newCooldown);\n    }\n\n    function transferOwnership(address newOwner) external onlyOwner {\n        if (newOwner == address(0)) revert InvalidAddress();\n        emit OwnershipTransferred(owner, newOwner);\n        owner = newOwner;\n    }\n\n    function withdraw(address payable recipient, uint256 amount) external onlyOwner nonReentrant {\n        if (recipient == address(0)) revert InvalidAddress();\n        if (amount > address(this).balance) revert InsufficientFaucetBalance();\n\n        (bool sent,) = recipient.call{value: amount}(\"\");\n        if (!sent) revert TransferFailed();\n        emit Withdrawn(recipient, amount);\n    }\n\n    modifier onlyOwner() {\n        if (msg.sender != owner) revert Unauthorized();\n        _;\n    }\n\n    modifier nonReentrant() {\n        if (unlocked != 1) revert ReentrantCall();\n        unlocked = 2;\n        _;\n        unlocked = 1;\n    }\n}\n"
+    }
+  },
+  "settings": {
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "evmVersion": "shanghai",
+    "outputSelection": {
+      "*": {
+        "*": [
+          "abi",
+          "evm.bytecode",
+          "evm.deployedBytecode",
+          "metadata"
+        ]
+      }
+    },
+    "metadata": {
+      "bytecodeHash": "ipfs",
+      "useLiteralContent": true
+    }
+  }
+}

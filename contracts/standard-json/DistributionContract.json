@@ -1,0 +1,29 @@
+{
+  "language": "Solidity",
+  "sources": {
+    "DistributionContract.sol": {
+      "content": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.20;\n\n/**\n * @title DistributionContract (DC)\n * @notice Manages native CGT (native WORK gas token) reward pools for ChainHub campaigns,\n * test bridge allocations, and user incentive claims on WorkChain.\n */\ncontract DistributionContract {\n    address public owner;\n    bool public paused;\n\n    struct CampaignPool {\n        uint256 allocated;\n        uint256 claimed;\n        bool active;\n    }\n\n    mapping(uint256 => CampaignPool) public campaignPools;\n    mapping(bytes32 => bool) public processedClaims;\n\n    event PoolFunded(uint256 indexed campaignId, uint256 amount);\n    event RewardClaimed(uint256 indexed campaignId, address indexed participant, uint256 amount, bytes32 claimId);\n    event FundsWithdrawn(address indexed owner, uint256 amount);\n    event PausedStateChanged(bool isPaused);\n\n    modifier onlyOwner() {\n        require(msg.sender == owner, \"Only owner\");\n        _;\n    }\n\n    modifier whenNotPaused() {\n        require(!paused, \"Contract paused\");\n        _;\n    }\n\n    constructor() {\n        owner = msg.sender;\n    }\n\n    receive() external payable {\n        // Direct native CGT deposit to DC balance\n    }\n\n    function fundPool(uint256 campaignId) external payable onlyOwner {\n        require(msg.value > 0, \"Amount must be > 0\");\n        CampaignPool storage pool = campaignPools[campaignId];\n        pool.allocated += msg.value;\n        pool.active = true;\n\n        emit PoolFunded(campaignId, msg.value);\n    }\n\n    function claimReward(\n        uint256 campaignId,\n        uint256 amount,\n        bytes32 nonce,\n        bytes memory signature\n    ) external whenNotPaused {\n        require(amount > 0, \"Claim amount > 0\");\n        bytes32 claimId = keccak256(abi.encodePacked(campaignId, msg.sender, amount, nonce, block.chainid));\n        require(!processedClaims[claimId], \"Claim already processed\");\n\n        // Verify authorization signature from admin owner\n        bytes32 messageHash = keccak256(abi.encodePacked(\"\\x19Ethereum Signed Message:\\n32\", claimId));\n        address signer = recoverSigner(messageHash, signature);\n        require(signer == owner, \"Invalid authorization signature\");\n\n        CampaignPool storage pool = campaignPools[campaignId];\n        require(pool.active, \"Campaign inactive\");\n        require(pool.claimed + amount <= pool.allocated, \"Insufficient campaign pool funds\");\n        require(address(this).balance >= amount, \"Insufficient DC contract CGT balance\");\n\n        processedClaims[claimId] = true;\n        pool.claimed += amount;\n\n        (bool success, ) = payable(msg.sender).call{value: amount}(\"\");\n        require(success, \"CGT transfer failed\");\n\n        emit RewardClaimed(campaignId, msg.sender, amount, claimId);\n    }\n\n    function withdrawFunds(uint256 amount) external onlyOwner {\n        require(amount <= address(this).balance, \"Insufficient balance\");\n        (bool success, ) = payable(owner).call{value: amount}(\"\");\n        require(success, \"Withdraw failed\");\n\n        emit FundsWithdrawn(owner, amount);\n    }\n\n    function setPaused(bool _paused) external onlyOwner {\n        paused = _paused;\n        emit PausedStateChanged(_paused);\n    }\n\n    function transferOwnership(address newOwner) external onlyOwner {\n        require(newOwner != address(0), \"Invalid owner\");\n        owner = newOwner;\n    }\n\n    function recoverSigner(bytes32 ethSignedMessageHash, bytes memory sig) internal pure returns (address) {\n        (bytes32 r, bytes32 s, uint8 v) = splitSignature(sig);\n        return ecrecover(ethSignedMessageHash, v, r, s);\n    }\n\n    function splitSignature(bytes memory sig) internal pure returns (bytes32 r, bytes32 s, uint8 v) {\n        require(sig.length == 65, \"Invalid signature length\");\n        assembly {\n            r := mload(add(sig, 32))\n            s := mload(add(sig, 64))\n            v := byte(0, mload(add(sig, 96)))\n        }\n    }\n}\n"
+    }
+  },
+  "settings": {
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "evmVersion": "shanghai",
+    "outputSelection": {
+      "*": {
+        "*": [
+          "abi",
+          "evm.bytecode",
+          "evm.deployedBytecode",
+          "metadata"
+        ]
+      }
+    },
+    "metadata": {
+      "bytecodeHash": "ipfs",
+      "useLiteralContent": true
+    }
+  }
+}

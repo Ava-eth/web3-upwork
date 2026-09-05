@@ -1,0 +1,32 @@
+{
+  "language": "Solidity",
+  "sources": {
+    "contracts/QuestBadgeFactory.sol": {
+      "content": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.20;\n\nimport \"./QuestNFTBadge.sol\";\n\n/**\n * @title QuestBadgeFactory\n * @notice Factory contract that deploys individual QuestNFTBadge collections for WorkChain quests,\n * registers IPFS metadata URIs, and processes NFT badge claims.\n */\ncontract QuestBadgeFactory {\n    address public owner;\n\n    // Quest ID => Deployed NFT Badge Contract Address\n    mapping(bytes32 => address) public questBadges;\n    mapping(address => bytes32) public badgeToQuest;\n    address[] public allBadges;\n\n    event BadgeCollectionCreated(bytes32 indexed questId, address indexed badgeAddress, string name, string symbol, string baseURI);\n    event BadgeClaimed(bytes32 indexed questId, address indexed participant, address indexed badgeAddress, uint256 tokenId);\n\n    modifier onlyOwner() {\n        require(msg.sender == owner, \"Only owner\");\n        _;\n    }\n\n    constructor() {\n        owner = msg.sender;\n    }\n\n    function createBadgeCollection(\n        bytes32 questId,\n        string memory name,\n        string memory symbol,\n        string memory baseURI\n    ) external returns (address) {\n        require(questBadges[questId] == address(0), \"Collection already exists for quest\");\n\n        QuestNFTBadge newBadge = new QuestNFTBadge(name, symbol, questId, baseURI, owner, address(this));\n        address badgeAddress = address(newBadge);\n        \n        questBadges[questId] = badgeAddress;\n        badgeToQuest[badgeAddress] = questId;\n        allBadges.push(badgeAddress);\n\n        emit BadgeCollectionCreated(questId, badgeAddress, name, symbol, baseURI);\n        return badgeAddress;\n    }\n\n    function mintQuestBadge(bytes32 questId, address recipient, string memory metadataURI) external returns (uint256) {\n        address badgeAddress = questBadges[questId];\n        require(badgeAddress != address(0), \"Badge collection not deployed for quest\");\n\n        uint256 tokenId = QuestNFTBadge(badgeAddress).mintBadge(recipient, metadataURI);\n        emit BadgeClaimed(questId, recipient, badgeAddress, tokenId);\n        return tokenId;\n    }\n\n    function getBadgeCollection(bytes32 questId) external view returns (address) {\n        return questBadges[questId];\n    }\n\n    function getAllCollections() external view returns (address[] memory) {\n        return allBadges;\n    }\n\n    function transferOwnership(address newOwner) external onlyOwner {\n        require(newOwner != address(0), \"Invalid owner\");\n        owner = newOwner;\n    }\n}\n"
+    },
+    "contracts/QuestNFTBadge.sol": {
+      "content": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.20;\n\n/**\n * @title QuestNFTBadge\n * @notice Represents an ERC-721 style NFT Badge collection deployed for a specific WorkChain quest.\n */\ncontract QuestNFTBadge {\n    string public name;\n    string public symbol;\n    address public factory;\n    address public owner;\n    uint256 public nextTokenId;\n    bytes32 public questId;\n    string public baseURI;\n\n    mapping(uint256 => address) private _owners;\n    mapping(address => uint256) private _balances;\n    mapping(uint256 => string) private _tokenURIs;\n    mapping(address => bool) public hasClaimed;\n\n    event Transfer(address indexed from, address indexed to, uint256 indexed tokenId);\n    event BadgeMinted(address indexed recipient, uint256 indexed tokenId, string tokenURI);\n\n    modifier onlyOwnerOrFactory() {\n        require(msg.sender == owner || msg.sender == factory, \"Only owner or factory\");\n        _;\n    }\n\n    constructor(\n        string memory _name,\n        string memory _symbol,\n        bytes32 _questId,\n        string memory _baseURI,\n        address _owner,\n        address _factory\n    ) {\n        name = _name;\n        symbol = _symbol;\n        questId = _questId;\n        baseURI = _baseURI;\n        owner = _owner;\n        factory = _factory;\n        nextTokenId = 1;\n    }\n\n    function mintBadge(address recipient, string memory metadataURI) external onlyOwnerOrFactory returns (uint256) {\n        require(!hasClaimed[recipient], \"Already claimed NFT badge\");\n        uint256 tokenId = nextTokenId++;\n        _owners[tokenId] = recipient;\n        _balances[recipient] += 1;\n        hasClaimed[recipient] = true;\n        _tokenURIs[tokenId] = metadataURI;\n\n        emit Transfer(address(0), recipient, tokenId);\n        emit BadgeMinted(recipient, tokenId, metadataURI);\n        return tokenId;\n    }\n\n    function ownerOf(uint256 tokenId) external view returns (address) {\n        address tokenOwner = _owners[tokenId];\n        require(tokenOwner != address(0), \"Nonexistent token\");\n        return tokenOwner;\n    }\n\n    function balanceOf(address ownerAddr) external view returns (uint256) {\n        require(ownerAddr != address(0), \"Zero address query\");\n        return _balances[ownerAddr];\n    }\n\n    function tokenURI(uint256 tokenId) external view returns (string memory) {\n        require(_owners[tokenId] != address(0), \"Nonexistent token\");\n        if (bytes(_tokenURIs[tokenId]).length > 0) {\n            return _tokenURIs[tokenId];\n        }\n        return baseURI;\n    }\n}\n"
+    }
+  },
+  "settings": {
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "evmVersion": "shanghai",
+    "outputSelection": {
+      "*": {
+        "*": [
+          "abi",
+          "evm.bytecode",
+          "evm.deployedBytecode",
+          "metadata"
+        ]
+      }
+    },
+    "metadata": {
+      "bytecodeHash": "ipfs",
+      "useLiteralContent": true
+    }
+  }
+}

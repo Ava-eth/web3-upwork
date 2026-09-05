@@ -1,0 +1,29 @@
+{
+  "language": "Solidity",
+  "sources": {
+    "WorkNameService.sol": {
+      "content": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.24;\n\ncontract WorkNameService {\n    error Unauthorized();\n    error InvalidLabel();\n    error NameUnavailable();\n    error InvalidDuration();\n    error InsufficientPayment();\n    error NotNameOwner();\n    error WithdrawFailed();\n\n    struct NameRecord {\n        address owner;\n        address resolver;\n        uint64 expiresAt;\n    }\n\n    address public owner;\n    address public treasury;\n    uint256 public pricePerYear;\n    uint64 public constant MIN_REGISTRATION_DURATION = 30 days;\n    uint64 public constant MAX_REGISTRATION_DURATION = 10 * 365 days;\n    mapping(bytes32 labelhash => NameRecord) private records;\n\n    event NameRegistered(bytes32 indexed labelhash, string label, address indexed registrant, uint64 expiresAt);\n    event NameRenewed(bytes32 indexed labelhash, uint64 expiresAt);\n    event ResolverChanged(bytes32 indexed labelhash, address indexed resolver);\n    event TreasuryChanged(address indexed treasury);\n    event PriceChanged(uint256 pricePerYear);\n    event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);\n\n    constructor(address initialOwner, address initialTreasury, uint256 initialPricePerYear) {\n        if (initialOwner == address(0) || initialTreasury == address(0)) revert Unauthorized();\n        owner = initialOwner;\n        treasury = initialTreasury;\n        pricePerYear = initialPricePerYear;\n        emit OwnershipTransferred(address(0), initialOwner);\n        emit TreasuryChanged(initialTreasury);\n        emit PriceChanged(initialPricePerYear);\n    }\n\n    function register(string calldata label, address registrant, uint64 duration) external payable {\n        bytes32 nameHash = _labelhash(label);\n        NameRecord storage record = records[nameHash];\n        if (record.expiresAt > block.timestamp) revert NameUnavailable();\n        _collectFee(duration);\n        uint64 expiresAt = uint64(block.timestamp) + duration;\n        record.owner = registrant == address(0) ? msg.sender : registrant;\n        record.resolver = address(0);\n        record.expiresAt = expiresAt;\n        emit NameRegistered(nameHash, label, record.owner, expiresAt);\n    }\n\n    function renew(bytes32 nameHash, uint64 duration) external payable {\n        NameRecord storage record = records[nameHash];\n        if (record.owner == address(0)) revert NameUnavailable();\n        _collectFee(duration);\n        uint64 start = record.expiresAt > block.timestamp ? record.expiresAt : uint64(block.timestamp);\n        record.expiresAt = start + duration;\n        emit NameRenewed(nameHash, record.expiresAt);\n    }\n\n    function setResolver(bytes32 nameHash, address resolver) external {\n        NameRecord storage record = records[nameHash];\n        if (record.owner != msg.sender || record.expiresAt <= block.timestamp) revert NotNameOwner();\n        record.resolver = resolver;\n        emit ResolverChanged(nameHash, resolver);\n    }\n\n    function recordOf(bytes32 nameHash) external view returns (NameRecord memory) {\n        return records[nameHash];\n    }\n\n    function labelhash(string calldata label) external pure returns (bytes32) {\n        return _labelhash(label);\n    }\n\n    function setTreasury(address newTreasury) external onlyOwner {\n        if (newTreasury == address(0)) revert Unauthorized();\n        treasury = newTreasury;\n        emit TreasuryChanged(newTreasury);\n    }\n\n    function setPricePerYear(uint256 newPricePerYear) external onlyOwner {\n        pricePerYear = newPricePerYear;\n        emit PriceChanged(newPricePerYear);\n    }\n\n    function transferOwnership(address newOwner) external onlyOwner {\n        if (newOwner == address(0)) revert Unauthorized();\n        emit OwnershipTransferred(owner, newOwner);\n        owner = newOwner;\n    }\n\n    function withdraw() external onlyOwner {\n        (bool sent,) = treasury.call{value: address(this).balance}(\"\");\n        if (!sent) revert WithdrawFailed();\n    }\n\n    modifier onlyOwner() {\n        if (msg.sender != owner) revert Unauthorized();\n        _;\n    }\n\n    function _collectFee(uint64 duration) private {\n        if (duration < MIN_REGISTRATION_DURATION || duration > MAX_REGISTRATION_DURATION) revert InvalidDuration();\n        uint256 fee = (pricePerYear * duration) / 365 days;\n        if (msg.value < fee) revert InsufficientPayment();\n    }\n\n    function _labelhash(string calldata label) private pure returns (bytes32) {\n        bytes memory labelBytes = bytes(label);\n        if (labelBytes.length == 0 || labelBytes.length > 63) revert InvalidLabel();\n        return keccak256(labelBytes);\n    }\n}\n"
+    }
+  },
+  "settings": {
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "evmVersion": "cancun",
+    "outputSelection": {
+      "*": {
+        "*": [
+          "abi",
+          "evm.bytecode",
+          "evm.deployedBytecode",
+          "metadata"
+        ]
+      }
+    },
+    "metadata": {
+      "bytecodeHash": "ipfs",
+      "useLiteralContent": true
+    }
+  }
+}
