@@ -1,4 +1,5 @@
 import React from "react";
+import workTokenAsset from "@/assets/work-token-icon.png.asset.json";
 
 export interface IconProps extends React.SVGProps<SVGSVGElement> {
   size?: number | string;
@@ -58,7 +59,7 @@ export function WorkCoinIcon({ size = 20, className = "" }: IconProps) {
   const pixelSize = typeof size === "number" ? `${size}px` : size;
   return (
     <img
-      src="/work-token-icon.png"
+      src={workTokenAsset.url}
       alt=""
       aria-hidden="true"
       className={`inline-block shrink-0 object-contain ${className}`}

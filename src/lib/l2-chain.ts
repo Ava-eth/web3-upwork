@@ -1,4 +1,5 @@
 import { createPublicClient, http, defineChain, formatEther, formatGwei, type Chain } from "viem";
+import workTokenAsset from "@/assets/work-token-icon.png.asset.json";
 
 /**
  * WorkChain L2 configuration.
@@ -56,7 +57,7 @@ export const workchain: Chain & { iconUrl?: string; iconBackground?: string } = 
   name: L2.name,
   nativeCurrency: { ...L2.currency },
   rpcUrls: { default: { http: [L2.rpcUrl] } },
-  iconUrl: "/work-token-icon.png",
+  iconUrl: workTokenAsset.url,
   iconBackground: "#000000",
   blockExplorers: {
     default: { name: "WorkChain Explorer", url: L2.explorerUrl },
