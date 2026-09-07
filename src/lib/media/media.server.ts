@@ -37,8 +37,16 @@ async function pinBufferToIpfsCluster(
   uploaderAddress?: string
 ): Promise<{ cid: string; pinned: boolean }> {
   const pinataJwt = process.env.PINATA_JWT || process.env.VITE_PINATA_JWT;
+  const pinataApiKey = process.env.PINATA_API_KEY;
+  const pinataSecretKey = process.env.PINATA_SECRET_API_KEY;
 
-  if (pinataJwt) {
+  const authHeaders: Record<string, string> = pinataJwt
+    ? { Authorization: `Bearer ${pinataJwt}` }
+    : pinataApiKey && pinataSecretKey
+      ? { pinata_api_key: pinataApiKey, pinata_secret_api_key: pinataSecretKey }
+      : {};
+
+  if (Object.keys(authHeaders).length > 0) {
     try {
       const blob = new Blob([buffer.buffer as ArrayBuffer], { type: mimeType });
       const formData = new FormData();
