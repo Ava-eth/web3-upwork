@@ -65,9 +65,7 @@ async function pinBufferToIpfsCluster(
 
       const res = await fetch("https://api.pinata.cloud/pinning/pinFileToIPFS", {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${pinataJwt}`,
-        },
+        headers: authHeaders,
         body: formData,
       });
 
